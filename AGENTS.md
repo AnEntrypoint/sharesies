@@ -26,6 +26,8 @@
 - `npx github:` ignores a lockfile and an `npm-shrinkwrap.json` in the package
   (npm 11.19.0), so exact direct versions do not pin indirect ones.
 - A new `node-datachannel` version needs new hashes in `src/native.js`.
+- wireweave's bundled public TURN servers granted no relay from the build host
+  (`sharesies doctor`); do not count on TURN.
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.

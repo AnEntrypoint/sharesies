@@ -183,6 +183,18 @@ const CHECKS = [
   ['native-before-load', 'src/rtc-node.js', 'await ensureNodeDatachannelBinary(verification)', '', 'src/native.test.mjs', 'native-before-load:'],
   ['wire-vectors', 'src/protocol.js', '    c.uint.encode(state, s.width)\n    c.uint.encode(state, s.height)', '    c.uint.encode(state, s.height)\n    c.uint.encode(state, s.width)', 'src/protocol.test.mjs', 'wire-vectors'],
   ['turn-credentials', 'src/rtc-node.js', 'iceServers: nativeIceServers(config.iceServers)', 'iceServers: (config.iceServers || []).map((s) => s.urls)', 'src/turn.test.mjs', 'turn-credentials:'],
+  ['doctor-sandbox-read', 'src/doctor.js', 'if (run.stdout.includes(secret)) leaks.push(\'it reads files in your home directory\')', '', 'src/doctor.test.mjs', 'doctor-sandbox-read:'],
+  ['doctor-sandbox-write', 'src/doctor.js', 'if (fs.existsSync(target)) leaks.push(\'it writes to your home directory\')', '', 'src/doctor.test.mjs', 'doctor-sandbox-write:'],
+  ['doctor-sandbox-namespaces', 'src/doctor.js', 'if (seen[name] === mine) leaks.push(meaning)', '', 'src/doctor.test.mjs', 'doctor-sandbox-network:'],
+  ['doctor-sandbox-silent', 'src/doctor.js', 'if (run.status !== 0 || !lines.includes(\'done\')) return { tested: false, leaks: [] }', '', 'src/doctor.test.mjs', 'doctor-sandbox-silent:'],
+  ['doctor-sandbox-partial', 'src/doctor.js', 'if (!mine || !seen[name]) return { tested: false, leaks }', '', 'src/doctor.test.mjs', 'doctor-sandbox-partial:'],
+  ['doctor-sandbox-clean', 'src/doctor.js', 'for (const file of [canary, target]) fs.rmSync(file, { force: true })', '', 'src/doctor.test.mjs', 'doctor-sandbox-real:'],
+  ['doctor-relays', 'src/doctor.js', 'const needed = Math.min(MIN_RELAYS, urls.length)', 'const needed = 0', 'src/doctor.test.mjs', 'doctor-relays:'],
+  ['doctor-pairing', 'src/doctor.js', 'await bounded(pairHost({ code, cap: \'terminal\', label: \'doctor\', scopes: [\'view\'], confirm: () => true, retryMs }), timeoutMs, \'pairing\')', '{ relays: { close() {} } }', 'src/doctor.test.mjs', 'doctor-pairing-broken:'],
+  ['doctor-direct', 'src/doctor.js', 'if (new Set(mapped.values()).size > 1) return', 'if (false) return', 'src/doctor.test.mjs', 'doctor-direct:'],
+  ['doctor-turn', 'src/doctor.js', 'return [binary, works\n', 'return [binary, true\n', 'src/doctor.test.mjs', 'doctor-turn:'],
+  ['doctor-dht', 'src/doctor.js', 'return result(FAIL, \'HyperDHT\', \'could not join,', 'return result(OK, \'HyperDHT\', \'could not join,', 'src/doctor.test.mjs', 'doctor-dht:'],
+  ['doctor-flags', 'sharesies.mjs', 'if (args.offline || args.checkRelays) throw new Error(', 'if (false) throw new Error(', 'src/doctor.test.mjs', 'doctor-cli:'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

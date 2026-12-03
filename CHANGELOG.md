@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `sharesies doctor` checks Node, the sandbox tools and whether each really
+  isolates, HyperDHT, relays, the pairing path, direct WebRTC and TURN.
 - `--web` hosts now sign in to their TURN servers: the user name and password
   were dropped on the way to the WebRTC library, so no host ever used a relay.
 - The WebRTC binary `--web` downloads, or finds on disk, is loaded only if it

@@ -8,6 +8,7 @@ import { parseDuration } from './src/limits.js'
 import { SANDBOX_KINDS } from './src/contain.js'
 import { VERSION } from './src/version.js'
 import { runForward } from './src/forward/serve.js'
+import { runDoctor } from './src/doctor.js'
 
 const HELP = `sharesies — realtime shared TUI over HyperDHT
 
@@ -73,6 +74,12 @@ WEBRTC NAT-TRAVERSAL TUNING (only with --web):
                                      Route WebRTC ICE through a proxy, for
                                      networks that block direct UDP/TCP
 
+CHECK THIS MACHINE BEFORE SHARING:
+  ${RUN_COMMAND} doctor              Node, sandboxes and whether they isolate,
+                                    HyperDHT, relays, pairing, WebRTC and TURN
+  --offline                         Only the checks that use no network
+  --relay <wss url>                 Check these relays instead (repeatable)
+
 JOIN (client, give this to a friend):
   ${RUN_COMMAND} --connect <invite>
   ${RUN_COMMAND} <invite>           (same as above)
@@ -133,11 +140,13 @@ const SWITCHES = {
   '--forward-ipv6': 'forwardIpv6',
   '--forward-websockets': 'forwardWebsockets',
   '--audit-content': 'auditContent',
+  '--offline': 'offline',
   '--rtc-udp-mux': 'rtcUdpMux'
 }
 
 const VALUES = {
   '--connect': (out, v) => out.connect.push(v),
+  '--relay': (out, v) => { (out.checkRelays ??= []).push(v) },
   '--pair': (out, v) => { out.pair = v },
   '--forward': (out, v) => { out.forward = v },
   '--forward-label': (out, v) => { out.forwardLabel = v },
@@ -188,6 +197,13 @@ async function main() {
     process.stdout.write(VERSION + '\n')
     return
   }
+
+  if (args.positionals[0] === 'doctor' && !args.app && !args.shell && !args.connect.length) {
+    if (args.positionals.length > 1 || args.pair !== undefined) throw new Error('doctor takes only --offline, --relay and --bootstrap; to share a program named doctor use --app doctor')
+    const { failed } = await runDoctor({ offline: args.offline, relays: args.checkRelays, bootstrap: args.bootstrap })
+    process.exit(failed ? 1 : 0)
+  }
+  if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to: ' + RUN_COMMAND + ' doctor')
 
   const join = (invites) => runClient(invites, { bootstrap: args.bootstrap })
   if (args.connect.length) return await join(args.connect)
