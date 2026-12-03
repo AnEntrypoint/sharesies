@@ -7,6 +7,12 @@
 // exits (including a race between APP_EXIT and an external TERMINATE).
 
 import { createMachine, createActor } from 'xstate'
+import { LIMITS, TokenBucket, clampSize } from './limits.js'
+import { silentAudit } from './audit.js'
+
+export const ROLES = Object.freeze({ view: 'view', input: 'input' })
+const SLOT = { stdin: 0, stdout: 1, stderr: 2, exit: 3, resize: 4, role: 5, notice: 6 }
+const MAX_TIMER_MS = 2 ** 31 - 1
 
 const sessionMachine = createMachine({
   id: 'sharedSession',
@@ -57,7 +63,7 @@ async function defaultPtyFactory(opts) {
 }
 
 export class SharedSession {
-  constructor({ command, args, env, cwd, width = 80, height = 24, localTTY = false, ptyFactory }) {
+  constructor({ command, args, env, cwd, width = 80, height = 24, localTTY = false, ptyFactory, limits = LIMITS, audit = silentAudit, allowInput = true, expiresAt = null, now = Date.now }) {
     this.command = command
     this.args = args || []
     this.env = env
@@ -66,6 +72,17 @@ export class SharedSession {
     this.height = height
     this.localTTY = localTTY
     this.ptyFactory = ptyFactory || defaultPtyFactory
+
+    this.limits = limits
+    this.audit = audit
+    this.allowInput = allowInput
+    this.expiresAt = expiresAt
+    this.now = now
+    this.sharingEnded = null
+    this._sharingListeners = new Set()
+    this._members = new Map()
+    this._expiryTimer = null
+    if (expiresAt !== null) this._armExpiry()
 
     this.clients = new Set()
     this._nextId = 1
@@ -104,9 +121,18 @@ export class SharedSession {
     this.actor.send({ type: 'SPAWNED' })
   }
 
-  addClient(client) {
+  addClient(client, { role = ROLES.view, invite = null, transport = null, remote = null } = {}) {
+    const refusal = this.sharingEnded || (this._expired() && 'expired') || (this.clients.size >= this.limits.maxClients && 'session full')
+    if (refusal) {
+      this.audit.rejected({ transport, remote, invite, reason: refusal })
+      this._send(client, SLOT.notice, refusal)
+      return false
+    }
     client.id = this._nextId++
     this.clients.add(client)
+    this._members.set(client, this._newMember(role, { invite, transport, remote }))
+    this.audit.record('join', this._describe(client))
+    this._send(client, SLOT.role, this._members.get(client).role)
     // Bring the newly joined client's terminal in sync with the live PTY size.
     this._sendResize(client, this.width, this.height)
     // A late joiner never received the app's prior output — there is no
@@ -120,13 +146,181 @@ export class SharedSession {
         this.pty.resize(this.width, this.height)
       } catch {}
     }
+    return true
   }
 
   removeClient(client) {
+    const member = this._members.get(client)
+    if (!member) return
+    clearTimeout(member.resizeTimer)
+    this.audit.record('leave', { ...this._describe(client), inputs: member.inputs, inputBytes: member.inputBytes, refused: member.refused })
+    this._members.delete(client)
     this.clients.delete(client)
   }
 
-  // Input from the local terminal or any client.
+  input(client, data) {
+    const member = this._members.get(client)
+    if (!member || !data || data.length === 0) return false
+    const refusal =
+      (this._expired() && 'expired') ||
+      (member.role !== ROLES.input && 'read-only') ||
+      (data.length > this.limits.maxInputBytes && 'input too large') ||
+      (!member.messageBucket.take(1) && 'input rate') ||
+      (!member.byteBucket.take(data.length) && 'input rate')
+    if (refusal) {
+      this._refuse(client, refusal)
+      return false
+    }
+    member.inputs += 1
+    member.inputBytes += data.length
+    if (this.audit.includeContent) this.audit.record('input', { client: client.id, content: Buffer.from(data).toString('base64') })
+    this.write(data)
+    return true
+  }
+
+  requestResize(client, width, height) {
+    const member = this._members.get(client)
+    if (!member) return false
+    if (member.role !== ROLES.input || this._expired()) {
+      this._refuse(client, 'resize without input role', { strike: false })
+      return false
+    }
+    const size = clampSize(width, height, this.limits)
+    if (!size) {
+      this._refuse(client, 'invalid size')
+      return false
+    }
+    member.wantedSize = size
+    this._applyWantedSize(client, member)
+    return true
+  }
+
+  setRole(id, role) {
+    const client = this._clientById(id)
+    if (!client || !Object.values(ROLES).includes(role)) return false
+    if (role === ROLES.input && !this.allowInput) return false
+    this._members.get(client).role = role
+    this.audit.record('role', this._describe(client))
+    this._send(client, SLOT.role, role)
+    return true
+  }
+
+  listClients() {
+    return [...this._members].map(([client, m]) => ({
+      ...this._describe(client),
+      inputs: m.inputs,
+      inputBytes: m.inputBytes,
+      refused: { ...m.refused }
+    }))
+  }
+
+  kick(id, reason = 'kicked') {
+    const client = this._clientById(id)
+    if (!client) return false
+    this.audit.record('kick', { ...this._describe(client), reason })
+    this._disconnect(client, reason)
+    return true
+  }
+
+  dropInvite(invite, reason = 'revoked') {
+    const matching = [...this._members].filter(([, m]) => m.invite === invite).map(([c]) => c)
+    for (const client of matching) this.kick(client.id, reason)
+    return matching.length
+  }
+
+  endSharing(reason) {
+    if (this.sharingEnded) return
+    this.sharingEnded = reason
+    clearTimeout(this._expiryTimer)
+    for (const client of [...this.clients]) this._disconnect(client, reason)
+    this.audit.record('sharing-ended', { reason })
+    for (const cb of this._sharingListeners) {
+      try {
+        cb(reason)
+      } catch {}
+    }
+  }
+
+  onSharingEnd(cb) {
+    this._sharingListeners.add(cb)
+  }
+
+  _newMember(role, details) {
+    const l = this.limits
+    return {
+      ...details,
+      role: role === ROLES.input && this.allowInput ? ROLES.input : ROLES.view,
+      inputs: 0,
+      inputBytes: 0,
+      refused: {},
+      strikes: 0,
+      wantedSize: null,
+      resizeTimer: null,
+      messageBucket: new TokenBucket(l.inputMessagesPerSecond, l.inputBurstMessages, this.now),
+      byteBucket: new TokenBucket(l.inputBytesPerSecond, l.inputBurstBytes, this.now),
+      resizeBucket: new TokenBucket(l.resizesPerSecond, l.resizeBurst, this.now)
+    }
+  }
+
+  _describe(client) {
+    const { role, invite, transport, remote } = this._members.get(client)
+    return { client: client.id, role, invite, transport, remote }
+  }
+
+  _clientById(id) {
+    return [...this.clients].find((c) => c.id === id) || null
+  }
+
+  _refuse(client, reason, { strike = true } = {}) {
+    const member = this._members.get(client)
+    member.refused[reason] = (member.refused[reason] || 0) + 1
+    if (member.refused[reason] === 1) this.audit.record('denied', { ...this._describe(client), reason })
+    if (!strike) return
+    member.strikes += 1
+    if (member.strikes >= this.limits.refusalsBeforeKick) this.kick(client.id, 'too many refused messages')
+  }
+
+  _applyWantedSize(client, member) {
+    if (member.resizeTimer || !member.wantedSize) return
+    if (!member.resizeBucket.take(1)) {
+      member.resizeTimer = setTimeout(() => {
+        member.resizeTimer = null
+        if (member.role === ROLES.input && this._members.has(client)) this._applyWantedSize(client, member)
+      }, this.limits.resizeRetryMs)
+      member.resizeTimer.unref?.()
+      return
+    }
+    const { width, height } = member.wantedSize
+    member.wantedSize = null
+    this.resize(width, height, client)
+  }
+
+  _disconnect(client, reason) {
+    this._send(client, SLOT.notice, reason)
+    this.removeClient(client)
+    try {
+      if (client.disconnect) client.disconnect(reason)
+      else client.channel.close()
+    } catch {}
+  }
+
+  _send(client, slot, value) {
+    try {
+      client.channel.messages[slot]?.send(value)
+    } catch {}
+  }
+
+  _expired() {
+    return this.expiresAt !== null && this.now() >= this.expiresAt
+  }
+
+  _armExpiry() {
+    const wait = Math.min(MAX_TIMER_MS, Math.max(0, this.expiresAt - this.now()))
+    this._expiryTimer = setTimeout(() => (this._expired() ? this.endSharing('expired') : this._armExpiry()), wait)
+    this._expiryTimer.unref?.()
+  }
+
+  // Input from the local terminal; remote input goes through input().
   write(buf) {
     if (!this.pty || this._exited) return
     if (buf === null) this.pty.write(Buffer.alloc(0))
@@ -135,7 +329,10 @@ export class SharedSession {
 
   // A participant resized. The PTY follows the new size and every other
   // participant is told to match, keeping "the same view" invariant.
-  resize(width, height, source) {
+  resize(requestedWidth, requestedHeight, source) {
+    const size = clampSize(requestedWidth, requestedHeight, this.limits)
+    if (!size) return
+    const { width, height } = size
     this.width = width
     this.height = height
     if (this.pty && !this._exited) {
@@ -144,15 +341,13 @@ export class SharedSession {
       } catch {}
     }
     for (const client of this.clients) {
-      if (client === source) continue
+      if (client === source && width === requestedWidth && height === requestedHeight) continue
       this._sendResize(client, width, height)
     }
   }
 
   _sendResize(client, w, h) {
-    try {
-      client.channel.messages[4].send({ width: w, height: h })
-    } catch {}
+    this._send(client, SLOT.resize, { width: w, height: h })
   }
 
   _broadcastStdout(data) {
@@ -191,7 +386,8 @@ export class SharedSession {
         client.channel.close()
       } catch {}
     }
-    this.clients.clear()
+    for (const client of [...this.clients]) this.removeClient(client)
+    clearTimeout(this._expiryTimer)
 
     for (const cb of this._exitListeners) {
       try {
@@ -201,6 +397,7 @@ export class SharedSession {
   }
 
   destroy() {
+    clearTimeout(this._expiryTimer)
     if (this.pty) {
       try {
         this.pty.kill('SIGKILL')
