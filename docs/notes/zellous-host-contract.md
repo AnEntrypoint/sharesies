@@ -1,8 +1,20 @@
 # What the Zellous side must provide to the terminal host
 
-Status: proposal from the host side, for agreement in Zellous
-`docs/notes/terminal-sharing.md` and `capabilities-and-grants.md`. Nothing here
-is implemented yet. The host never receives the user's nsec.
+Status: for agreement in Zellous `docs/notes/terminal-sharing.md` and
+`capabilities-and-grants.md`. The decisions below are the dispatcher's
+(2026-12-03). Nothing here is implemented yet. The host never receives the
+user's nsec.
+
+## Decisions
+
+- View may be issued by the host owner, or by a server admin whom the host's
+  delegation names.
+- Input is issued by the host owner only, to a named person, with a consent
+  prompt on the host for that person. Never to a role or a whole server.
+- Any admin of a server may revoke or kick any share in that server.
+- A guest uses a short-lived delegated key, signed by their identity once per
+  session, so the signer is not prompted for every connection.
+- View targeted at a role needs no per person prompt.
 
 ## Today's seam
 
@@ -22,7 +34,7 @@ enforced.
 { "kind": 30078,
   "pubkey": "<owner pubkey>",
   "tags": [["d", "delegation|<session>"], ["p", "<host nostr pubkey>"], ["expiration", "<unix>"]],
-  "content": "{\"v\":1,\"host\":\"<host nostr pubkey>\",\"dht\":\"<hex>\",\"session\":\"<hex>\",\"cap\":\"terminal\",\"server\":\"<id>\",\"scopes\":[\"view\",\"input\"],\"exp\":0,\"revoked\":false}" }
+  "content": "{\"v\":1,\"host\":\"<host nostr pubkey>\",\"dht\":\"<hex>\",\"session\":\"<hex>\",\"cap\":\"terminal\",\"server\":\"<id>\",\"scopes\":[\"view\",\"input\"],\"admins\":[\"<admin pubkey>\"],\"exp\":0,\"revoked\":false}" }
 ```
 
 3. The CLI is started with the owner's public key (public, safe to type or to
@@ -39,29 +51,40 @@ Per spec architecture 2, with these points fixed for the host:
 
 ```json
 { "kind": 30078,
-  "pubkey": "<owner, or a key the policy allows to grant>",
+  "pubkey": "<owner, or for view a named admin>",
   "tags": [["d", "grant|<server>|<channel>|<grantee>"], ["p", "<host nostr pubkey>"], ["expiration", "<unix>"]],
   "content": "{\"v\":1,\"cap\":\"terminal\",\"scope\":\"view\",\"target\":{\"user\":\"<pubkey>\"},\"session\":\"<hex>\",\"host\":\"<host nostr pubkey>\",\"exp\":0,\"nonce\":\"<hex>\",\"revoked\":false}" }
 ```
 
-- `scope` is `view` or `input`. `input` is a separate grant to a named user,
-  never to a role or a whole server without a per person host prompt.
+- `scope` is `view` or `input`. An `input` grant is valid only when the author
+  is the owner and the target is `{user}`; the host still prompts for that
+  person before their first input.
+- A `view` grant is valid from the owner or from a key in the delegation's
+  `admins`.
 - `target` is exactly one of `{user}`, `{role}`, `{server:true}`.
 - Newest `created_at` per `d` wins; equal times break on the lowest event id. A
   revocation is the same `d` with `revoked:true`.
+- Any admin of the server may revoke or kick, for any share in that server. That
+  is a separate signed event, since it crosses authors: kind 30078,
+  `d=revoke|<server>|<session>|<grantee or *>`. The host checks the author's
+  admin role from the server's signed role events. A revoke wins over any grant
+  older than it.
 - `exp` at most 15 minutes ahead, renewed by the granting browser while it is
   open. This bounds how long a withheld revocation can live.
 
 ## 3. Guest handshake
 
-The existing HMAC proof is replaced by a signature, so a grant names a person:
+The existing HMAC proof is replaced by signatures, so a grant names a person:
 
-1. Guest opens the data channel with its signalling key.
-2. Host sends `challenge { nonce, session }`.
-3. Guest answers with an event signed by its Zellous identity (NIP-07 or its own
-   delegated key): kind 22242, tags `["challenge", nonce]`, `["p", host]`, content
-   naming the signalling pubkey of this connection.
-4. Host verifies it, resolves the strongest live grant for that pubkey, asks the
+1. Once per session the guest's signer (NIP-07) signs a delegation to a key the
+   browser generates: kind 30078, `d=guest|<session>|<delegated pubkey>`, `exp`
+   at most 12 hours ahead.
+2. Guest opens the data channel with its signalling key.
+3. Host sends `challenge { nonce, session }`.
+4. Guest sends the delegation and an event signed with the delegated key: kind
+   22242, tags `["challenge", nonce]`, `["p", host]`, content naming the
+   signalling pubkey of this connection.
+5. Host verifies both, resolves the strongest live grant for the person, asks the
    policy engine, and for `input` prompts at the host terminal.
 
 ## 4. What the host needs from the policy engine
@@ -96,10 +119,3 @@ Connect only to the host key named in the grant, render only frames from it,
 send no input without the input role, show who is watching and who can type
 (the host will send that list as a new frame type, to be agreed), and render the
 terminal without clipboard or link escape sequences enabled.
-
-## Questions to agree
-
-1. May moderators grant on the owner's host, or only the owner?
-2. Is a guest identity signature per connection acceptable with NIP-07 prompts,
-   or should guests delegate a key per session too?
-3. Do role targets need host side consent per person even for view?
