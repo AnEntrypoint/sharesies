@@ -93,7 +93,7 @@ export function checkDelegation(event, { owner, offer, pair, now = Date.now, ver
   if (typeof c.server !== 'string' || !HEX64.test(c.server.split(':')[0]) || typeof c.channel !== 'string') return { reason: 'names no server and channel' }
   const relays = Array.isArray(c.relays) ? [...new Set(c.relays.filter(allowedRelay))] : []
   if (relays.length < MIN_RELAYS || relays.length > MAX_RELAYS) return { reason: 'needs 3 to 8 relays' }
-  const admins = Array.isArray(c.admins) ? c.admins.filter((a) => HEX64.test(a)) : []
+  const admins = Array.isArray(c.admins) ? c.admins.filter((a) => typeof a === 'string' && HEX64.test(a)) : []
   return {
     delegation: {
       owner, host: c.host, session: c.session, cap: c.cap, port: c.port, server: c.server, channel: c.channel,

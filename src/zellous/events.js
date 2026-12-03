@@ -12,6 +12,20 @@ export const MAX_RELAYS = 8
 
 export const newer = (a, b) => a.created_at > b.created_at || (a.created_at === b.created_at && a.id < b.id)
 
+const MAX_REMEMBERED = 40000
+
+export function createVerifier(check = verifyEvent) {
+  const seen = new Map()
+  return (event) => {
+    const whole = JSON.stringify([event.pubkey, event.created_at, event.kind, event.tags, event.content, event.sig])
+    if (seen.get(event.id) === whole) return true
+    if (!check(event)) return false
+    seen.set(event.id, whole)
+    if (seen.size > MAX_REMEMBERED) seen.delete(seen.keys().next().value)
+    return true
+  }
+}
+
 export const verified = (event, verify = verifyEvent) => verifiedBy(event, verify)
 
 export function sign(secretKey, { kind = KIND, tags, content, createdAt }) {

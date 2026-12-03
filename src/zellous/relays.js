@@ -7,6 +7,16 @@ const MAX_EVENTS = 20000
 const MAX_MESSAGE_BYTES = 256 * 1024
 const PAGE_LIMIT = 500
 const MAX_PAGES = 200
+const MAX_ANSWER = 5000
+
+const shaped = (event) => typeof event?.id === 'string' && typeof event.sig === 'string' && Array.isArray(event.tags) && event.tags.every(Array.isArray)
+
+const fits = (filter, event) => {
+  if (filter.ids && !filter.ids.includes(event.id)) return false
+  if (filter.kinds && !filter.kinds.includes(event.kind)) return false
+  if (filter.authors && !filter.authors.includes(event.pubkey)) return false
+  return Object.entries(filter).every(([key, wanted]) => key[0] !== '#' || event.tags.some((t) => t[0] === key.slice(1) && wanted.includes(t[1])))
+}
 
 const addressOf = (event) => (event.kind === 0 || (event.kind >= 30000 && event.kind < 40000)
   ? [event.kind, event.pubkey, tagOf(event, 'd') ?? ''].join(' ')
@@ -20,21 +30,23 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
   const listeners = new Set([onEvent])
 
   const keep = (event) => {
-    if (!event?.id || !Array.isArray(event.tags)) return
+    if (!shaped(event)) return null
     const address = addressOf(event)
     const held = events.get(address)
-    if (held && !newer(event, held)) return
+    if (held?.id === event.id && held.sig === event.sig) return held
     let ok = false
     try {
       ok = verifyEvent(structuredClone(event))
     } catch {}
-    if (!ok) return
+    if (!ok) return null
+    if (held && !newer(event, held)) return event
     if (!held && events.size >= maxEvents) {
       overflowed = true
-      return
+      return event
     }
     events.set(address, event)
     for (const listener of listeners) listener(event)
+    return event
   }
 
   const relays = [...new Set(urls)].map((url) => ({ url, socket: null, subs: new Map(), outbox: [], timer: null }))
@@ -62,9 +74,9 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
       }
       const [type, id, body] = Array.isArray(message) ? message : []
       const sub = relay.subs.get(id)
-      if (type === 'EVENT' && sub && body?.id) {
-        sub.stored?.push(body)
-        keep(body)
+      if (type === 'EVENT' && sub && shaped(body) && sub.filters.some((filter) => fits(filter, body))) {
+        const event = keep(body)
+        if (event) sub.collect(event)
       }
       if (type === 'EOSE' && sub) sub.done()
     })
@@ -80,16 +92,23 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
 
   function request(relay, id, filters, timeoutMs) {
     return new Promise((resolve) => {
-      const sub = { filters, stored: [], done: null }
-      const timer = setTimeout(() => resolve(null), timeoutMs)
-      timer.unref?.()
-      sub.done = () => {
+      let stored = []
+      const settle = (answer) => {
         clearTimeout(timer)
-        const stored = sub.stored
-        sub.stored = null
-        if (stored) resolve(stored)
+        stored = null
+        resolve(answer)
       }
-      relay.subs.set(id, sub)
+      const timer = setTimeout(() => settle(null), timeoutMs)
+      timer.unref?.()
+      relay.subs.set(id, {
+        filters,
+        collect(event) {
+          if (stored && stored.push(event) > MAX_ANSWER) settle(null)
+        },
+        done() {
+          if (stored) settle(stored)
+        }
+      })
       send(relay, ['REQ', id, ...filters])
     })
   }
@@ -144,7 +163,7 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
   return {
     size: relays.length,
     events: () => [...events.values()],
-    add: keep,
+    add: (event) => { keep(event) },
     listen(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

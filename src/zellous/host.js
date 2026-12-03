@@ -1,6 +1,5 @@
-import { verifyEvent } from 'nostr-tools'
 import { PROBE_MS, auditReaders, decide, delegationState, filters, health, quorum } from 'wireweave/capabilities'
-import { CAPS } from './events.js'
+import { CAPS, createVerifier } from './events.js'
 import { checkChallengeAnswer, createChallenge, guestStillValid } from './handshake.js'
 import { createSharedAudit } from './audit.js'
 import { silentAudit } from '../audit.js'
@@ -9,7 +8,7 @@ export const EVALUATE_MS = 5000
 const MAX_PROMPTS_PER_SUBJECT = 3
 const PROMPT_WINDOW_MS = 3600000
 
-export function createZellousHost({ delegation, sessionKey, relays, surface, sandbox = null, confirm = null, localAudit = silentAudit, now = Date.now, evaluateMs = EVALUATE_MS, probeMs = PROBE_MS, probeTimeoutMs = 5000, onEnd = () => {} }) {
+export function createZellousHost({ delegation, sessionKey, relays, surface, sandbox = null, confirm = null, localAudit = silentAudit, now = Date.now, evaluateMs = EVALUATE_MS, probeMs = PROBE_MS, probeTimeoutMs = 5000, checkSignature, onEnd = () => {} }) {
   const cap = CAPS[delegation.cap]
   const challenges = new Map()
   const guests = new Map()
@@ -24,8 +23,9 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
   let queued = false
   const timers = []
 
-  const at = () => ({ delegation, now: now(), verify: verifyEvent })
-  const options = { now }
+  const verify = createVerifier(checkSignature)
+  const at = () => ({ delegation, now: now(), verify })
+  const options = { now, verify }
   const shared = createSharedAudit({
     sessionKey,
     delegation,
@@ -215,7 +215,6 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
       if (ended || !challenge) return { ok: false, reason: ended || 'no challenge is open' }
       const checked = checkChallengeAnswer(text, { challenge, host: delegation.host, peerKey, now })
       if (!checked.guest) return { ok: false, reason: checked.reason }
-      relays.add(checked.delegationEvent)
       const g = { guest: checked.guest, scope: null, until: null, note: '', told: '' }
       state = currentHealth()
       const verdict = state === 'closed' ? { scope: null, reason: 'the host lost contact with the relays' } : judge(g, relays.events())
@@ -224,6 +223,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
         return { ok: false, reason: verdict.reason }
       }
       guests.set(peerKey, g)
+      relays.add(checked.delegationEvent)
       apply(peerKey, g, verdict)
       announce()
       probe()
@@ -232,7 +232,9 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
     permits(peerKey, { strong = false } = {}) {
       const g = guests.get(peerKey)
       if (!g?.scope || ended) return false
-      if (g.until <= Math.floor(now() / 1000) || (strong && (g.scope !== cap.strong || currentHealth() !== 'full'))) {
+      const expired = g.until <= Math.floor(now() / 1000)
+      if (!expired && strong && g.scope !== cap.strong) return false
+      if (expired || (strong && currentHealth() !== 'full')) {
         evaluate()
         return false
       }

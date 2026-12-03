@@ -70,3 +70,17 @@ and `host-ask`. Not covered: `term-impostor`, `term-escape` on the guest side,
 `term-chrome`, `term-card`, `term-flood`, `cap-host`, `cap-csp`,
 `cap-thirdparty` and `term-pair-stranger` belong to the Zellous UI. No real
 Zellous page has talked to this host yet.
+
+## Attack pass on the host
+
+- A guest's delegation event is added to the relay set only once that guest is
+  admitted.
+- An event is kept only if it matches a kind, author and tag filter of the
+  subscription it arrived on. `since` and `until` are left to paging.
+- One subscription answer is cut off at 5000 events and is then not a good read.
+- A signature is checked once per distinct event; any changed field is checked
+  again.
+- A view guest sending input is refused without a new evaluation.
+- wireweave capabilities now refuses a grant target whose `user` is not a
+  string. Before, a named admin could crash a host with an array there. Zellous
+  pins an older commit and needs d77ccee or later.

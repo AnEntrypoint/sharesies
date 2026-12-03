@@ -132,6 +132,15 @@ const CHECKS = [
   ['atk-empty-body', 'src/forward/share.js', 'if (!bytes.length) return broken(\'empty body frame\')', '', 'src/forward/attack.test.mjs', 'atk-empty-body'],
   ['atk-small-body', 'src/forward/share.js', '      gather(r, bytes)\n      flush(id, r)', '      r.upstream.write(Buffer.from(bytes), () => release(id, r, bytes.length))', 'src/forward/attack.test.mjs', 'atk-small-body:'],
   ['atk-fragments', 'src/forward/share.js', 'if (s.fragments > limits.socketFragments) return closeSocket(id, 1009, \'too many fragments\')', '', 'src/forward/attack.test.mjs', 'atk-fragments'],
+  ['atk-viewer-flood', 'src/zellous/host.js', 'if (!expired && strong && g.scope !== cap.strong) return false', '', 'src/zellous/attack.test.mjs', 'atk-viewer-flood'],
+  ['atk-stranger-keys', 'src/zellous/host.js', '      const g = { guest: checked.guest', '      relays.add(checked.delegationEvent)\n      const g = { guest: checked.guest', 'src/zellous/attack.test.mjs', 'atk-stranger-keys'],
+  ['atk-verify-once', 'src/zellous/events.js', 'if (seen.get(event.id) === whole) return true', '', 'src/zellous/attack.test.mjs', 'atk-verify-once'],
+  ['atk-verify-changed', 'src/zellous/events.js', 'if (seen.get(event.id) === whole) return true', 'if (seen.has(event.id)) return true', 'src/zellous/attack.test.mjs', 'atk-verify-once'],
+  ['atk-verify-host', 'src/zellous/host.js', 'const verify = createVerifier(checkSignature)', 'const verify = (event) => (checkSignature ?? (() => true))(event)', 'src/zellous/attack.test.mjs', 'atk-verify-once'],
+  ['atk-grant-shape', 'node_modules/wireweave/src/capabilities/decide.js', 'typeof target.user === \'string\' && HEX64.test(target.user)', 'HEX64.test(target.user || \'\')', 'src/zellous/attack.test.mjs', 'atk-grant-shape'],
+  ['atk-relay-garbage', 'src/zellous/relays.js', 'event.tags.every(Array.isArray)', 'true', 'src/zellous/attack.test.mjs', 'atk-relay-garbage'],
+  ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],
+  ['atk-relay-endless', 'src/zellous/relays.js', 'if (stored && stored.push(event) > MAX_ANSWER) settle(null)', 'stored?.push(event)', 'src/zellous/attack.test.mjs', 'atk-relay-endless'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 
