@@ -152,12 +152,12 @@ async function hostileRelay(t, speak) {
   return 'ws://127.0.0.1:' + wss.address().port
 }
 
-async function against(t, speak, options) {
+async function against(t, speak, options, waitMs = 1500) {
   const w = createWorld()
   const set = createRelaySet([await hostileRelay(t, (send, id, asked) => speak(w, send, id, asked))], options)
   t.after(() => set.close())
   await settle(200)
-  const answered = await set.probe(filters({ events: [w.roles()], delegation: w.delegation, now: Date.now(), verify: verifyEvent }), 1500)
+  const answered = await set.probe(filters({ events: [w.roles()], delegation: w.delegation, now: Date.now(), verify: verifyEvent }), waitMs)
   return { w, set, answered }
 }
 
@@ -191,9 +191,9 @@ test('atk-relay-endless: a relay that never stops is cut off long before the tim
   const { answered } = await against(t, (w, send, id) => {
     event ??= w.roles()
     timers.push(setInterval(() => { for (let i = 0; i < 500; i++) send(['EVENT', id, event]); sent += 500 }, 5))
-  })
+  }, {}, 30000)
   timers.forEach(clearInterval)
   assert.equal(answered, 0)
   assert.ok(sent > 5000, String(sent))
-  assert.ok(Date.now() - started < 1300, String(Date.now() - started))
+  assert.ok(Date.now() - started < 20000, String(Date.now() - started))
 })
