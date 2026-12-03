@@ -72,12 +72,13 @@ async function rawGuest(node, text) {
   }
 }
 
-test('HyperDHT with a real PTY: roles, scrubbed environment, revoke and host identity', posix, async () => {
+test('HyperDHT with a real PTY: roles, scrubbed environment, revoke and host identity', posix, async (t) => {
   const testnet = await createTestnet(3)
+  t.after(() => testnet.destroy())
   const files = scratch()
   const sentinel = 'must-not-reach-the-child'
   process.env.SHARESIES_TEST_MARKER = sentinel
-  const host = await runServer({ command: 'sh', input: true, localTTY: false, bootstrap: testnet.bootstrap, auditLog: files.auditLog })
+  const host = await runServer({ command: 'sh', input: true, dangerShell: true, localTTY: false, bootstrap: testnet.bootstrap, auditLog: files.auditLog })
   const node = new DHT({ bootstrap: testnet.bootstrap })
   try {
     const [view, input] = host.invites
@@ -111,7 +112,6 @@ test('HyperDHT with a real PTY: roles, scrubbed environment, revoke and host ide
     delete process.env.SHARESIES_TEST_MARKER
     await host.stop()
     await node.destroy()
-    await testnet.destroy()
   }
   const log = events(files.auditLog)
   for (const name of ['session-start', 'join', 'leave', 'revoke', 'role', 'rejected', 'session-end']) {
@@ -123,8 +123,9 @@ test('HyperDHT with a real PTY: roles, scrubbed environment, revoke and host ide
   files.remove()
 })
 
-test('host-key: HyperDHT guests cannot impersonate the host and strangers are refused', posix, async () => {
+test('host-key: HyperDHT guests cannot impersonate the host and strangers are refused', posix, async (t) => {
   const testnet = await createTestnet(3)
+  t.after(() => testnet.destroy())
   const files = scratch()
   const host = await runServer({ command: 'cat', localTTY: false, bootstrap: testnet.bootstrap, auditLog: files.auditLog })
   const node = new DHT({ bootstrap: testnet.bootstrap })
@@ -137,7 +138,6 @@ test('host-key: HyperDHT guests cannot impersonate the host and strangers are re
   } finally {
     await host.stop()
     await node.destroy()
-    await testnet.destroy()
     files.remove()
   }
 })
@@ -165,13 +165,15 @@ async function rtcGuest(invite, relays) {
   return { session, link, seen, hostKey, close }
 }
 
-test('WebRTC with a real PTY and a local relay: proof, roles and a forced viewer frame', posix, async () => {
+test('WebRTC with a real PTY and a local relay: proof, roles and a forced viewer frame', posix, async (t) => {
   const relay = new EphemeralRelay({ WebSocketServer, verifyEvent })
+  t.after(() => relay.close())
   await until(() => relay.port, 'relay')
   const testnet = await createTestnet(3)
+  t.after(() => testnet.destroy())
   const files = scratch()
   const relays = [relay.url]
-  const host = await runServer({ command: 'sh', input: true, web: true, localTTY: false, bootstrap: testnet.bootstrap, relays, iceServers: [], auditLog: files.auditLog })
+  const host = await runServer({ command: 'sh', input: true, dangerShell: true, web: true, localTTY: false, bootstrap: testnet.bootstrap, relays, iceServers: [], auditLog: files.auditLog })
   const open = []
   try {
     const invites = host.invites.map((i) => i.webUrl.split('#')[1])
@@ -199,8 +201,6 @@ test('WebRTC with a real PTY and a local relay: proof, roles and a forced viewer
   } finally {
     for (const g of open) await g.close()
     await host.stop()
-    await testnet.destroy()
-    await relay.close()
     files.remove()
   }
 })

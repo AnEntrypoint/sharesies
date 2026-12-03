@@ -19,8 +19,8 @@ test('bin launched through a symlink (how npx runs it) prints help', { skip: pro
   assert.match(r.stdout, /realtime shared TUI/)
 })
 
-test('--connect with no seed fails with usage instead of joining', () => {
+test('--connect with no invite fails with usage instead of joining', () => {
   const r = spawnSync(process.execPath, [entry, '--connect'], { encoding: 'utf8' })
   assert.equal(r.status, 1)
-  assert.match(r.stderr, /needs a seed/)
+  assert.match(r.stderr, /needs an invite/)
 })
