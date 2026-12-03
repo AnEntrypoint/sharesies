@@ -49,6 +49,14 @@ test('atk-stranger-keys: someone with no grant leaves nothing behind in the host
   t.host.end('over')
 })
 
+test('atk-stranger-audit: strangers turned away cannot fill the audit log or the relays', async () => {
+  const t = await hosted(() => [])
+  const before = t.relays.published.length
+  for (let i = 0; i < 80; i++) await t.enter(person(), randomBytes(32).toString('hex'))
+  assert.ok(t.relays.published.length - before <= 21, String(t.relays.published.length - before))
+  t.host.end('over')
+})
+
 test('atk-verify-once: a signature is checked once, and a changed event is checked again', async () => {
   const w = createWorld()
   let checks = 0

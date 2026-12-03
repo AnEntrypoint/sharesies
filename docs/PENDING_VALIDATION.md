@@ -7,6 +7,9 @@
   `atk-viewer-flood`, `atk-stranger-keys`, `atk-verify-*`, `atk-grant-shape`,
   `atk-relay-*`.
 
+- Terminal host attack pass: `src/attack.test.mjs`; red checks `atk-slow-*`,
+  `atk-idle-sockets`, `atk-left-sockets`, `atk-stranger-audit`.
+
 Before this pass: Last green window, on tree 82340bf675: npm test 180/180,
 node scripts/red-checks.mjs 115 red, web/e2e-browser-check.mjs 4/4,
 web/forward-browser.mjs 1/1 and its 3 browser red checks.

@@ -20,7 +20,9 @@ export const LIMITS = Object.freeze({
   maxCols: 500,
   minRows: 4,
   maxRows: 200,
-  refusalsBeforeKick: 100
+  refusalsBeforeKick: 100,
+  maxBacklogBytes: 16 * 1024 * 1024,
+  openTimeoutMs: 10000
 })
 
 export const DEFAULT_EXPIRY_MS = 4 * 60 * 60 * 1000

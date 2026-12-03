@@ -12,6 +12,7 @@ export function makeRtcClient(peerPubkey, session) {
   const sends = (type) => ({ send: (payload) => session.send(peerPubkey, encodeFrame(type, payload)) })
   return {
     peerPubkey,
+    backlog: () => session.peers?.get(peerPubkey)?.dc?.bufferedAmount ?? 0,
     channel: {
       messages: [
         { send: () => {} },

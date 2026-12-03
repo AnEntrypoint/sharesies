@@ -384,6 +384,7 @@ export class SharedSession {
       const waiting = this._members.get(client)?.pending
       if (waiting) waiting.push(data)
       else this._send(client, SLOT.stdout, data)
+      if (client.backlog?.() > this.limits.maxBacklogBytes) this.kick(client.id, 'too far behind')
     }
   }
 

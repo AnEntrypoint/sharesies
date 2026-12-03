@@ -75,6 +75,14 @@ safeguard and requires the named test to fail.
 | A15 | A mistyped safety flag is ignored | Unknown flags are an error | none known | `unknown-flag` |
 | A16 | Output attacks the terminals that show it: clipboard writes, disguised links, titles, queries whose replies are typed back | Both guest clients remove every OSC, DCS and string sequence and every query before the terminal sees it (`src/terminal-filter.js`) | The host's own terminal gets the app's output unfiltered. An SDK user who builds another client must filter, unless it uses `connectSession`. Screen drawing can still show misleading text | `escape-filter` |
 
+Resource abuse, tried by `*attack.test.mjs`:
+
+- A guest that stops reading is dropped when 16 MiB wait for it.
+- A HyperDHT connection has 10 s to join and is closed after leaving.
+- Rejections and Zellous denials are recorded at a bounded rate.
+- Not prevented: holders of one view invite can fill all 16 places, which shuts
+  later input guests out until the host kicks or revokes.
+
 ## What an input grant means
 
 Without `--sandbox`, **an input guest acts as you, the host user, on this

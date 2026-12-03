@@ -155,12 +155,20 @@ export async function runServer(opts = {}) {
     socket.setKeepAlive(5000)
 
     const mux = new Protomux(socket)
+    const end = () => {
+      socket.end()
+      setTimeout(() => socket.destroy(), 1000).unref()
+    }
+    const unopened = setTimeout(() => socket.destroy(), limits.openTimeoutMs)
+    unopened.unref()
+    socket.on('close', () => clearTimeout(unopened))
+
     const client = {
       channel: null,
+      backlog: () => socket._writableState.buffered,
       disconnect() {
         client.channel.close()
-        socket.end()
-        setTimeout(() => socket.destroy(), 1000).unref()
+        end()
       }
     }
 
@@ -169,6 +177,7 @@ export async function runServer(opts = {}) {
       id: null,
       handshake: handshakeSpawn,
       onopen(handshake) {
+        clearTimeout(unopened)
         const details = { role: invite.role, invite: invite.name, transport: 'hyperdht', remote: shortKey(socket.remotePublicKey) }
         if (invite.revoked || !session.addClient(client, details)) return client.disconnect()
         // Honour the connecting client's initial terminal size.
@@ -178,6 +187,7 @@ export async function runServer(opts = {}) {
       },
       onclose() {
         session.removeClient(client)
+        end()
       },
       messages: [
         { encoding: buffer, onmessage: (d) => session.input(client, d) },

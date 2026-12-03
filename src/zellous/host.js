@@ -3,10 +3,13 @@ import { CAPS, createVerifier } from './events.js'
 import { checkChallengeAnswer, createChallenge, guestStillValid } from './handshake.js'
 import { createSharedAudit } from './audit.js'
 import { silentAudit } from '../audit.js'
+import { TokenBucket } from '../limits.js'
 
 export const EVALUATE_MS = 5000
 const MAX_PROMPTS_PER_SUBJECT = 3
 const PROMPT_WINDOW_MS = 3600000
+const DENIALS_PER_SECOND = 0.2
+const DENIAL_BURST = 20
 
 export function createZellousHost({ delegation, sessionKey, relays, surface, sandbox = null, confirm = null, localAudit = silentAudit, now = Date.now, evaluateMs = EVALUATE_MS, probeMs = PROBE_MS, probeTimeoutMs = 5000, checkSignature, onEnd = () => {} }) {
   const cap = CAPS[delegation.cap]
@@ -34,7 +37,9 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
     publish: (event) => relays.publish(event)
   })
 
+  const denials = new TokenBucket(DENIALS_PER_SECOND, DENIAL_BURST, now)
   const record = (type, fields = {}) => {
+    if (type === 'denied' && !denials.take()) return
     localAudit.record('zellous-' + type, fields)
     shared.record(type, fields)
   }

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Faults found by attacking both hosts are fixed. A guest that stops taking
+  output is dropped once 16 MiB wait for it. HyperDHT connections that do not
+  join within 10 s, or leave and linger, are closed. Forwarding limits message
+  and refusal rates, empty body frames and web socket fragments, keeps one-byte
+  body frames from costing memory, and replaces impossible response statuses.
+  A Zellous host ignores relay events it did not ask for, survives malformed
+  ones and malformed grant targets, checks each signature once, keeps nothing
+  for strangers and limits how often it records refusals.
 - A forwarding share ends when another process takes its port (Linux); relays
   that silently return short pages are read to the end; grant resolution comes
   from `wireweave/capabilities`.

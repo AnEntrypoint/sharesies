@@ -141,6 +141,12 @@ const CHECKS = [
   ['atk-relay-garbage', 'src/zellous/relays.js', 'event.tags.every(Array.isArray)', 'true', 'src/zellous/attack.test.mjs', 'atk-relay-garbage'],
   ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],
   ['atk-relay-endless', 'src/zellous/relays.js', 'if (stored && stored.push(event) > MAX_ANSWER) settle(null)', 'stored?.push(event)', 'src/zellous/attack.test.mjs', 'atk-relay-endless'],
+  ['atk-slow-guest', 'src/session.js', 'if (client.backlog?.() > this.limits.maxBacklogBytes) this.kick(client.id, \'too far behind\')', '', 'src/attack.test.mjs', 'atk-slow-guest'],
+  ['atk-slow-hyper', 'src/server.js', 'backlog: () => socket._writableState.buffered,', '', 'src/attack.test.mjs', 'atk-slow-guest'],
+  ['atk-slow-peer', 'src/rtc-server.js', 'backlog: () => session.peers?.get(peerPubkey)?.dc?.bufferedAmount ?? 0,', '', 'src/attack.test.mjs', 'atk-slow-peer'],
+  ['atk-idle-sockets', 'src/server.js', 'const unopened = setTimeout(() => socket.destroy(), limits.openTimeoutMs)', 'const unopened = setTimeout(() => {}, limits.openTimeoutMs)', 'src/attack.test.mjs', 'atk-idle-sockets'],
+  ['atk-left-sockets', 'src/server.js', '        session.removeClient(client)\n        end()\n', '        session.removeClient(client)\n', 'src/attack.test.mjs', 'atk-idle-sockets'],
+  ['atk-stranger-audit', 'src/zellous/host.js', 'if (type === \'denied\' && !denials.take()) return', '', 'src/zellous/attack.test.mjs', 'atk-stranger-audit'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 
