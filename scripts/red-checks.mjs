@@ -20,7 +20,7 @@ const CHECKS = [
   ['host-key', 'web/src/host-link.js', 'e.detail.peerPubkey === invite.hostKey', 'Boolean(e.detail.peerPubkey)', 'web/src/host-link.test.mjs', 'host-key'],
   ['host-key', 'src/server.js', 'const keyPair = DHT.keyPair(identity.dhtSeed)', 'const { keyPair } = await deriveKeyPair(access.invites()[0].seed)', 'src/e2e.test.mjs', 'host-key: HyperDHT'],
   ['env-scrub', 'src/sandbox.js', 'if (value !== undefined && (allowed.has(fold(name)) || name.startsWith(PASSED_PREFIX))) env[name] = value', 'env[name] = value', 'src/sandbox.test.mjs', 'env-scrub'],
-  ['host-keyboard', 'src/server.js', "process.stdin.on('data', onKeys)", '', 'src/cli-e2e.test.mjs', 'the CLI host in a real terminal'],
+  ['host-keyboard', 'src/server.js', 'takeKeyboard(process.stdin, (d) => hostConsole.feed(d))', 'takeKeyboard(process.stdin, () => {})', 'src/cli-e2e.test.mjs', 'the CLI host in a real terminal'],
   ['end-notice', 'web/src/host-link.js', 'if (fromHost(e) && !state.ended) onTrouble?.()', 'if (fromHost(e)) onTrouble?.()', 'web/src/host-link.test.mjs', 'end-notice'],
   ['killed-host', 'src/session.js', 'this._guard?.watch(this.pty.pid, this.reap)', '', 'src/supervisor.test.mjs', 'killed-host'],
   ['rtc-slots', 'src/rtc-server.js', 'restrictPeers(session, wired.allows, wired.connecting)', 'restrictPeers(session, wired.allows)', 'src/e2e.test.mjs', 'rtc-slots: squatters'],
