@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createZellousHost } from '../zellous/host.js'
-import { resolveAccess } from '../zellous/resolve.js'
+import { verifyEvent } from 'nostr-tools'
+import { decide } from 'wireweave/capabilities'
 import { createWorld, fakeRelays, fakeSurface } from '../zellous/fixtures.mjs'
 
 const PEER = 'b'.repeat(64)
@@ -22,7 +23,7 @@ async function setup(grant) {
 
 test('fwd-grant: only a live grant for this port and person admits anyone', () => {
   const w = world()
-  const ask = (...grants) => resolveAccess({ events: [w.roles(), ...grants], delegation: w.delegation, subject: w.guest.pubkey }).scope
+  const ask = (...grants) => decide({ events: [w.roles(), ...grants], delegation: w.delegation, subject: w.guest.pubkey, now: Date.now(), verify: verifyEvent }).scope
   assert.equal(ask(), null)
   assert.equal(ask(w.grant(w.owner, { user: w.other.pubkey }, 'read')), null)
   assert.equal(ask(w.grant(w.owner, { user: w.guest.pubkey }, 'read', { port: 3001 })), null)

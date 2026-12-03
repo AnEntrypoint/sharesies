@@ -1,7 +1,7 @@
+import { verifyEvent } from 'nostr-tools'
+import { PROBE_MS, auditReaders, decide, delegationState, filters, health, quorum } from 'wireweave/capabilities'
 import { CAPS } from './events.js'
 import { checkChallengeAnswer, createChallenge, guestStillValid } from './handshake.js'
-import { auditReaders, delegationState, resolveAccess, subscriptionFilters } from './resolve.js'
-import { PROBE_MS, health, quorum } from './health.js'
 import { createSharedAudit } from './audit.js'
 import { silentAudit } from '../audit.js'
 
@@ -24,12 +24,13 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
   let queued = false
   const timers = []
 
+  const at = () => ({ delegation, now: now(), verify: verifyEvent })
   const options = { now }
   const shared = createSharedAudit({
     sessionKey,
     delegation,
     now,
-    readers: () => auditReaders(relays.events(), delegation, options),
+    readers: () => auditReaders({ events: relays.events(), ...at() }),
     publish: (event) => relays.publish(event)
   })
 
@@ -46,7 +47,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
       return probing
     }
     const watched = [...guests.values()].map((g) => g.guest)
-    probing = relays.probe(subscriptionFilters(relays.events(), delegation, watched, options), probeTimeoutMs).then((answered) => {
+    probing = relays.probe(filters({ events: relays.events(), guests: watched, ...at() }), probeTimeoutMs).then((answered) => {
       if (answered >= quorum(relays.size)) lastGoodRead = now()
       probing = null
       evaluate()
@@ -117,7 +118,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
   function judge(g, events) {
     if (blocked.has(g.guest.subject)) return { scope: null, reason: 'removed by the host' }
     if (!guestStillValid(events, g.guest, delegation.session, options)) return { scope: null, reason: 'your session key was revoked or expired' }
-    const access = resolveAccess({ events, delegation, subject: g.guest.subject, guest: g.guest, now })
+    const access = decide({ events, subject: g.guest.subject, guest: g.guest, ...at() })
     if (!access.scope) return access
     let scope = access.scope
     let note = ''
@@ -159,7 +160,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
   function evaluate() {
     if (ended) return
     const events = relays.events()
-    const alive = delegationState(events, delegation, options)
+    const alive = delegationState({ events, ...at() })
     if (!alive.live) return end(alive.reason)
     state = currentHealth()
     for (const [peerKey, g] of [...guests]) {

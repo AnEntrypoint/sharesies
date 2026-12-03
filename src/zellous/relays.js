@@ -6,18 +6,11 @@ const RECONNECT_MS = 3000
 const MAX_EVENTS = 20000
 const MAX_MESSAGE_BYTES = 256 * 1024
 const PAGE_LIMIT = 500
-export const FULL_PAGE = 100
-const MAX_PAGES = 40
+const MAX_PAGES = 200
 
 const addressOf = (event) => (event.kind === 0 || (event.kind >= 30000 && event.kind < 40000)
   ? [event.kind, event.pubkey, tagOf(event, 'd') ?? ''].join(' ')
   : event.id)
-
-export function matches(filter, event) {
-  if (filter.kinds && !filter.kinds.includes(event.kind)) return false
-  if (filter.authors && !filter.authors.includes(event.pubkey)) return false
-  return Object.entries(filter).every(([key, wanted]) => key[0] !== '#' || (event.tags || []).some((t) => t[0] === key.slice(1) && wanted.includes(t[1])))
-}
 
 export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSocket, maxEvents = MAX_EVENTS, maxPages = MAX_PAGES } = {}) {
   const events = new Map()
@@ -105,29 +98,35 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     if (relay.subs.delete(id)) send(relay, ['CLOSE', id])
   }
 
-  async function older(relay, filter, first, timeoutMs) {
-    const seen = new Set(first.map((e) => e.id))
-    let until = Math.min(...first.map((e) => e.created_at))
+  async function exhaust(relay, filter, timeoutMs) {
+    const seen = new Set()
+    let until = null
+    let stepped = false
     for (let page = 0; page < maxPages; page++) {
       const id = 'g' + ++counter
-      const stored = await request(relay, id, [{ ...filter, until, limit: PAGE_LIMIT }], timeoutMs)
+      const stored = await request(relay, id, [{ ...filter, ...(until === null ? {} : { until }), limit: PAGE_LIMIT }], timeoutMs)
       drop(relay, id)
       if (!stored) return false
-      if (stored.length < FULL_PAGE) return true
-      const fresh = stored.filter((e) => !seen.has(e.id))
-      for (const e of fresh) seen.add(e.id)
-      until = fresh.length ? Math.min(until, ...fresh.map((e) => e.created_at)) : until - 1
+      const fresh = stored.filter((e) => !seen.has(e.id) && (until === null || e.created_at <= until))
+      if (fresh.length) {
+        for (const e of fresh) seen.add(e.id)
+        until = Math.min(...fresh.map((e) => e.created_at))
+        stepped = false
+      } else if (until === null) {
+        return true
+      } else if (!stepped) {
+        until -= 1
+        stepped = true
+      } else {
+        return !stored.length
+      }
     }
     return false
   }
 
   async function read(relay, id, filters, timeoutMs) {
-    const stored = await request(relay, id, filters, timeoutMs)
-    if (!stored) return false
-    for (const filter of filters) {
-      const page = stored.filter((e) => matches(filter, e))
-      if (page.length >= FULL_PAGE && !(await older(relay, filter, page, timeoutMs))) return false
-    }
+    if (!(await request(relay, id, filters, timeoutMs))) return false
+    for (const filter of filters) if (!(await exhaust(relay, filter, timeoutMs))) return false
     return true
   }
 

@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRelaySet, matches } from './relays.js'
-import { subscriptionFilters, resolveAccess } from './resolve.js'
+import { createRelaySet } from './relays.js'
+import { verifyEvent } from 'nostr-tools'
+import { decide, filters } from 'wireweave/capabilities'
 import { createWorld, startRelays } from './fixtures.mjs'
 
 const settle = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -13,10 +14,14 @@ async function crowded(t, junk, options) {
   const old = w.adminRevoke(w.owner, w.guest.pubkey, { at: -5000 })
   const noise = Array.from({ length: junk }, (_, i) => w.event(w.owner, 'zellous-noise:' + i, {}, { at: -1000 + Math.floor(i / 3) }))
   net.relays[0].events.push(old, w.roles(), w.grant(w.owner, { user: w.guest.pubkey }, 'view'), ...noise)
+  if (options?.cap) {
+    const query = net.relays[0]._query.bind(net.relays[0])
+    net.relays[0]._query = (filters) => filters.flatMap((f) => query([{ ...f, until: options.deaf ? undefined : f.until, limit: Math.min(f.limit ?? options.cap, options.cap) }]))
+  }
   const set = createRelaySet(net.urls, options)
   t.after(() => set.close())
   await settle()
-  const answered = await set.probe(subscriptionFilters([w.roles()], w.delegation), 5000)
+  const answered = await set.probe(filters({ events: [w.roles()], delegation: w.delegation, now: Date.now(), verify: verifyEvent }), 5000)
   return { w, set, answered, old }
 }
 
@@ -24,7 +29,17 @@ test('cap-paging: a revocation behind more than 500 newer events is still read',
   const { w, set, answered, old } = await crowded(t, 1200)
   assert.equal(answered, 1)
   assert.ok(set.events().some((e) => e.id === old.id))
-  assert.equal(resolveAccess({ events: set.events(), delegation: w.delegation, subject: w.guest.pubkey }).reason, 'access was revoked')
+  assert.equal(decide({ events: set.events(), delegation: w.delegation, subject: w.guest.pubkey, now: Date.now(), verify: verifyEvent }).reason, 'access was revoked')
+})
+
+test('cap-short-pages: a relay that silently returns 20 events a request is still read to the end', { timeout: 60000 }, async (t) => {
+  const { set, answered, old } = await crowded(t, 130, { cap: 20 })
+  assert.equal(answered, 1)
+  assert.ok(set.events().some((e) => e.id === old.id))
+})
+
+test('cap-ignored-until: a relay that ignores until never gives a good read', { timeout: 60000 }, async (t) => {
+  assert.equal((await crowded(t, 130, { cap: 20, deaf: true })).answered, 0)
 })
 
 test('cap-paging-bound: a read that cannot be finished is not a good read', { timeout: 60000 }, async (t) => {
@@ -47,8 +62,6 @@ test('cap-replaceable: only the newest event of one address is held', async (t) 
 
 test('cap-guest-filter: a guest is only asked for their own session key event', () => {
   const w = createWorld()
-  const filter = subscriptionFilters([], w.delegation, [{ subject: w.guest.pubkey, key: 'c'.repeat(64) }]).at(-1)
-  const own = w.event(w.guest, 'zellous-guest:' + w.session + ':' + 'c'.repeat(64), {})
-  assert.equal(matches(filter, own), true)
-  assert.equal(matches(filter, w.event(w.guest, 'zellous-flood:1', {})), false)
+  const filter = filters({ events: [], delegation: w.delegation, guests: [{ subject: w.guest.pubkey, key: 'c'.repeat(64) }], now: Date.now(), verify: verifyEvent }).at(-1)
+  assert.deepEqual(filter['#d'], ['zellous-guest:' + w.session + ':' + 'c'.repeat(64)])
 })

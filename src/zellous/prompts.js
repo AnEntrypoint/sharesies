@@ -1,6 +1,6 @@
 import readline from 'node:readline'
-import { nip19 } from 'nostr-tools'
-import { policyState } from './resolve.js'
+import { nip19, verifyEvent } from 'nostr-tools'
+import { policyState } from 'wireweave/capabilities'
 import { profileName } from './pair.js'
 import { policy } from 'wireweave'
 import { plainText } from '../terminal-filter.js'
@@ -34,8 +34,8 @@ export async function confirmOnTerminal(who, { input = process.stdin, output = p
 
 export async function describeSubject(relays, delegation, subject) {
   const name = await profileName(relays, subject)
-  const state = policyState(relays.events(), delegation)
-  const nickname = plainText(state.nicks.get(subject) ?? '') || name
+  const state = policyState({ events: relays.events(), delegation, now: Date.now(), verify: verifyEvent })
+  const nickname = plainText(state.nicks.get(subject)?.nick ?? '') || name
   const roles = policy.rolesOf(state, subject).map((r) => r.id)
   return nip19.npubEncode(subject) + ' (nickname: ' + (nickname || 'none') + ', roles: ' + (roles.join(', ') || 'none') + ')'
 }
