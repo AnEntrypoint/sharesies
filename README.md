@@ -38,8 +38,8 @@ working on your files).
   [xstate](https://stately.ai/docs/xstate) state machine, so teardown happens
   exactly once no matter how clients join/leave or the app exits.
 - **Encrypted P2P.** HyperDHT gives peer discovery, NAT traversal (UDP
-  holepunching) and end-to-end Noise encryption. The shared seed *is* the
-  address + secret.
+  holepunching) and end-to-end Noise encryption. Each invite names
+  the host key and carries its own secret.
 
 ---
 
