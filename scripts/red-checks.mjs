@@ -13,7 +13,7 @@ const CHECKS = [
   ['resize-clamp', 'src/limits.js', 'return { width: within(width, limits.minCols, limits.maxCols), height: within(height, limits.minRows, limits.maxRows) }', 'return { width, height }', 'src/roles.test.mjs', 'resize-clamp'],
   ['input-size', 'src/session.js', "(data.length > this.limits.maxInputBytes && 'input too large') ||", '', 'src/roles.test.mjs', 'input-size'],
   ['input-rate', 'src/session.js', "(!member.messageBucket.take(1) && 'input rate') ||", '', 'src/roles.test.mjs', 'input-rate'],
-  ['client-cap', 'src/session.js', "|| (this.clients.size >= this.limits.maxClients && 'session full')", '', 'src/roles.test.mjs', 'client-cap'],
+  ['client-cap', 'src/session.js', "(this.clients.size >= this.limits.maxClients && 'session full') ||", '', 'src/roles.test.mjs', 'client-cap'],
   ['kick', 'src/session.js', 'this._send(client, SLOT.notice, reason)\n    this.removeClient(client)', 'this._send(client, SLOT.notice, reason)', 'src/roles.test.mjs', 'kick: a kicked client'],
   ['revoke', 'src/access.js', 'return live().find(', 'return [...invites.values()].find(', 'src/rtc-server.test.mjs', 'rtc-auth: a revoked'],
   ['expiry', 'src/session.js', "(this._expired() && 'expired') ||\n      (member.role", '(member.role', 'src/roles.test.mjs', 'expiry: input is refused'],
