@@ -11,13 +11,27 @@ export function boundedSet(max = MAX_REMEMBERED) {
   }
 }
 
-export function restrictPeers(session, allow) {
+export function boundedMap(max = MAX_REMEMBERED) {
+  const map = new Map()
+  return {
+    get: (key) => map.get(key),
+    set(key, value) {
+      map.set(key, value)
+      if (map.size > max) map.delete(map.keys().next().value)
+    }
+  }
+}
+
+export function restrictPeers(session, allow, onConnecting) {
   if (typeof session._maybeConnect !== 'function' || typeof session._closePeer !== 'function') {
     throw new Error('this wireweave version cannot restrict peers')
   }
   const connect = session._maybeConnect.bind(session)
   session._maybeConnect = (peerKey) => {
-    if (allow(peerKey)) connect(peerKey)
+    if (!allow(peerKey)) return
+    const held = session.peers?.has(peerKey)
+    connect(peerKey)
+    if (!held && session.peers?.has(peerKey)) onConnecting?.(peerKey)
   }
 }
 

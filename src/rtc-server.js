@@ -1,7 +1,7 @@
 import { createRtcTransport, describeSelectedCandidatePair } from './rtc-node.js'
 import { FRAME, encodeFrame, decodeFrame, decodeText } from './rtc-protocol.js'
 import { roomForHost } from './invite.js'
-import { boundedSet, dropPeer, restrictPeers } from './rtc-peers.js'
+import { boundedMap, boundedSet, dropPeer, restrictPeers } from './rtc-peers.js'
 import { LIMITS } from './limits.js'
 import { silentAudit } from './audit.js'
 
@@ -31,6 +31,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, audi
   const clients = new Map()
   const pending = new Map()
   const banned = boundedSet()
+  const stalls = boundedMap()
 
   const forget = (peerKey) => {
     clearTimeout(pending.get(peerKey)?.timer)
@@ -52,13 +53,36 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, audi
     drop(peerKey)
   }
 
-  const awaitProof = (peerKey) => {
-    let entry = pending.get(peerKey)
-    if (entry) return entry
-    entry = { frames: 0, timer: setTimeout(() => reject(peerKey, 'no invite proof'), limits.rtcAuthTimeoutMs) }
+  const deadline = (entry, ms, expire) => {
+    clearTimeout(entry.timer)
+    entry.timer = setTimeout(expire, ms)
     entry.timer.unref?.()
-    pending.set(peerKey, entry)
     return entry
+  }
+
+  const stall = (peerKey) => {
+    const count = (stalls.get(peerKey)?.count || 0) + 1
+    stalls.set(peerKey, { count, until: Date.now() + limits.rtcCooldownMs })
+    audit.rejected({ transport: 'webrtc', remote: peerKey.slice(0, 12), reason: 'did not connect in time' })
+    if (count >= limits.rtcStallsBeforeBan) banned.add(peerKey)
+    forget(peerKey)
+    dropPeer(session, peerKey)
+  }
+
+  const allows = (peerKey) =>
+    !banned.has(peerKey) && !(stalls.get(peerKey)?.until > Date.now()) && (session.peers?.size ?? 0) < limits.maxRtcPeers
+
+  const connecting = (peerKey) => {
+    if (clients.has(peerKey) || pending.has(peerKey)) return
+    pending.set(peerKey, deadline({ frames: 0, open: false }, limits.rtcConnectTimeoutMs, () => stall(peerKey)))
+  }
+
+  const awaitProof = (peerKey) => {
+    const entry = pending.get(peerKey) || { frames: 0, open: false }
+    if (entry.open) return entry
+    entry.open = true
+    pending.set(peerKey, entry)
+    return deadline(entry, limits.rtcAuthTimeoutMs, () => reject(peerKey, 'no invite proof'))
   }
 
   const admit = (peerKey, invite) => {
@@ -108,6 +132,8 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, audi
   return {
     clients,
     banned,
+    allows,
+    connecting,
     stop() {
       for (const peerKey of [...pending.keys()]) forget(peerKey)
       for (const client of [...clients.values()]) sharedSession.removeClient(client)
@@ -135,7 +161,7 @@ export async function attachRtcTransport(sharedSession, { access, identity, audi
       }, 1000)
     }
   })
-  restrictPeers(session, (peerKey) => !wired.banned.has(peerKey) && session.peers.size < limits.maxRtcPeers)
+  restrictPeers(session, wired.allows, wired.connecting)
   const roomId = await roomForHost(hostKey)
   await session.connect(roomId, { displayName: 'host' })
 

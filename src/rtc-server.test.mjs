@@ -7,6 +7,7 @@ import { FRAME, encodeFrame, decodeFrame, decodeText } from './rtc-protocol.js'
 import { createAccess, defaultGrants } from './access.js'
 import { proofMessage, proveInvite } from './invite.js'
 import { LIMITS } from './limits.js'
+import { restrictPeers } from './rtc-peers.js'
 
 const HOST = 'f'.repeat(64)
 
@@ -81,6 +82,30 @@ test('rtc-auth: a silent peer is dropped when the time to prove runs out', async
   session.emit('peer-open', 'idle')
   await settle()
   assert.deepEqual(session.dropped, ['idle'])
+})
+
+test('rtc-slots: a peer that never finishes connecting gives its slot up and cannot take it straight back', async () => {
+  const { session, wired, shared, access } = setup({ ...LIMITS, maxRtcPeers: 2, rtcConnectTimeoutMs: 40, rtcCooldownMs: 60000 })
+  session._maybeConnect = (peer) => session.peers.set(peer, {})
+  session._closePeer = (peer) => {
+    session.peers.delete(peer)
+    session.emit('peer-closed', peer)
+  }
+  restrictPeers(session, wired.allows, wired.connecting)
+  session._maybeConnect('squatter-1')
+  session._maybeConnect('squatter-2')
+  session._maybeConnect('guest')
+  assert.deepEqual([...session.peers.keys()], ['squatter-1', 'squatter-2'])
+  await settle(150)
+  assert.equal(session.peers.size, 0)
+  session._maybeConnect('squatter-1')
+  session._maybeConnect('guest')
+  assert.deepEqual([...session.peers.keys()], ['guest'])
+  session.emit('peer-open', 'guest')
+  session.emit('data', 'guest', encodeFrame(FRAME.AUTH, await proveInvite(access.invites()[0].seed, HOST, 'guest')))
+  await settle(150)
+  assert.equal(shared.added.length, 1)
+  assert.deepEqual([...session.peers.keys()], ['guest'])
 })
 
 test('a browser proof is accepted and carries the role of its invite', async () => {

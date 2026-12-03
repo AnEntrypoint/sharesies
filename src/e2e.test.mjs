@@ -9,7 +9,8 @@ import Protomux from 'protomux'
 import encodings from 'compact-encoding'
 import { getProtocol } from './protocol.js'
 import { WebSocketServer } from 'ws'
-import { verifyEvent } from 'nostr-tools'
+import { WebSocket } from 'ws'
+import { finalizeEvent, generateSecretKey, verifyEvent } from 'nostr-tools'
 import { EphemeralRelay } from 'wireweave/ephemeral-relay'
 import { runServer } from './server.js'
 import { connectSession } from './client.js'
@@ -19,6 +20,7 @@ import { restrictPeers } from './rtc-peers.js'
 import { parseInvite, roomForHost } from './invite.js'
 import { createHostLink } from '../web/src/host-link.js'
 import { FRAME, encodeFrame } from './rtc-protocol.js'
+import { LIMITS } from './limits.js'
 
 const posix = { skip: process.platform === 'win32', timeout: 90000 }
 
@@ -198,6 +200,52 @@ test('WebRTC with a real PTY and a local relay: proof, roles and a forced viewer
     host.revoke('view')
     await until(() => viewer.seen.notices.includes('revoked'), 'revoked browser guest', 5000)
     assert.equal(host.clients().length, 1)
+  } finally {
+    for (const g of open) await g.close()
+    await host.stop()
+    files.remove()
+  }
+})
+
+async function squat(t, url, count) {
+  const socket = new WebSocket(url)
+  t.after(() => socket.close())
+  await new Promise((resolve) => socket.once('open', resolve))
+  const seen = new Promise((resolve) => socket.on('message', (raw) => {
+    const [type, , event] = JSON.parse(raw)
+    if (type === 'EVENT' && event.tags.some((tag) => tag[0] === 'ns' && tag[1] === 'sharesies')) resolve(event)
+  }))
+  socket.send(JSON.stringify(['REQ', 'watch', { kinds: [30078] }]))
+  return async () => {
+    const presence = await seen
+    const tag = (name) => presence.tags.find((entry) => entry[0] === name)
+    const room = tag('room')[1]
+    for (let i = 0; i < count; i++) {
+      const join = { kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [tag('d'), ['action', 'join'], tag('room'), tag('ns')], content: JSON.stringify({ action: 'join', name: 'squatter', room, ts: Date.now() }) }
+      socket.send(JSON.stringify(['EVENT', finalizeEvent(join, generateSecretKey())]))
+    }
+  }
+}
+
+test('rtc-slots: squatters on a real relay lose their slots and a guest with an invite gets in', posix, async (t) => {
+  const relay = new EphemeralRelay({ WebSocketServer, verifyEvent })
+  t.after(() => relay.close())
+  await until(() => relay.port, 'relay')
+  const testnet = await createTestnet(3)
+  t.after(() => testnet.destroy())
+  const files = scratch()
+  const relays = [relay.url]
+  const fill = await squat(t, relay.url, 2)
+  const limits = { ...LIMITS, maxRtcPeers: 2, rtcConnectTimeoutMs: 3000 }
+  const host = await runServer({ command: 'cat', web: true, localTTY: false, bootstrap: testnet.bootstrap, relays, iceServers: [], limits, auditLog: files.auditLog })
+  const open = []
+  try {
+    await fill()
+    const stalled = () => events(files.auditLog).filter((e) => e.reason === 'did not connect in time')
+    await until(() => stalled().length > 0, 'squatters to be dropped')
+    const viewer = await rtcGuest(host.invites[0].webUrl.split('#')[1], relays)
+    open.push(viewer)
+    await until(() => viewer.seen.roles[0] === 'view', 'a real guest to be admitted', 50000)
   } finally {
     for (const g of open) await g.close()
     await host.stop()

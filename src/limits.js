@@ -3,7 +3,10 @@ import { MAX_INPUT_BYTES } from './rtc-protocol.js'
 export const LIMITS = Object.freeze({
   maxClients: 16,
   maxRtcPeers: 32,
-  rtcAuthTimeoutMs: 10000,
+  rtcConnectTimeoutMs: 15000,
+  rtcAuthTimeoutMs: 5000,
+  rtcCooldownMs: 30000,
+  rtcStallsBeforeBan: 3,
   rtcAuthFrames: 4,
   maxInputBytes: MAX_INPUT_BYTES,
   inputBytesPerSecond: 32 * 1024,
