@@ -16,7 +16,6 @@
 // SOCKS5/HTTP proxy passthrough for networks that block direct UDP/TCP —
 // none of which the plain W3C polyfill surface exposes.
 
-import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -76,13 +75,6 @@ export function createMemoryStorage() {
   }
 }
 
-// The HyperDHT transport derives a keypair from sha256(seed). The RTC
-// transport derives a room id the same deterministic way, so one shared
-// seed string is a single invite for both transports at once.
-export function deriveRoomFromSeed(seed) {
-  return createHash('sha256').update('sharesies:' + String(seed)).digest('hex').slice(0, 32)
-}
-
 // Builds a createPeerConnection factory that constructs node-datachannel's
 // native PeerConnection (richer RtcConfig than the W3C polyfill accepts) and
 // wraps it as a polyfilled RTCPeerConnection, so wireweave's browser-shaped
@@ -138,7 +130,7 @@ export function describeSelectedCandidatePair(pc) {
 // (ephemeral signing identity) and DataSession (the actual RTCDataChannel).
 // The full createWireweave() also wires up chat/channels/roles/servers, which
 // sharesies has no use for.
-export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux = false } = {}) {
+export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux = false, signalingSeed, relays, iceServers } = {}) {
   await installRtcGlobals()
   const [
     { RelayPool, NostrAuth, createDataSession, createFSM },
@@ -158,9 +150,10 @@ export async function createRtcTransport({ namespace = 'sharesies', portRangeBeg
 
   const storage = createMemoryStorage()
   const auth = new NostrAuth({ nostrTools: NostrTools, storage, extension: null })
-  auth.generateKey()
+  if (signalingSeed) auth.importKey(signalingSeed)
+  else auth.generateKey()
 
-  const relayPool = new RelayPool({ verifyEvent: NostrTools.verifyEvent, WebSocketImpl: WebSocket })
+  const relayPool = new RelayPool({ verifyEvent: NostrTools.verifyEvent, WebSocketImpl: WebSocket, ...(relays ? { relays, fallbackRelays: [], autoRotate: false } : {}) })
   relayPool.connect()
 
   const fsm = createFSM(XState)
@@ -169,7 +162,7 @@ export async function createRtcTransport({ namespace = 'sharesies', portRangeBeg
     PeerConnection: ndc.PeerConnection,
     PolyfillRTCPeerConnection
   })
-  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, createPeerConnection })
+  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, createPeerConnection, iceServers })
 
   return { session, relayPool, auth }
 }

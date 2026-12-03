@@ -1,112 +1,149 @@
-// Server-side RTC transport: joins the same shared session as an additional
-// peer type, reachable over WebRTC (via wireweave) instead of HyperDHT.
-//
-// SharedSession (src/session.js) only requires a "client" to look like
-// `{ channel: { messages: [ {send}, {send}, {send}, {send}, {send} ] } }` and
-// `channel.close()`. This file wraps a wireweave DataSession peer to expose
-// exactly that shape, so session.js is unmodified and both transports fan out
-// identically. A single RTCDataChannel per peer carries all five logical
-// streams multiplexed with the frame envelope in rtc-protocol.js.
+import { createRtcTransport, describeSelectedCandidatePair } from './rtc-node.js'
+import { FRAME, encodeFrame, decodeFrame, decodeText } from './rtc-protocol.js'
+import { roomForHost } from './invite.js'
+import { boundedSet, dropPeer, restrictPeers } from './rtc-peers.js'
+import { LIMITS } from './limits.js'
+import { silentAudit } from './audit.js'
 
-import { createRtcTransport, deriveRoomFromSeed, describeSelectedCandidatePair } from './rtc-node.js'
-import { FRAME, encodeFrame, decodeFrame } from './rtc-protocol.js'
+const NOTICE_FLUSH_MS = 200
 
 export function makeRtcClient(peerPubkey, session) {
-  const send = (type, payload) => {
-    const frame = encodeFrame(type, payload)
-    session.send(peerPubkey, frame)
-  }
+  const sends = (type) => ({ send: (payload) => session.send(peerPubkey, encodeFrame(type, payload)) })
   return {
     peerPubkey,
     channel: {
       messages: [
-        { send: () => {} }, // [0] stdin — inbound only on the server side
-        { send: (d) => send(FRAME.STDOUT, d) },
-        { send: (d) => send(FRAME.STDERR, d) },
-        { send: (code) => send(FRAME.EXIT, code) },
-        { send: (r) => send(FRAME.RESIZE, r) }
+        { send: () => {} },
+        sends(FRAME.STDOUT),
+        sends(FRAME.STDERR),
+        sends(FRAME.EXIT),
+        sends(FRAME.RESIZE),
+        sends(FRAME.ROLE),
+        sends(FRAME.NOTICE)
       ],
-      close() {
-        // peer-close is driven by the DataSession lifecycle, not initiated here
-      }
+      close() {}
     }
   }
 }
 
-// Wires a wireweave DataSession's peer lifecycle/data events onto a
-// SharedSession, fanning RTC peers in/out exactly like HyperDHT clients. Pure
-// event wiring — no networking — so it is unit-testable with a mock
-// EventTarget-based session standing in for a real DataSession.
-export function wireRtcTransport(sharedSession, session, { onPeerOpen } = {}) {
+export function wireRtcTransport(sharedSession, session, { access, hostKey, audit = silentAudit, limits = LIMITS, onPeerOpen } = {}) {
+  if (!access || !hostKey) throw new Error('wireRtcTransport requires access and hostKey')
   const clients = new Map()
+  const pending = new Map()
+  const banned = boundedSet()
+
+  const forget = (peerKey) => {
+    clearTimeout(pending.get(peerKey)?.timer)
+    pending.delete(peerKey)
+    const client = clients.get(peerKey)
+    clients.delete(peerKey)
+    return client
+  }
+
+  const drop = (peerKey) => {
+    banned.add(peerKey)
+    forget(peerKey)
+    setTimeout(() => dropPeer(session, peerKey), NOTICE_FLUSH_MS).unref?.()
+  }
+
+  const reject = (peerKey, reason) => {
+    audit.rejected({ transport: 'webrtc', remote: peerKey.slice(0, 12), reason })
+    session.send(peerKey, encodeFrame(FRAME.NOTICE, reason))
+    drop(peerKey)
+  }
+
+  const awaitProof = (peerKey) => {
+    let entry = pending.get(peerKey)
+    if (entry) return entry
+    entry = { frames: 0, timer: setTimeout(() => reject(peerKey, 'no invite proof'), limits.rtcAuthTimeoutMs) }
+    entry.timer.unref?.()
+    pending.set(peerKey, entry)
+    return entry
+  }
+
+  const admit = (peerKey, invite) => {
+    forget(peerKey)
+    const client = makeRtcClient(peerKey, session)
+    client.disconnect = () => drop(peerKey)
+    clients.set(peerKey, client)
+    const added = sharedSession.addClient(client, { role: invite.role, invite: invite.name, transport: 'webrtc', remote: peerKey.slice(0, 12) })
+    if (added === false) return drop(peerKey)
+    onPeerOpen?.(peerKey, session.peers?.get(peerKey)?.pc)
+  }
 
   session.addEventListener('peer-open', (e) => {
-    // wireweave opens TWO data channels per peer (reliable + unreliable) and
-    // emits `peer-open` once for EACH as it opens. sharesies multiplexes every
-    // logical stream over the reliable channel only, so it must register the
-    // peer as a SharedSession client exactly once — registering on both fires
-    // would add the same peer twice and double every byte the PTY echoes back.
-    // Ignore the unreliable channel's open, and guard against any duplicate.
-    if (e.detail.unreliable) return
-    const peerPubkey = e.detail.peerPubkey
-    if (clients.has(peerPubkey)) return
-    const client = makeRtcClient(peerPubkey, session)
-    clients.set(peerPubkey, client)
-    sharedSession.addClient(client)
-    onPeerOpen?.(peerPubkey, session.peers.get(peerPubkey)?.pc)
+    const { peerPubkey, unreliable } = e.detail
+    if (unreliable || clients.has(peerPubkey)) return
+    if (banned.has(peerPubkey)) return drop(peerPubkey)
+    awaitProof(peerPubkey)
   })
 
-  session.addEventListener('peer-close', (e) => {
-    // Mirror peer-open: only the reliable channel's close tears down the
-    // client (the unreliable channel closing is not the peer leaving).
+  const closed = (e) => {
     if (e.detail.unreliable) return
-    const client = clients.get(e.detail.peerPubkey)
-    if (client) {
-      sharedSession.removeClient(client)
-      clients.delete(e.detail.peerPubkey)
-    }
-  })
+    const client = forget(e.detail.peerPubkey)
+    if (client) sharedSession.removeClient(client)
+  }
+  session.addEventListener('peer-close', closed)
+  session.addEventListener('peer-closed', closed)
 
   session.addEventListener('data', (e) => {
-    const frame = decodeFrame(e.detail.data)
+    const { peerPubkey, unreliable, data } = e.detail
+    if (unreliable || banned.has(peerPubkey)) return
+    const frame = decodeFrame(data)
     if (!frame) return
-    if (frame.type === FRAME.STDIN) sharedSession.write(Buffer.from(frame.payload))
-    else if (frame.type === FRAME.RESIZE) {
-      const client = clients.get(e.detail.peerPubkey)
-      sharedSession.resize(frame.payload.width, frame.payload.height, client)
+    const client = clients.get(peerPubkey)
+    if (!client) {
+      const entry = awaitProof(peerPubkey)
+      if (frame.type !== FRAME.AUTH) {
+        if (++entry.frames > limits.rtcAuthFrames) reject(peerPubkey, 'no invite proof')
+        return
+      }
+      const invite = access.matchProof(decodeText(frame.payload), hostKey, peerPubkey)
+      return invite ? admit(peerPubkey, invite) : reject(peerPubkey, 'invite not accepted')
     }
+    if (frame.type === FRAME.STDIN) sharedSession.input(client, Buffer.from(frame.payload))
+    else if (frame.type === FRAME.RESIZE) sharedSession.requestResize(client, frame.payload.width, frame.payload.height)
   })
 
-  return clients
+  return {
+    clients,
+    banned,
+    stop() {
+      for (const peerKey of [...pending.keys()]) forget(peerKey)
+      for (const client of [...clients.values()]) sharedSession.removeClient(client)
+      clients.clear()
+    }
+  }
 }
 
-// Attaches an RTC (wireweave) join point to an already-running SharedSession.
-// `seed` is the same invite seed used for the HyperDHT keypair; the RTC room
-// id is derived from it so one invite reaches both transports.
-export async function attachRtcTransport(sharedSession, { seed, namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux, onPeerConnected } = {}) {
-  const { session, relayPool, auth } = await createRtcTransport({ namespace, portRangeBegin, portRangeEnd, proxy, udpMux })
-  const roomId = deriveRoomFromSeed(seed)
-  const clients = wireRtcTransport(sharedSession, session, {
-    onPeerOpen: (peerPubkey, pc) => {
+export async function attachRtcTransport(sharedSession, { access, identity, audit, limits = LIMITS, namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, onPeerConnected } = {}) {
+  const { session, relayPool, auth } = await createRtcTransport({ namespace, portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, signalingSeed: identity.signalingSeed })
+  const hostKey = auth.pubkey
+  const wired = wireRtcTransport(sharedSession, session, {
+    access,
+    hostKey,
+    audit,
+    limits,
+    onPeerOpen: (peerKey, pc) => {
       if (!pc) return
       // ICE takes a moment after peer-open to settle on its final pair; a
       // short delay gives selectedCandidatePair() something real to report
       // instead of racing it.
       setTimeout(() => {
         const desc = describeSelectedCandidatePair(pc)
-        if (desc) onPeerConnected?.(peerPubkey, desc)
+        if (desc) onPeerConnected?.(peerKey, desc)
       }, 1000)
     }
   })
-
+  restrictPeers(session, (peerKey) => !wired.banned.has(peerKey) && session.peers.size < limits.maxRtcPeers)
+  const roomId = await roomForHost(hostKey)
   await session.connect(roomId, { displayName: 'host' })
 
   return {
     roomId,
-    pubkey: auth.pubkey,
+    hostKey,
     async close() {
-      for (const client of clients.values()) sharedSession.removeClient(client)
-      clients.clear()
+      wired.stop()
       await session.disconnect().catch(() => {})
       relayPool.disconnect()
     }

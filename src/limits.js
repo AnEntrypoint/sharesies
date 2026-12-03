@@ -20,6 +20,22 @@ export const LIMITS = Object.freeze({
   refusalsBeforeKick: 100
 })
 
+export const DEFAULT_EXPIRY_MS = 4 * 60 * 60 * 1000
+export const MAX_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000
+
+const UNIT_MS = { s: 1000, m: 60000, h: 3600000, d: 86400000 }
+
+export function parseDuration(text) {
+  const match = /^(\d+)([smhd])$/.exec(String(text))
+  if (!match) throw new Error(`invalid duration "${text}": use for example 30m, 2h or 1d`)
+  return checkExpiry(Number(match[1]) * UNIT_MS[match[2]])
+}
+
+export function checkExpiry(ms) {
+  if (!Number.isFinite(ms) || ms <= 0 || ms > MAX_EXPIRY_MS) throw new Error('a session must expire within 7 days')
+  return ms
+}
+
 export class TokenBucket {
   constructor(perSecond, burst, now) {
     this.perSecond = perSecond

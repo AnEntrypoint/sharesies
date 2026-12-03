@@ -12,9 +12,13 @@
 
 import { deriveKeyPair } from './keys.js'
 import { getProtocol } from './protocol.js'
+import { parseInvite } from './invite.js'
+import { chunkInput } from './rtc-protocol.js'
 
 const SWITCH_KEY = 0x1d
 const BACKLOG_LIMIT = 256 * 1024
+const CONNECT_TIMEOUT_MS = 30000
+const INTERRUPT = 0x03
 
 function once(emitter, event) {
   return new Promise((resolve, reject) => {
@@ -61,16 +65,37 @@ class Backlog {
   }
 }
 
-async function connectSession(node, seed, { onStdout, onStderr, onExit }) {
+function opened(socket) {
+  let timer
+  const failure = (why) => new Error(why + ' (is the host running, and the invite still valid?)')
+  return Promise.race([
+    once(socket, 'open'),
+    new Promise((_, reject) => {
+      socket.once('close', () => reject(failure('the host refused or closed the connection')))
+      timer = setTimeout(() => reject(failure('timed out connecting')), CONNECT_TIMEOUT_MS)
+    })
+  ]).finally(() => clearTimeout(timer))
+}
+
+export async function connectSession(node, text, { onStdout, onStderr, onExit, onRole = () => {}, onNotice = () => {} }) {
+  const invite = parseInvite(text)
+  if (!invite) throw new Error('not a sharesies invite: expected <seed>.<host key> as printed by the host')
   const { handshakeSpawn, resize } = await getProtocol()
-  const { buffer, uint } = (await import('compact-encoding')).default ?? (await import('compact-encoding'))
+  const { buffer, uint, string } = (await import('compact-encoding')).default ?? (await import('compact-encoding'))
   const Protomux = (await import('protomux')).default ?? (await import('protomux'))
 
-  const { keyPair } = await deriveKeyPair(seed)
-  const socket = node.connect(keyPair.publicKey, { keyPair })
+  const { keyPair } = await deriveKeyPair(invite.seed)
+  const socket = node.connect(Buffer.from(invite.hostKey, 'hex'), { keyPair })
 
-  await once(socket, 'open')
+  try {
+    await opened(socket)
+  } catch (err) {
+    socket.destroy()
+    throw err
+  }
+  socket.on('error', () => {})
   socket.setKeepAlive(5000)
+  let role = 'view'
 
   const mux = new Protomux(socket)
   let exitCode = null
@@ -94,18 +119,28 @@ async function connectSession(node, seed, { onStdout, onStderr, onExit }) {
       { encoding: buffer, onmessage: onStdout },
       { encoding: buffer, onmessage: onStderr },
       { encoding: uint, onmessage: (code) => { exitCode = code } },
-      { encoding: resize }
+      { encoding: resize },
+      { encoding: string, onmessage: (r) => { role = r; onRole(r) } },
+      { encoding: string, onmessage: onNotice }
     ]
   })
 
   channel.open({ command: '', args: [], ...termSize() })
 
+  socket.once('close', finish)
+
   return {
-    seed,
+    seed: text,
+    get role() { return role },
     send(buf) {
-      try { channel.messages[0].send(buf) } catch {}
+      if (role !== 'input') return false
+      try {
+        for (const chunk of chunkInput(buf)) channel.messages[0].send(chunk)
+      } catch {}
+      return true
     },
     resize(width, height) {
+      if (role !== 'input') return
       try { channel.messages[4].send({ width, height }) } catch {}
     },
     close() {
@@ -123,14 +158,14 @@ function nudgeRedraw(session) {
   session.resize(width, height)
 }
 
-export async function runClient(seeds) {
+export async function runClient(seeds, { bootstrap } = {}) {
   const list = Array.isArray(seeds) ? seeds : [seeds]
   const multi = list.length > 1
 
   // One DHT node serves every session: a single bootstrap and UDP socket
   // instead of one of each per session.
   const DHT = (await import('hyperdht')).default ?? (await import('hyperdht'))
-  const node = new DHT()
+  const node = new DHT(bootstrap ? { bootstrap } : {})
 
   const sessions = []
   let foreground = null
@@ -170,6 +205,8 @@ export async function runClient(seeds) {
     shouldExitWhenEmpty()
   }
 
+  const say = (text) => process.stderr.write(`\r\n[sharesies] ${text}\r\n`)
+
   const makeEntry = (seed) => {
     const entry = { seed, backlog: new Backlog(BACKLOG_LIMIT), unseen: 0, session: null }
     return entry
@@ -201,7 +238,12 @@ export async function runClient(seeds) {
     const session = await connectSession(node, seed, {
       onStdout: onOutput(entry),
       onStderr: (d) => process.stderr.write(d),
-      onExit: (code) => removeSession(entry, code)
+      onExit: (code) => removeSession(entry, code),
+      onRole: (role) => {
+        say(role === 'input' ? 'you can type in this session' : 'read-only: you can watch, not type. Ctrl+C leaves')
+        if (role === 'input') entry.session?.resize(termSize().width, termSize().height)
+      },
+      onNotice: (reason) => say('the host ended your access: ' + reason)
     })
     entry.session = session
     // Sessions connect in whatever order the network answers, but Ctrl+] 1..9
@@ -246,7 +288,9 @@ export async function runClient(seeds) {
   }
 
   const forward = (buf) => {
-    if (foreground && foreground.session) foreground.session.send(buf)
+    if (!foreground || !foreground.session) return
+    if (foreground.session.role !== 'input' && buf.includes(INTERRUPT)) return teardown(0)
+    foreground.session.send(buf)
   }
 
   if (process.stdin.isTTY) process.stdin.setRawMode(true)

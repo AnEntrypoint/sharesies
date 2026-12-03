@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { makeNativePeerConnectionFactory, describeSelectedCandidatePair, deriveRoomFromSeed } from './rtc-node.js'
+import { makeNativePeerConnectionFactory, describeSelectedCandidatePair } from './rtc-node.js'
 
 function mockNativeCtor() {
   const calls = []
@@ -89,12 +89,4 @@ test('describeSelectedCandidatePair reports relayed:true when either side is a T
   const remoteRelay = { selectedCandidatePair: () => ({ local: { type: 'host' }, remote: { type: 'relay' } }) }
   assert.equal(describeSelectedCandidatePair(localRelay).relayed, true)
   assert.equal(describeSelectedCandidatePair(remoteRelay).relayed, true)
-})
-
-test('deriveRoomFromSeed is deterministic for the same seed', () => {
-  assert.equal(deriveRoomFromSeed('seed-a'), deriveRoomFromSeed('seed-a'))
-})
-
-test('deriveRoomFromSeed differs for different seeds', () => {
-  assert.notEqual(deriveRoomFromSeed('seed-a'), deriveRoomFromSeed('seed-b'))
 })

@@ -1,0 +1,53 @@
+import { FRAME, encodeFrame, decodeFrame, decodeText, chunkInput } from '../../src/rtc-protocol.js'
+import { proveInvite } from '../../src/invite.js'
+
+export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost }) {
+  const state = { open: false, role: 'view' }
+  const fromHost = (e) => !e.detail.unreliable && e.detail.peerPubkey === invite.hostKey
+  const send = (type, payload) => session.send(invite.hostKey, encodeFrame(type, payload))
+  const canType = () => state.open && state.role === 'input'
+
+  session.addEventListener('peer-open', async (e) => {
+    if (!fromHost(e)) return
+    state.open = true
+    state.role = 'view'
+    onOpen?.()
+    send(FRAME.AUTH, await proveInvite(invite.seed, invite.hostKey, guestKey))
+  })
+
+  session.addEventListener('peer-close', (e) => {
+    if (!fromHost(e)) return
+    state.open = false
+    onLost?.()
+  })
+
+  session.addEventListener('data', (e) => {
+    if (!fromHost(e)) return
+    const frame = decodeFrame(e.detail.data)
+    if (!frame) return
+    if (frame.type === FRAME.STDOUT || frame.type === FRAME.STDERR) onOutput(frame.payload)
+    else if (frame.type === FRAME.RESIZE) onResize(frame.payload)
+    else if (frame.type === FRAME.ROLE) {
+      state.role = decodeText(frame.payload)
+      onRole(state.role)
+    } else if (frame.type === FRAME.NOTICE) {
+      state.open = false
+      onNotice(decodeText(frame.payload))
+    } else if (frame.type === FRAME.EXIT) {
+      state.open = false
+      onExit(frame.payload)
+    }
+  })
+
+  return {
+    canType,
+    type(text) {
+      if (!canType()) return false
+      for (const chunk of chunkInput(new TextEncoder().encode(text))) send(FRAME.STDIN, chunk)
+      return true
+    },
+    resize(width, height) {
+      if (canType()) send(FRAME.RESIZE, { width, height })
+    }
+  }
+}

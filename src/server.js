@@ -1,20 +1,29 @@
 // Server side: run a single app in the current terminal and share it.
 //
-// `npx github:AnEntrypoint/sharesies <app>` picks a fresh random seed, spawns
-// THAT app directly (no shell wrapper), mirrors it to your own terminal, and
-// advertises the session on HyperDHT. Every connecting friend joins the SAME
-// session — they see the same view and can type too. When the app exits the
-// whole thing closes. Pass `--shell` to share your login shell instead.
+// `npx github:AnEntrypoint/sharesies <app>` spawns THAT app directly (no shell
+// wrapper), mirrors it to your own terminal, and advertises the session on
+// HyperDHT under this host's own key. Every guest joins the SAME session and
+// sees the same view; only guests holding an input invite can type. When the app
+// exits the whole thing closes. Pass `--shell` to share your login shell.
 
-import os from 'node:os'
-import { deriveKeyPair, randomSeed } from './keys.js'
+import path from 'node:path'
+import { deriveKeyPair } from './keys.js'
 import { getProtocol } from './protocol.js'
-import { createSharedSession } from './session.js'
+import { createSharedSession, ROLES } from './session.js'
 import { attachRtcTransport } from './rtc-server.js'
+import { createAccess, defaultGrants, parseGrant } from './access.js'
+import { createAuditLog } from './audit.js'
+import { createHostIdentity, masterKey, stateDir } from './identity.js'
+import { createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandbox.js'
+import { createHostConsole } from './host-console.js'
+import { formatInvite } from './invite.js'
+import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
 // unrelated package named `sharesies` is), so invites must name the GitHub repo.
 export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'
+
+export const SHELL_WARNING = 'sharing a shell with input lets every holder of an input invite run any command as you'
 
 export function defaultShell() {
   if (process.platform === 'win32') return process.env.COMSPEC || 'cmd.exe'
@@ -25,20 +34,43 @@ export async function runServer(opts = {}) {
   if (!opts.command) {
     throw new Error('runServer requires opts.command — the specific app to share')
   }
+  const extra = (opts.invites || []).map((g) => (typeof g === 'string' ? parseGrant(g) : g))
+  const grants = defaultGrants({ input: opts.input, extra })
+  if (isShellCommand(opts.command) && grants.some((g) => g.role === ROLES.input) && !opts.dangerShell) {
+    throw new Error(SHELL_WARNING + '; confirm with --danger-shell (SDK: dangerShell: true)')
+  }
+  const expiresMs = checkExpiry(opts.expiresMs ?? DEFAULT_EXPIRY_MS)
+  const key = opts.key ?? opts.seed
+  const master = masterKey(key)
+  const identity = createHostIdentity({ file: opts.identity ?? (key ? path.join(stateDir(), 'identity') : null) })
+  const access = createAccess({ master, grants })
+  const limits = opts.limits || LIMITS
+
   const { handshakeSpawn, resize } = await getProtocol()
-  const { buffer, uint } = (await import('compact-encoding')).default ?? (await import('compact-encoding'))
-  const HypercoreId = (await import('hypercore-id-encoding')).default ?? (await import('hypercore-id-encoding'))
+  const { buffer, uint, string } = (await import('compact-encoding')).default ?? (await import('compact-encoding'))
   const Protomux = (await import('protomux')).default ?? (await import('protomux'))
   const DHT = (await import('hyperdht')).default ?? (await import('hyperdht'))
 
-  const seed = opts.seed || randomSeed()
-  const command = opts.command
-  const args = opts.args && opts.args.length ? opts.args : []
-  const localTTY = !!process.stdout.isTTY
+  const guestKeys = new Map()
+  for (const invite of access.invites()) {
+    const { keyPair } = await deriveKeyPair(invite.seed)
+    guestKeys.set(keyPair.publicKey.toString('hex'), invite)
+  }
 
-  const { keyPair } = await deriveKeyPair(seed)
-  const node = new DHT()
-  const server = node.createServer({ firewall: () => false })
+  const audit = createAuditLog({
+    file: opts.auditLog || path.join(stateDir(), 'audit.log'),
+    includeContent: !!opts.auditContent,
+    onError: (err) => console.error('sharesies: audit log write failed: ' + err.message)
+  })
+  const command = resolveCommand(opts.command)
+  const args = opts.args && opts.args.length ? opts.args : []
+  const localTTY = opts.localTTY ?? !!process.stdout.isTTY
+  const jail = createJail({ cwd: opts.cwd })
+  const expiresAt = Date.now() + expiresMs
+
+  const keyPair = DHT.keyPair(identity.dhtSeed)
+  const hostKey = keyPair.publicKey.toString('hex')
+  const node = new DHT(opts.bootstrap ? { bootstrap: opts.bootstrap } : {})
 
   const width = process.stdout.columns || 80
   const height = process.stdout.rows || 24
@@ -46,45 +78,75 @@ export async function runServer(opts = {}) {
   const session = createSharedSession({
     command,
     args,
-    cwd: opts.cwd || os.homedir(),
-    env: process.env,
+    cwd: jail.cwd,
+    env: scrubbedEnv(process.env, { home: jail.home, cwd: jail.cwd, pass: opts.passEnv }),
     width,
     height,
-    localTTY
+    localTTY,
+    limits,
+    audit,
+    allowInput: access.allowsInput,
+    expiresAt
   })
 
-  const sockets = new Set()
+  const inviteFor = (remoteKey) => {
+    const invite = remoteKey && guestKeys.get(remoteKey.toString('hex'))
+    return invite && !invite.revoked && !session.sharingEnded ? invite : null
+  }
+  const shortKey = (remoteKey) => remoteKey?.toString('hex').slice(0, 12)
+
+  const server = node.createServer({
+    firewall: (remoteKey) => {
+      if (inviteFor(remoteKey)) return false
+      audit.rejected({ transport: 'hyperdht', remote: shortKey(remoteKey), reason: session.sharingEnded || 'no live invite' })
+      return true
+    }
+  })
+
+  const sockets = new Map()
   server.on('connection', (socket) => {
-    sockets.add(socket)
-    socket.on('close', () => sockets.delete(socket))
+    const invite = inviteFor(socket.remotePublicKey)
     socket.on('error', (err) => {
       if (err.code !== 'ECONNRESET' && err.code !== 'ETIMEDOUT') console.error('connection error:', err.message)
     })
+    if (!invite || sockets.size >= limits.maxClients * 2) return socket.destroy()
+    sockets.set(socket, invite.name)
+    socket.on('close', () => sockets.delete(socket))
     socket.setKeepAlive(5000)
 
     const mux = new Protomux(socket)
-    const client = { channel: null }
+    const client = {
+      channel: null,
+      disconnect() {
+        client.channel.close()
+        socket.end()
+        setTimeout(() => socket.destroy(), 1000).unref()
+      }
+    }
 
     client.channel = mux.createChannel({
       protocol: 'hypershell',
       id: null,
       handshake: handshakeSpawn,
       onopen(handshake) {
-        session.addClient(client)
+        const details = { role: invite.role, invite: invite.name, transport: 'hyperdht', remote: shortKey(socket.remotePublicKey) }
+        if (invite.revoked || !session.addClient(client, details)) return client.disconnect()
         // Honour the connecting client's initial terminal size.
-        if (handshake && handshake.width && handshake.height) {
-          session.resize(handshake.width, handshake.height, client)
+        if (invite.role === ROLES.input && handshake && handshake.width && handshake.height) {
+          session.requestResize(client, handshake.width, handshake.height)
         }
       },
       onclose() {
         session.removeClient(client)
       },
       messages: [
-        { encoding: buffer, onmessage: (d) => session.write(d) },
+        { encoding: buffer, onmessage: (d) => session.input(client, d) },
         { encoding: buffer },
         { encoding: buffer },
         { encoding: uint },
-        { encoding: resize, onmessage: (r) => session.resize(r.width, r.height, client) }
+        { encoding: resize, onmessage: (r) => session.requestResize(client, r.width, r.height) },
+        { encoding: string },
+        { encoding: string }
       ]
     })
 
@@ -92,9 +154,6 @@ export async function runServer(opts = {}) {
   })
 
   await server.listen(keyPair)
-
-  const publicKey = HypercoreId.encode(keyPair.publicKey)
-  const showCommand = () => `${RUN_COMMAND} --connect ${seed}`
 
   // Spawn the PTY only once every transport that should receive its initial
   // draw is ready to accept connections. A late-joining client only ever
@@ -107,7 +166,12 @@ export async function runServer(opts = {}) {
   if (opts.web) {
     try {
       rtc = await attachRtcTransport(session, {
-        seed,
+        access,
+        identity,
+        audit,
+        limits,
+        relays: opts.relays,
+        iceServers: opts.iceServers,
         portRangeBegin: opts.rtcPortRangeBegin,
         portRangeEnd: opts.rtcPortRangeEnd,
         proxy: opts.rtcProxy,
@@ -124,82 +188,168 @@ export async function runServer(opts = {}) {
   }
 
   const webBase = opts.webBase || 'https://anentrypoint.github.io/sharesies/'
-  const showWebUrl = () => `${webBase}#${seed}`
+  const invites = access.invites().map(({ name, role, seed }) => ({
+    name,
+    role,
+    invite: formatInvite(seed, hostKey),
+    webUrl: rtc ? `${webBase}#${formatInvite(seed, rtc.hostKey)}` : null
+  }))
+
+  audit.record('session-start', {
+    app: path.basename(command),
+    host: hostKey,
+    webHost: rtc?.hostKey ?? null,
+    invites: invites.map(({ name, role }) => ({ name, role })),
+    expiresAt: new Date(expiresAt).toISOString()
+  })
 
   console.log('')
   console.log('sharesies — sharing a terminal session over HyperDHT')
   console.log('------------------------------------------------------')
-  console.log('App:     ' + (args.length ? `${command} ${args.join(' ')}` : command))
-  console.log('Public:  ' + publicKey)
-  console.log('')
-  console.log('Give a friend this command to join the SAME session:')
-  console.log('')
-  console.log('  ' + showCommand())
-  if (rtc) {
+  console.log('App:       ' + (args.length ? `${command} ${args.join(' ')}` : command))
+  console.log('Directory: ' + jail.cwd)
+  console.log('Host key:  ' + hostKey)
+  console.log('Expires:   ' + new Date(expiresAt).toISOString())
+  console.log('Audit log: ' + audit.file)
+  for (const i of invites) {
     console.log('')
-    console.log('Or, from a browser (WebRTC, no install):')
-    console.log('')
-    console.log('  ' + showWebUrl())
-  } else if (opts.web) {
+    console.log(`Invite "${i.name}" (${i.role === ROLES.input ? 'CAN TYPE' : 'read-only'}):`)
+    console.log(`  ${RUN_COMMAND} --connect ${i.invite}`)
+    if (i.webUrl) console.log('  ' + i.webUrl)
+  }
+  if (opts.web && !rtc) {
     console.log('')
     console.log('Browser access is unavailable: ' + rtcError)
   }
   console.log('')
-  console.log('Anyone with that command sees the same screen and can type.')
+  if (access.allowsInput) console.log('Warning: whoever holds an input invite acts as you inside this app.')
   console.log('The session ends when the app exits. Ctrl+C closes sharesies.')
+  if (localTTY) console.log('Ctrl+] manages guests (list, kick, revoke, panic).')
   console.log('')
+
+  let transportsClosed = null
+  const closeTransports = () => {
+    transportsClosed ??= (async () => {
+      if (rtc) {
+        await Promise.race([rtc.close(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(() => {})
+      }
+      // End the client sockets cleanly so they see a close now, rather than
+      // waiting on a keepalive timeout after this process has gone.
+      for (const socket of sockets.keys()) {
+        try {
+          socket.end()
+        } catch {}
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      try {
+        await Promise.race([server.close(), new Promise((resolve) => setTimeout(resolve, 1500))])
+      } catch {}
+    })()
+    return transportsClosed
+  }
+
+  const revoke = (name) => {
+    if (!access.revoke(name)) return false
+    audit.record('revoke', { invite: name })
+    session.dropInvite(name)
+    for (const [socket, invite] of sockets) if (invite === name) socket.end()
+    return true
+  }
+
+  const panic = () => {
+    audit.record('panic')
+    for (const invite of access.live()) access.revoke(invite.name)
+    session.endSharing('panic')
+  }
+
+  let closed = false
+  let restoreTerminal = () => {}
+
+  async function stop(code = 0) {
+    if (closed) return
+    closed = true
+    restoreTerminal()
+    process.off('SIGINT', onInterrupt)
+    process.off('SIGTERM', onTerminate)
+    process.off('SIGHUP', onHangup)
+    session.endSharing('host closed')
+    await closeTransports()
+    try {
+      session.destroy()
+    } catch {}
+    try {
+      await Promise.race([node.destroy(), new Promise((resolve) => setTimeout(resolve, 1500))])
+    } catch {}
+    const leftBehind = jail.cleanup()
+    if (leftBehind) console.log('sharesies: files the app left are in ' + leftBehind)
+    audit.record('session-end', { code })
+  }
+
+  async function shutdown(code = 0) {
+    if (closed) return
+    const exitCode = typeof code === 'number' ? code : 0
+    await stop(exitCode)
+    process.exit(exitCode)
+  }
+
+  const onInterrupt = () => shutdown(130)
+  const onTerminate = () => shutdown(143)
+  const onHangup = () => shutdown(129)
+
+  session.onSharingEnd((reason) => {
+    if (closed) return
+    if (!localTTY) return shutdown(0)
+    process.stderr.write(`\r\nsharesies: sharing ended (${reason}); the app keeps running here\r\n`)
+    closeTransports()
+  })
+  session.onAppExit((code) => shutdown(code))
+  process.on('SIGINT', onInterrupt)
+  process.on('SIGTERM', onTerminate)
+  process.on('SIGHUP', onHangup)
 
   // Start the app only after the join info is printed, so a full-screen app's
   // first draw cannot scroll the links out of view.
   session.start()
 
-  let closed = false
-  async function shutdown(code = 0) {
-    if (closed) return
-    closed = true
-    if (localTTY && process.stdin.setRawMode) process.stdin.setRawMode(false)
-    if (rtc) {
-      await Promise.race([rtc.close(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(() => {})
-    }
-    // End the client sockets cleanly so they see a close now, rather than
-    // waiting on a keepalive timeout after this process has gone.
-    for (const socket of sockets) {
-      try {
-        socket.end()
-      } catch {}
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    try {
-      session.destroy()
-    } catch {}
-    try {
-      server.close()
-    } catch {}
-    try {
-      node.destroy()
-    } catch {}
-    process.exit(typeof code === 'number' ? code : 0)
-  }
-
-  session.onAppExit((code) => shutdown(code))
-  process.on('SIGINT', () => shutdown(130))
-  process.on('SIGTERM', () => shutdown(143))
-
-  if (localTTY) {
+  if (localTTY && process.stdin.isTTY) {
+    const hostConsole = createHostConsole({
+      session,
+      revoke,
+      panic,
+      forward: (d) => session.write(d),
+      quit: () => shutdown(130),
+      print: (line) => process.stderr.write(`\r\nsharesies: ${line}\r\n`)
+    })
+    const onKeys = (d) => hostConsole.feed(d)
+    const onSize = () => session.resize(process.stdout.columns || 80, process.stdout.rows || 24)
     // Raw mode so each keystroke reaches the app immediately, instead of the
     // terminal line-buffering it until Enter.
-    if (process.stdin.setRawMode) process.stdin.setRawMode(true)
-    process.stdin.on('data', (d) => {
-      // Ctrl+C closes sharesies (as the banner says), so it is not forwarded.
-      const i = d.indexOf(0x03)
-      if (i === -1) return session.write(d)
-      if (i > 0) session.write(d.subarray(0, i))
-      shutdown(130)
-    })
-    process.stdout.on('resize', () => {
-      session.resize(process.stdout.columns || 80, process.stdout.rows || 24)
-    })
+    process.stdin.setRawMode(true)
+    process.stdin.on('data', onKeys)
+    process.stdout.on('resize', onSize)
+    restoreTerminal = () => {
+      process.stdin.setRawMode(false)
+      process.stdin.off('data', onKeys)
+      process.stdin.pause()
+      process.stdout.off('resize', onSize)
+    }
   }
 
-  return { node, server, session, keyPair, publicKey, seed, shutdown }
+  return {
+    node,
+    server,
+    session,
+    hostKey,
+    webHostKey: rtc?.hostKey ?? null,
+    publicKey: hostKey,
+    invites,
+    audit,
+    cwd: jail.cwd,
+    revoke,
+    panic,
+    kick: (id) => session.kick(id),
+    clients: () => session.listClients(),
+    stop,
+    shutdown
+  }
 }

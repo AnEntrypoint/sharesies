@@ -1,131 +1,146 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import { DataSession } from 'wireweave'
 import { wireRtcTransport, makeRtcClient } from './rtc-server.js'
-import { FRAME, encodeFrame } from './rtc-protocol.js'
+import { FRAME, encodeFrame, decodeFrame, decodeText } from './rtc-protocol.js'
+import { createAccess, defaultGrants } from './access.js'
+import { proofMessage, proveInvite } from './invite.js'
+import { LIMITS } from './limits.js'
 
-// Mirrors wireweave's DataSession public event surface (EventTarget +
-// send/broadcast) without any real WebRTC/nostr networking.
+const HOST = 'f'.repeat(64)
+
 class MockDataSession extends EventTarget {
   constructor() {
     super()
     this.sent = []
+    this.peers = new Map()
+    this.dropped = []
   }
   send(peerPubkey, payload) {
-    this.sent.push({ peerPubkey, payload })
+    this.sent.push({ peerPubkey, frame: decodeFrame(payload) })
     return true
   }
-  emitPeerOpen(peerPubkey) {
-    this.dispatchEvent(new CustomEvent('peer-open', { detail: { peerPubkey } }))
+  _closePeer(peerPubkey) {
+    this.dropped.push(peerPubkey)
   }
-  emitPeerClose(peerPubkey) {
-    this.dispatchEvent(new CustomEvent('peer-close', { detail: { peerPubkey } }))
-  }
-  emitData(peerPubkey, data) {
-    this.dispatchEvent(new CustomEvent('data', { detail: { peerPubkey, data } }))
+  emit(type, peerPubkey, data) {
+    this.dispatchEvent(new CustomEvent(type, { detail: { peerPubkey, data } }))
   }
 }
 
-function makeMockSharedSession() {
-  return {
+function setup(limits) {
+  const shared = {
     added: [],
     removed: [],
-    written: [],
+    typed: [],
     resizes: [],
-    addClient(c) { this.added.push(c) },
+    addClient(client, details) { this.added.push({ client, details }); return true },
     removeClient(c) { this.removed.push(c) },
-    write(buf) { this.written.push(Buffer.from(buf)) },
-    resize(w, h, source) { this.resizes.push({ w, h, source }) }
+    input(client, buf) { this.typed.push(Buffer.from(buf).toString()) },
+    requestResize(client, w, h) { this.resizes.push({ client, w, h }) }
   }
+  const session = new MockDataSession()
+  const access = createAccess({ master: 'm'.repeat(40), grants: defaultGrants({ input: true }) })
+  const wired = wireRtcTransport(shared, session, { access, hostKey: HOST, limits })
+  const prove = (peer, name) => {
+    const seed = access.invites().find((i) => i.name === name).seed
+    const proof = createHmac('sha256', seed).update(proofMessage(HOST, peer)).digest('hex')
+    session.emit('peer-open', peer)
+    session.emit('data', peer, encodeFrame(FRAME.AUTH, proof))
+  }
+  return { shared, session, access, wired, prove }
 }
 
-test('makeRtcClient.channel.messages[1].send frames stdout through the DataSession', () => {
-  const mockSession = new MockDataSession()
-  const client = makeRtcClient('peer-a', mockSession)
-  client.channel.messages[1].send(Buffer.from('hello'))
-  assert.equal(mockSession.sent.length, 1)
-  assert.equal(mockSession.sent[0].peerPubkey, 'peer-a')
-  assert.equal(mockSession.sent[0].payload[0], FRAME.STDOUT)
+const settle = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('rtc-auth: a peer that only knows the room sees nothing and types nothing', () => {
+  const { shared, session } = setup()
+  session.emit('peer-open', 'stranger')
+  session.emit('data', 'stranger', encodeFrame(FRAME.STDIN, 'rm -rf /\n'))
+  session.emit('data', 'stranger', encodeFrame(FRAME.RESIZE, { width: 20, height: 5 }))
+  assert.deepEqual([shared.added.length, shared.typed.length, shared.resizes.length], [0, 0, 0])
 })
 
-test('peer-open adds an RTC client to the shared session', () => {
-  const shared = makeMockSharedSession()
-  const mockSession = new MockDataSession()
-  wireRtcTransport(shared, mockSession)
-
-  mockSession.emitPeerOpen('peer-a')
-
-  assert.equal(shared.added.length, 1)
-  assert.equal(shared.added[0].peerPubkey, 'peer-a')
+test('rtc-auth: a wrong or replayed proof drops and bans the peer', async () => {
+  const { shared, session, access, wired } = setup()
+  const seed = access.invites()[1].seed
+  const stolen = await proveInvite(seed, HOST, 'victim')
+  session.emit('peer-open', 'thief')
+  session.emit('data', 'thief', encodeFrame(FRAME.AUTH, stolen))
+  session.emit('data', 'thief', encodeFrame(FRAME.STDIN, 'x'))
+  assert.equal(shared.added.length, 0)
+  assert.equal(wired.banned.has('thief'), true)
+  assert.equal(session.sent[0].frame.type, FRAME.NOTICE)
+  await settle()
+  assert.deepEqual(session.dropped, ['thief'])
 })
 
-test('peer-close removes the matching RTC client from the shared session', () => {
-  const shared = makeMockSharedSession()
-  const mockSession = new MockDataSession()
-  wireRtcTransport(shared, mockSession)
+test('rtc-auth: a silent peer is dropped when the time to prove runs out', async () => {
+  const { session } = setup({ ...LIMITS, rtcAuthTimeoutMs: 20 })
+  session.emit('peer-open', 'idle')
+  await settle()
+  assert.deepEqual(session.dropped, ['idle'])
+})
 
-  mockSession.emitPeerOpen('peer-a')
-  mockSession.emitPeerClose('peer-a')
+test('a browser proof is accepted and carries the role of its invite', async () => {
+  const { shared, session, access } = setup()
+  for (const invite of access.invites()) {
+    session.emit('peer-open', invite.name)
+    session.emit('data', invite.name, encodeFrame(FRAME.AUTH, await proveInvite(invite.seed, HOST, invite.name)))
+  }
+  assert.deepEqual(shared.added.map((a) => a.details.role), ['view', 'input'])
+})
 
+test('rtc-auth: a revoked invite is refused', () => {
+  const { shared, access, prove } = setup()
+  access.revoke('view')
+  prove('late', 'view')
+  assert.equal(shared.added.length, 0)
+})
+
+test('frames from an admitted peer go through the session checks, never straight to the PTY', () => {
+  const { shared, session, prove } = setup()
+  prove('guest', 'input')
+  session.emit('data', 'guest', encodeFrame(FRAME.STDIN, 'ls\n'))
+  session.emit('data', 'guest', encodeFrame(FRAME.RESIZE, { width: 100, height: 30 }))
+  assert.deepEqual(shared.typed, ['ls\n'])
+  assert.deepEqual([shared.resizes[0].w, shared.resizes[0].h], [100, 30])
+})
+
+test('peer-close removes the client, and a reconnect must prove again', () => {
+  const { shared, session, prove } = setup()
+  prove('guest', 'input')
+  session.emit('peer-close', 'guest')
   assert.equal(shared.removed.length, 1)
-  assert.equal(shared.removed[0].peerPubkey, 'peer-a')
+  session.emit('peer-open', 'guest')
+  session.emit('data', 'guest', encodeFrame(FRAME.STDIN, 'x'))
+  assert.equal(shared.added.length, 1)
+  assert.equal(shared.typed.length, 0)
 })
 
-test('peer-close for an unknown peer is a no-op (never joined / already removed)', () => {
-  const shared = makeMockSharedSession()
-  const mockSession = new MockDataSession()
-  wireRtcTransport(shared, mockSession)
-
-  mockSession.emitPeerClose('never-joined')
-
-  assert.equal(shared.removed.length, 0)
+test('kick: a disconnected browser peer is dropped and cannot rejoin', async () => {
+  const { shared, session, wired, prove } = setup()
+  prove('guest', 'input')
+  shared.added[0].client.disconnect('kicked')
+  prove('guest', 'input')
+  session.emit('data', 'guest', encodeFrame(FRAME.STDIN, 'x'))
+  assert.equal(shared.added.length, 1)
+  assert.equal(shared.typed.length, 0)
+  assert.equal(wired.clients.size, 0)
+  await settle()
+  assert.ok(session.dropped.includes('guest'))
 })
 
-test('incoming stdin frame is written into the shared PTY', () => {
-  const shared = makeMockSharedSession()
-  const mockSession = new MockDataSession()
-  wireRtcTransport(shared, mockSession)
-  mockSession.emitPeerOpen('peer-a')
-
-  mockSession.emitData('peer-a', encodeFrame(FRAME.STDIN, 'ls\n'))
-
-  assert.equal(shared.written.length, 1)
-  assert.equal(shared.written[0].toString(), 'ls\n')
+test('role and notice reach the browser as their own frames', () => {
+  const session = new MockDataSession()
+  const client = makeRtcClient('peer-a', session)
+  client.channel.messages[5].send('view')
+  client.channel.messages[6].send('revoked')
+  assert.deepEqual(session.sent.map((s) => [s.frame.type, decodeText(s.frame.payload)]), [[FRAME.ROLE, 'view'], [FRAME.NOTICE, 'revoked']])
 })
 
-test('incoming resize frame resizes the shared session with the RTC client as source', () => {
-  const shared = makeMockSharedSession()
-  const mockSession = new MockDataSession()
-  wireRtcTransport(shared, mockSession)
-  mockSession.emitPeerOpen('peer-a')
-
-  mockSession.emitData('peer-a', encodeFrame(FRAME.RESIZE, { width: 100, height: 30 }))
-
-  assert.equal(shared.resizes.length, 1)
-  assert.equal(shared.resizes[0].w, 100)
-  assert.equal(shared.resizes[0].h, 30)
-  assert.equal(shared.resizes[0].source.peerPubkey, 'peer-a')
-})
-
-test('malformed/empty data frame is ignored, not thrown', () => {
-  const shared = makeMockSharedSession()
-  const mockSession = new MockDataSession()
-  wireRtcTransport(shared, mockSession)
-  mockSession.emitPeerOpen('peer-a')
-
-  assert.doesNotThrow(() => mockSession.emitData('peer-a', new Uint8Array(0)))
-  assert.equal(shared.written.length, 0)
-  assert.equal(shared.resizes.length, 0)
-})
-
-test('two RTC peers both receive broadcast stdout independently', () => {
-  const shared = makeMockSharedSession()
-  const mockSession = new MockDataSession()
-  wireRtcTransport(shared, mockSession)
-  mockSession.emitPeerOpen('peer-a')
-  mockSession.emitPeerOpen('peer-b')
-
-  for (const client of shared.added) client.channel.messages[1].send(Buffer.from('hi'))
-
-  assert.equal(mockSession.sent.length, 2)
-  assert.deepEqual(mockSession.sent.map((s) => s.peerPubkey).sort(), ['peer-a', 'peer-b'])
+test('the installed wireweave still has the two methods used to refuse and drop peers', () => {
+  assert.equal(typeof DataSession.prototype._maybeConnect, 'function')
+  assert.equal(typeof DataSession.prototype._closePeer, 'function')
 })

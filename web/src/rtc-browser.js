@@ -7,6 +7,7 @@
 import { RelayPool, NostrAuth, createDataSession, createFSM } from 'wireweave'
 import * as NostrTools from 'nostr-tools'
 import * as XState from 'xstate'
+import { restrictPeers } from '../../src/rtc-peers.js'
 
 function createMemoryStorage() {
   const map = new Map()
@@ -15,11 +16,6 @@ function createMemoryStorage() {
     setItem: (k, v) => { map.set(k, v) },
     removeItem: (k) => { map.delete(k) }
   }
-}
-
-export async function deriveRoomFromSeed(seed) {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sharesies:' + String(seed)))
-  return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
 }
 
 export function createRtcTransport({ namespace = 'sharesies' } = {}) {
@@ -34,6 +30,10 @@ export function createRtcTransport({ namespace = 'sharesies' } = {}) {
   const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace })
 
   return { session, relayPool, auth }
+}
+
+export function connectToHostOnly(session, hostKey) {
+  restrictPeers(session, (peerKey) => peerKey === hostKey)
 }
 
 // Browser mirror of src/rtc-node.js's describeSelectedCandidatePair — real

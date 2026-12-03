@@ -6,8 +6,9 @@
 
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
-import { createRtcTransport, deriveRoomFromSeed, describeSelectedCandidatePair } from './rtc-browser.js'
-import { FRAME, encodeFrame, decodeFrame } from '../../src/rtc-protocol.js'
+import { createRtcTransport, connectToHostOnly, describeSelectedCandidatePair } from './rtc-browser.js'
+import { createHostLink } from './host-link.js'
+import { parseInvite, roomForHost } from '../../src/invite.js'
 
 const statusEl = document.getElementById('status')
 const termEl = document.getElementById('terminal')
@@ -26,7 +27,9 @@ function seedFromLocation() {
   return params.get('key') || params.get('seed') || ''
 }
 
-async function joinSession(seed) {
+async function joinSession(text) {
+  const invite = parseInvite(text)
+  if (!invite) throw new Error('this is not a sharesies invite; ask the host for a new link')
   const term = new Terminal({
     scrollback: 5000,
     convertEol: false,
@@ -46,46 +49,65 @@ async function joinSession(seed) {
   // not a valid way to assert on terminal output from the outside.
   window.__sharesiesTerm = term
 
-  const { session } = createRtcTransport({ namespace: 'sharesies' })
+  const { session, auth } = createRtcTransport({ namespace: 'sharesies' })
   window.__sharesiesDebugSession = session
-  const roomId = await deriveRoomFromSeed(seed)
+  connectToHostOnly(session, invite.hostKey)
+  const roomId = await roomForHost(invite.hostKey)
 
-  let hostPeer = null
-  let connected = false
+  let ended = false
+  let freshScreen = true
 
-  const send = (peerPubkey, type, payload) => {
-    session.send(peerPubkey, encodeFrame(type, payload))
+  const fitToWindow = () => {
+    if (!link.canType()) return
+    fitAddon.fit()
+    link.resize(term.cols, term.rows)
   }
 
-  // Other browser guests in the same room also become peers of ours. Only the
-  // host runs the terminal, so input and resizes go to the host peer alone; a
-  // guest peer would silently drop them. The host joins as 'host' (src/rtc-server.js),
-  // which wireweave records in participants under 'nostr-' + pubkey prefix.
-  const isHost = (pk) => session.participants.get('nostr-' + pk.slice(0, 12))?.identity === 'host'
+  const reportPath = async () => {
+    const pc = session.peers.get(invite.hostKey)?.pc
+    if (!pc) return
+    const desc = await describeSelectedCandidatePair(pc)
+    if (desc && window.__sharesiesDebug) {
+      console.log('[sharesies] connection path:', desc.relayed ? 'via TURN relay' : `direct (${desc.localType}/${desc.remoteType})`)
+    }
+  }
 
-  session.addEventListener('peer-open', (e) => {
-    if (e.detail.unreliable || !isHost(e.detail.peerPubkey)) return
-    hostPeer = e.detail.peerPubkey
-    connected = true
-    setStatus('Connected', 'ok')
-    term.clear()
-    term.focus()
-    send(hostPeer, FRAME.RESIZE, { width: term.cols, height: term.rows })
-    // ICE takes a moment after peer-open to settle on its final pair.
-    setTimeout(async () => {
-      const pc = session.peers.get(hostPeer)?.pc
-      if (!pc) return
-      const desc = await describeSelectedCandidatePair(pc)
-      if (desc && window.__sharesiesDebug) {
-        console.log('[sharesies] connection path:', desc.relayed ? 'via TURN relay' : `direct (${desc.localType}/${desc.remoteType})`)
-      }
-    }, 1000)
-  })
-
-  session.addEventListener('peer-close', (e) => {
-    if (e.detail.unreliable || e.detail.peerPubkey !== hostPeer) return
-    connected = false
-    setStatus('Disconnected — reconnecting…', 'warn')
+  const link = createHostLink({
+    session,
+    invite,
+    guestKey: auth.pubkey,
+    onOpen() {
+      ended = false
+      freshScreen = true
+      setStatus('Checking invite…', 'info')
+      // ICE takes a moment after peer-open to settle on its final pair.
+      setTimeout(reportPath, 1000)
+    },
+    onRole(role) {
+      if (freshScreen) term.clear()
+      freshScreen = false
+      term.options.disableStdin = role !== 'input'
+      setStatus(role === 'input' ? 'Connected' : 'Connected (read-only)', 'ok')
+      fitToWindow()
+      term.focus()
+    },
+    onOutput: (data) => term.write(data),
+    onResize({ width, height }) {
+      if (!link.canType()) term.resize(width, height)
+    },
+    onExit(code) {
+      ended = true
+      term.writeln('')
+      term.writeln('[sharesies] session ended (exit code ' + code + ')')
+      setStatus('Session ended', 'info')
+    },
+    onNotice(reason) {
+      ended = true
+      setStatus('The host ended your access: ' + reason, 'error')
+    },
+    onLost() {
+      if (!ended) setStatus('Disconnected — reconnecting…', 'warn')
+    }
   })
 
   session.addEventListener('peer-error', () => {
@@ -96,36 +118,15 @@ async function joinSession(seed) {
     setStatus('Error: ' + (e.detail?.message || 'unknown'), 'error')
   })
 
-  session.addEventListener('data', (e) => {
-    const frame = decodeFrame(e.detail.data)
-    if (!frame) return
-    if (window.__sharesiesDebug) console.log('[sharesies frame]', frame.type, frame.payload?.length)
-    if (frame.type === FRAME.STDOUT || frame.type === FRAME.STDERR) {
-      term.write(frame.payload)
-    } else if (frame.type === FRAME.EXIT) {
-      term.writeln('')
-      term.writeln('[sharesies] session ended (exit code ' + frame.payload + ')')
-      connected = false
-      setStatus('Session ended', 'info')
-    }
-  })
+  term.onData((data) => link.type(data))
 
-  term.onData((data) => {
-    if (!connected || !hostPeer) return
-    send(hostPeer, FRAME.STDIN, new TextEncoder().encode(data))
-  })
-
-  const ro = new ResizeObserver(() => {
-    fitAddon.fit()
-    if (connected && hostPeer) send(hostPeer, FRAME.RESIZE, { width: term.cols, height: term.rows })
-  })
+  const ro = new ResizeObserver(fitToWindow)
   ro.observe(termEl)
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return
-    fitAddon.fit()
+    fitToWindow()
     term.refresh(0, term.rows - 1)
-    if (connected && hostPeer) send(hostPeer, FRAME.RESIZE, { width: term.cols, height: term.rows })
   })
 
   setStatus('Finding host…', 'info')
@@ -141,6 +142,10 @@ formEl.addEventListener('submit', (ev) => {
 })
 
 function startFromSeed(seed) {
+  if (!parseInvite(seed)) {
+    setStatus('This is not a sharesies invite; ask the host for a new link', 'error')
+    return
+  }
   formEl.hidden = true
   termEl.hidden = false
   joinSession(seed).catch((err) => {

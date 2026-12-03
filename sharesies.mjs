@@ -1,20 +1,48 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { runServer, RUN_COMMAND } from './src/server.js'
+import { createInterface } from 'node:readline/promises'
+import { runServer, defaultShell, RUN_COMMAND, SHELL_WARNING } from './src/server.js'
 import { runClient } from './src/client.js'
+import { parseGrant } from './src/access.js'
+import { parseDuration } from './src/limits.js'
+import { isShellCommand } from './src/sandbox.js'
+
+const CONFIRM_PHRASE = 'share my shell'
 
 const HELP = `sharesies — realtime shared TUI over HyperDHT
 
 SHARE A SPECIFIC APP (server, no flags needed — just name the app):
-  ${RUN_COMMAND} htop                 Share a specific app
-  ${RUN_COMMAND} vim                  Share another app
+  ${RUN_COMMAND} htop                 Share a specific app, guests read-only
+  ${RUN_COMMAND} --input htop         Also print an invite that can type
   ${RUN_COMMAND} --app "vim -c help"  App with arguments
-  ${RUN_COMMAND} --shell             Share your login shell instead
-  ${RUN_COMMAND} --key <seed>        Use a fixed seed (stable invite)
-  ${RUN_COMMAND} --web <app>         Also reachable from a browser over WebRTC
+  ${RUN_COMMAND} --shell              Share your login shell instead
+  ${RUN_COMMAND} --web <app>          Also reachable from a browser over WebRTC
+
+WHO MAY DO WHAT:
+  --input                  Add an invite named "input" whose holders can type
+  --invite <name>[:input]  Add a named invite (repeatable), read-only unless :input
+  --expires <time>         Stop sharing after 30m, 2h, 1d ... (default 4h, max 7d)
+  --key <32+ characters>   Same invites and host key on every run
+  --identity <file>        Keep the host key in this file (created if missing)
+  --danger-shell           Skip the confirmation for sharing a shell with input
+
+WHAT THE APP SEES:
+  --cwd <dir>              Run in this directory (default: a new empty one)
+  --pass-env <NAME>        Let one more environment variable through (repeatable)
+                           HOME is always a new empty directory. This is not a
+                           sandbox: the app still runs as your user.
+
+AUDIT:
+  --audit-log <file>       Default ~/.sharesies/audit.log
+  --audit-content          Also record what guests type (off by default)
+
+WHILE SHARING, in the host terminal, Ctrl+] then:
+  l list   k<n> kick   x<n> revoke invite   r<n> read-only   g<n> input
+  p panic: drop everyone and revoke every invite
 
 WEBRTC NAT-TRAVERSAL TUNING (only with --web):
+  --web-base <url>                  Browser client address printed in links
   --rtc-port-range <begin>-<end>    Pin ICE to a fixed UDP port range
                                      (port-forward that range for strict NATs)
   --rtc-udp-mux                     Share one UDP port across all RTC peers
@@ -26,8 +54,8 @@ WEBRTC NAT-TRAVERSAL TUNING (only with --web):
                                      networks that block direct UDP/TCP
 
 JOIN (client, give this to a friend):
-  ${RUN_COMMAND} --connect <seed>
-  ${RUN_COMMAND} <seed>             (same as above, if seed looks like a key)
+  ${RUN_COMMAND} --connect <invite>
+  ${RUN_COMMAND} <invite>           (same as above)
   ${RUN_COMMAND} --connect <a> --connect <b>
                                     Join several sessions in one terminal and
                                     switch between them. Press Ctrl+] then:
@@ -39,9 +67,9 @@ JOIN (client, give this to a friend):
 Notes:
   - You share ONE app directly — no terminal wrapper. When that app exits,
     sharesies closes.
-  - The seed is the password. Anyone with the connect command joins the SAME
-    live session and can see + type in the shared app.
-  - No ports, no servers, no firewall config. End-to-end encrypted by HyperDHT.
+  - An invite is a bearer secret. Read-only guests see everything on screen.
+    Guests with input act as you inside the app.
+  - No ports, no servers, no firewall config. End-to-end encrypted.
 `
 
 // "socks5://user:pass@host:port" or "http://host:port" -> node-datachannel's
@@ -68,74 +96,82 @@ function parsePortRange(input) {
   const begin = Number(m[1])
   const end = Number(m[2])
   if (begin > end) throw new Error(`--rtc-port-range: begin (${begin}) must be <= end (${end})`)
-  return { begin, end }
+  return { rtcPortRangeBegin: begin, rtcPortRangeEnd: end }
 }
 
-function parseArgs(argv) {
-  const out = {
-    connect: [], key: null, app: null, shell: false, web: false, webBase: null,
-    rtcPortRangeBegin: undefined, rtcPortRangeEnd: undefined, rtcUdpMux: false, rtcProxy: undefined,
-    positionals: [], help: false
-  }
+const SWITCHES = {
+  '--help': 'help',
+  '-h': 'help',
+  '--shell': 'shell',
+  '--web': 'web',
+  '--input': 'input',
+  '--danger-shell': 'dangerShell',
+  '--audit-content': 'auditContent',
+  '--rtc-udp-mux': 'rtcUdpMux'
+}
+
+const VALUES = {
+  '--connect': (out, v) => out.connect.push(v),
+  '--key': (out, v) => { out.key = v },
+  '--identity': (out, v) => { out.identity = v },
+  '--app': (out, v) => { out.app = v },
+  '--invite': (out, v) => out.invites.push(parseGrant(v)),
+  '--expires': (out, v) => { out.expiresMs = parseDuration(v) },
+  '--cwd': (out, v) => { out.cwd = v },
+  '--pass-env': (out, v) => out.passEnv.push(v),
+  '--audit-log': (out, v) => { out.auditLog = v },
+  '--web-base': (out, v) => { out.webBase = v },
+  '--rtc-port-range': (out, v) => Object.assign(out, parsePortRange(v)),
+  '--rtc-proxy': (out, v) => { out.rtcProxy = parseProxyUrl(v) }
+}
+
+export function parseArgs(argv) {
+  const out = { connect: [], invites: [], passEnv: [], positionals: [] }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (a === '--help' || a === '-h') out.help = true
-    else if (a === '--connect') out.connect.push(argv[++i])
-    else if (a === '--key') out.key = argv[++i]
-    else if (a === '--app') out.app = argv[++i]
-    else if (a === '--shell') out.shell = true
-    else if (a === '--web') out.web = true
-    else if (a === '--web-base') out.webBase = argv[++i]
-    else if (a === '--rtc-port-range') { const r = parsePortRange(argv[++i]); out.rtcPortRangeBegin = r.begin; out.rtcPortRangeEnd = r.end }
-    else if (a === '--rtc-udp-mux') out.rtcUdpMux = true
-    else if (a === '--rtc-proxy') out.rtcProxy = parseProxyUrl(argv[++i])
-    else if (a.startsWith('--')) { /* ignore unknown long flags */ }
+    if (Object.hasOwn(SWITCHES, a)) out[SWITCHES[a]] = true
+    else if (Object.hasOwn(VALUES, a)) {
+      const value = argv[++i]
+      if (!value || value.startsWith('--')) {
+        throw new Error(a === '--connect' ? `--connect needs an invite, e.g.  ${RUN_COMMAND} --connect <invite>` : a + ' needs a value')
+      }
+      VALUES[a](out, value)
+    } else if (a.startsWith('--')) throw new Error(`unknown flag ${a} (to pass it to the shared app use --app "<app> ${a}")`)
     else out.positionals.push(a)
   }
   return out
 }
 
+async function confirmShell() {
+  if (!process.stdin.isTTY) throw new Error(SHELL_WARNING + '; add --danger-shell to accept this without a prompt')
+  const prompt = createInterface({ input: process.stdin, output: process.stderr })
+  const answer = await prompt.question(`WARNING: ${SHELL_WARNING}.\nType "${CONFIRM_PHRASE}" to continue: `)
+  prompt.close()
+  if (answer.trim() !== CONFIRM_PHRASE) throw new Error('not confirmed, nothing was shared')
+  return true
+}
+
 async function main() {
-  const argv = process.argv.slice(2)
-  const args = parseArgs(argv)
+  const args = parseArgs(process.argv.slice(2))
 
   if (args.help) {
     process.stdout.write(HELP)
     return
   }
 
-  if (args.connect.length) {
-    if (args.connect.some((s) => !s)) {
-      process.stderr.write(`sharesies: --connect needs a seed, e.g.  ${RUN_COMMAND} --connect <seed>\n`)
-      process.exit(1)
-    }
-    return await runClient(args.connect)
-  }
+  if (args.connect.length) return await runClient(args.connect)
 
-  // Positionals that all look like seeds are a connect request (one or more).
-  const isSeed = (s) => /^[\da-fA-F]{16,}$/.test(s)
-  if (args.positionals.length && args.positionals.every(isSeed)) {
+  // Positionals that all look like invites are a connect request (one or more).
+  const looksLikeInvite = (s) => /^[\da-f]{32,}(\.[\da-f]{64})?$/i.test(s)
+  if (args.positionals.length && args.positionals.every(looksLikeInvite)) {
     return await runClient(args.positionals)
   }
 
-  const rtcOpts = {
-    web: args.web,
-    webBase: args.webBase || undefined,
-    rtcPortRangeBegin: args.rtcPortRangeBegin,
-    rtcPortRangeEnd: args.rtcPortRangeEnd,
-    rtcUdpMux: args.rtcUdpMux,
-    rtcProxy: args.rtcProxy
-  }
-
-  // Otherwise: server mode. A specific app must be named.
-  if (args.shell) {
-    const { defaultShell } = await import('./src/server.js')
-    return await runServer({ seed: args.key || undefined, command: defaultShell(), ...rtcOpts })
-  }
-
-  const appParts = args.app
-    ? args.app.split(/\s+/).filter(Boolean)
-    : args.positionals
+  const appParts = args.shell
+    ? [defaultShell()]
+    : args.app
+      ? args.app.split(/\s+/).filter(Boolean)
+      : args.positionals
 
   if (appParts.length === 0) {
     process.stderr.write('sharesies shares a specific app directly.\n\n')
@@ -143,15 +179,17 @@ async function main() {
     process.stderr.write(`  ${RUN_COMMAND} --app "vim -c help"\n`)
     process.stderr.write(`  ${RUN_COMMAND} --shell             (share your login shell)\n`)
     process.stderr.write(`  ${RUN_COMMAND} --web <app>         (also reachable from a browser)\n`)
-    process.stderr.write(`  ${RUN_COMMAND} --connect <seed>    (join a session)\n\n`)
+    process.stderr.write(`  ${RUN_COMMAND} --connect <invite>  (join a session)\n\n`)
     process.stderr.write('The named app runs in your terminal; when it exits, sharesies closes.\n')
     process.exit(1)
   }
 
-  const command = appParts[0]
-  const appArgs = appParts.slice(1)
+  const [command, ...appArgs] = appParts
+  const typing = args.input || args.invites.some((i) => i.role === 'input')
+  const dangerShell = args.dangerShell || (typing && isShellCommand(command) ? await confirmShell() : false)
+  const { connect, positionals, app, shell, help, ...options } = args
 
-  return await runServer({ seed: args.key || undefined, command, args: appArgs, ...rtcOpts })
+  return await runServer({ ...options, command, args: appArgs, dangerShell })
 }
 
 // npx/bunx launch this file through a symlink in node_modules/.bin, while

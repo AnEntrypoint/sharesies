@@ -6,6 +6,8 @@ on:
     paths:
       - 'web/**'
       - 'src/rtc-protocol.js'
+      - 'src/rtc-peers.js'
+      - 'src/invite.js'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

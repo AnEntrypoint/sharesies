@@ -1,0 +1,52 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHostLink } from './host-link.js'
+import { FRAME, encodeFrame, decodeFrame } from '../../src/rtc-protocol.js'
+
+const HOST = 'a'.repeat(64)
+const OTHER = 'b'.repeat(64)
+
+function setup() {
+  const session = new EventTarget()
+  session.sent = []
+  session.send = (peerKey, bytes) => session.sent.push({ peerKey, frame: decodeFrame(bytes) })
+  const seen = { output: [], roles: [] }
+  const link = createHostLink({
+    session,
+    invite: { seed: 's'.repeat(64), hostKey: HOST },
+    guestKey: 'c'.repeat(64),
+    onOutput: (d) => seen.output.push(Buffer.from(d).toString()),
+    onRole: (r) => seen.roles.push(r),
+    onResize() {},
+    onExit() {},
+    onNotice() {}
+  })
+  const emit = (type, detail) => session.dispatchEvent(new CustomEvent(type, { detail }))
+  return { session, seen, link, emit }
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+test('host-key: only the host named in the invite is spoken to or believed', async () => {
+  const { session, seen, link, emit } = setup()
+  emit('peer-open', { peerPubkey: OTHER })
+  emit('data', { peerPubkey: OTHER, data: encodeFrame(FRAME.ROLE, 'input') })
+  emit('data', { peerPubkey: OTHER, data: encodeFrame(FRAME.STDOUT, 'fake screen') })
+  await settle()
+  assert.deepEqual(session.sent, [])
+  assert.deepEqual(seen, { output: [], roles: [] })
+  assert.equal(link.type('password'), false)
+})
+
+test('a browser viewer sends its proof but never input or resizes', async () => {
+  const { session, link, emit } = setup()
+  emit('peer-open', { peerPubkey: HOST })
+  await settle()
+  emit('data', { peerPubkey: HOST, data: encodeFrame(FRAME.ROLE, 'view') })
+  link.type('ls')
+  link.resize(100, 30)
+  assert.deepEqual(session.sent.map((s) => s.frame.type), [FRAME.AUTH])
+  emit('data', { peerPubkey: HOST, data: encodeFrame(FRAME.ROLE, 'input') })
+  link.type('ls')
+  assert.equal(session.sent.at(-1).frame.type, FRAME.STDIN)
+})
