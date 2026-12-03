@@ -25,6 +25,11 @@ working on your files).
 
 ---
 
+**New here?** Read the [user guide](docs/guide.md), and run
+`npx github:AnEntrypoint/sharesies doctor` to check your machine.
+
+---
+
 ## Why sharesies
 
 - **Realtime, not atomic.** Unlike remote-shell tools that ship command output

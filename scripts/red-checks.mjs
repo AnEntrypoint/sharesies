@@ -195,6 +195,7 @@ const CHECKS = [
   ['doctor-turn', 'src/doctor.js', 'return [binary, works\n', 'return [binary, true\n', 'src/doctor.test.mjs', 'doctor-turn:'],
   ['doctor-dht', 'src/doctor.js', 'return result(FAIL, \'HyperDHT\', \'could not join,', 'return result(OK, \'HyperDHT\', \'could not join,', 'src/doctor.test.mjs', 'doctor-dht:'],
   ['doctor-flags', 'sharesies.mjs', 'if (args.offline || args.checkRelays) throw new Error(', 'if (false) throw new Error(', 'src/doctor.test.mjs', 'doctor-cli:'],
+  ['guide-flags', 'docs/guide.md', 'add `--forward-sensitive`. Do not', 'add `--forward-sensitve`. Do not', 'src/guide.test.mjs', 'guide-flags:'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

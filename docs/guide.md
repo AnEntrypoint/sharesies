@@ -1,0 +1,205 @@
+# Sharing a terminal or a web app with sharesies
+
+sharesies runs one program in your terminal and lets other people see it, and,
+if you allow it, type into it. They connect to your computer directly. You do not
+open ports or set up a server.
+
+Read [What a person who can type can do](#what-a-person-who-can-type-can-do)
+before you let anyone type.
+
+## 1. Install
+
+You need [Node.js](https://nodejs.org) 18 or newer. Nothing else has to be
+installed first:
+
+```bash
+npx github:AnEntrypoint/sharesies doctor
+```
+
+`npx` fetches the newest version and runs it. To run exactly one reviewed
+version instead, follow the pinned install in
+[notes/supply-chain.md](notes/supply-chain.md) and write `node sharesies.mjs`
+where this guide writes `npx github:AnEntrypoint/sharesies`.
+
+## 2. Check your computer
+
+`doctor` tests this machine and prints one line per check. `ok` is fine, `warn`
+means something will not work or is a risk, `FAIL` means sharing will not work.
+
+| Line | What it tells you |
+| --- | --- |
+| `sandbox …`, `containment` | whether a tool on this machine can really box in a shared program. It runs a small test program inside each one |
+| `HyperDHT` | whether people can join from their own terminal |
+| `relay …`, `relays` | whether the public message servers used for browsers and Zellous answer |
+| `pairing` | a practice pairing with a stand-in for Zellous |
+| `direct WebRTC` | whether browsers can likely reach you without help |
+| `WebRTC binary` | whether browser sharing can start |
+| `TURN` | whether a middle server is available for those who cannot reach you directly |
+
+The public middle servers that come with sharesies have not been granting
+connections. Expect that warning: some browser guests, behind strict company or
+mobile networks, will not get in. The command line has no setting for your own
+TURN server yet.
+
+`doctor --offline` runs only the checks that need no network. If your Zellous
+uses its own relays, check those: `doctor --relay wss://… --relay wss://…
+--relay wss://…`. The pairing check sends two short lived test messages to the
+relays.
+
+## 3. Share a terminal with an invite
+
+```bash
+npx github:AnEntrypoint/sharesies htop              # people can watch
+npx github:AnEntrypoint/sharesies --input htop      # and one invite that can type
+npx github:AnEntrypoint/sharesies --invite ana --invite bo:input htop   # one each
+npx github:AnEntrypoint/sharesies --web htop        # also a link for a browser
+```
+
+sharesies prints the invites, then starts the program in your terminal. Send an
+invite to a person over a channel you trust. They run the printed
+`--connect` command, or open the printed link.
+
+- **An invite is a password.** Anyone who gets a copy gets in. Give each person
+  their own with `--invite name`, so you can remove one of them.
+- **Roles.** A *view* invite lets a person watch. An *input* invite
+  (`--invite name:input`, or `--input`) lets them type and change the size of the
+  terminal.
+- **Watchers see the whole screen**, including what was already on it when they
+  joined. Do not display secrets.
+- **There is no question at your end for invites.** A person with an input invite
+  can type the moment they connect.
+- At most 16 people at once, 12 of them watching.
+- Sharing stops after 4 hours. Change it with `--expires 30m`, `2h` or up to
+  `7d`. When it stops, the program keeps running for you alone.
+
+The program starts in a new empty folder. Use `--cwd .` to start it where you
+are.
+
+### Managing people while you share
+
+In your terminal press `Ctrl+]`, then:
+
+| Keys | What happens |
+| --- | --- |
+| `l` | list who is connected, with a number for each |
+| `k` number Enter | disconnect that person. They can come back with the same invite |
+| `x` number Enter | cancel that person's invite: everyone using it is dropped and it stops working |
+| `r` number Enter | that person may only watch from now on |
+| `g` number Enter | let that person type (only if you started with an input invite) |
+| `p` | panic: drop everyone and cancel every invite |
+
+`Ctrl+]` twice sends one `Ctrl+]` to the program. **`Ctrl+C` in your terminal ends
+the whole share**; it is not passed to the program.
+
+To remove someone for good, use `x`. If you started with `--key`, the same
+invites work again the next time you start; change the key to retire them.
+
+### What your guest does
+
+They run the command you sent. A watcher leaves with `Ctrl+C`. A person who can
+type leaves with `Ctrl+]` then `q`, because their `Ctrl+C` goes to your program.
+
+## 4. Share a terminal through Zellous
+
+With Zellous, people are named accounts and you choose in Zellous who gets in.
+The Zellous screens for this are still being built, so their wording may differ.
+
+1. In Zellous, ask for a pairing code. It starts with `zpair1` and lasts five
+   minutes.
+2. Run `npx github:AnEntrypoint/sharesies --pair <code> htop`. Add `--input` if
+   anyone should be able to type.
+3. sharesies shows whose code it is. Type `yes` only if that is you. Never run a
+   code someone else sent you: its owner would control the share.
+4. It then shows six words. Confirm in Zellous only if Zellous shows the same
+   six words.
+5. In Zellous, grant people or roles the right to watch or to type.
+
+No invites are printed. The share lasts as long as Zellous signs it for, at most
+24 hours, or the shorter time you give with `--expires`.
+
+### The question at your terminal
+
+Even with a grant to type, a person only watches until you agree:
+
+```
+sharesies: npub1… (nickname: ana, roles: admin) asks to type into this session
+sharesies: press Ctrl+] then y to allow, or Ctrl+] then n to refuse
+```
+
+Check the `npub`, which identifies the account; anyone can choose any nickname.
+If you do nothing for a minute, the answer is no. The same person can make you
+be asked at most three times an hour. If sharesies runs without a keyboard, nobody
+gets to type.
+
+### Removing people
+
+- In Zellous: withdraw the grant, or kick or ban the person. Server admins can do
+  this too.
+- At your terminal: `Ctrl+]`, then `k` number Enter removes them for the rest of
+  this share, `r` number Enter makes them a watcher for the rest of this share,
+  `p` ends the share. `x` and `g` do not apply here.
+
+If your computer loses touch with the relays, people who could type become
+watchers, and then everyone is dropped.
+
+## 5. Share a web app on your computer
+
+For a web page that runs on your machine, such as a preview server on port 3000.
+This works only through Zellous, and **the Zellous page that shows the app is not
+released yet**.
+
+```bash
+npx github:AnEntrypoint/sharesies --pair <code> --forward 3000 --forward-label "my preview"
+```
+
+Start your app first. Pairing is the same as above.
+
+- **Your app thinks every visitor is you, sitting at your computer.** Many
+  development tools, notebooks and admin pages ask for no password from your own
+  computer. Whatever you could do on that page, a person you grant can do.
+- By default people can only read (the app receives `GET`, `HEAD` and
+  `OPTIONS`). Some apps change things on a `GET` too.
+- `--forward-full` also offers sending forms, changing and deleting. It is given
+  to named people only, and your terminal asks you about each one.
+- Ports of databases, debuggers and anything below 1024 are refused unless you
+  add `--forward-sensitive`. Do not add it unless you know what listens there.
+- It lasts 1 hour, at most 24 with `--expires`. `Ctrl+]` then `l`, `k`, `r` or `p`
+  works as above, and `Ctrl+C` stops.
+- If you restart your app, the share ends (Linux). On other systems nothing
+  notices if a different program takes over the port, so stop sharing before you
+  stop the app.
+
+## What a person who can type can do
+
+**Without a sandbox, a person who can type into your program is you.** If the
+program can run commands, and shells, editors, pagers and many other tools can,
+they can read your files and keys, send them away, delete things, install
+software and reach machines on your network. They can also change the log of what
+happened. The new empty folder and the cleaned environment do not stop this.
+
+`--sandbox` runs the program inside bubblewrap, firejail or Docker, without
+network, and refuses to share if none of them starts. Run `doctor` first: it must
+say `ok` for at least one. Even then the program can read some system files, a
+sandbox can have faults, and this project has not yet verified its settings
+against the real tools.
+
+### Do not share a shell with input
+
+- with someone you would not let sit at your unlocked computer;
+- on a computer that holds work secrets, SSH keys, wallets or other people's
+  data, unless `doctor` shows a sandbox that holds and you started with
+  `--sandbox`;
+- as an administrator or `root`;
+- by posting an input invite in a group chat or anywhere it is kept;
+- if you will not be watching.
+
+sharesies refuses to share a shell with input unless you use `--sandbox` or type
+`--danger-shell`. The second one means: I accept that these people can do
+anything I can.
+
+Watching is much safer, but everything on screen is seen.
+
+## After sharing
+
+`~/.sharesies/audit.log` records who joined and left, what was refused, and how
+much was typed. What was typed is recorded only with `--audit-content`.
