@@ -33,7 +33,7 @@ test('sandbox: one that cannot start is passed over for one that can', posix, (t
 test('sandbox: the app is started through the sandbox with no network and no capabilities', posix, async (t) => {
   const { env, dir } = tools(t, { bwrap: RUNS_AFTER_DASHES })
   const sandbox = findSandbox('auto', { env })
-  const run = sandbox.wrap({ command: 'sh', args: ['-c', 'echo inside=$INSIDE'], home: dir, cwd: dir, env })
+  const run = sandbox.wrap({ command: 'sh', args: ['-c', 'echo inside=$INSIDE; sleep 0.2'], home: dir, cwd: dir, env })
   assert.ok(run.args.includes('--unshare-all') && run.args.includes('--die-with-parent'))
   const session = new SharedSession({ ...run, cwd: dir, env: { PATH: '/usr/bin:/bin' } })
   t.after(() => session.destroy())

@@ -12,6 +12,9 @@
 - Separate processes on a local HyperDHT testnet often fail to connect on the
   build host (plain hyperdht shows it too). Tests keep guests in the process
   that owns the testnet.
+- `tt-native` sometimes delivers no output at all from a command that exits at
+  once (bare library, about 1 in 20 under load); tests keep such a command alive
+  briefly.
 - `tt-native` does not close PTY masters on exec, so an app gets no hangup when
   its host dies (`src/supervisor.js` kills it instead) and a host spawned under
   `tt-native` never sees its terminal hang up.
