@@ -34,3 +34,4 @@ browser accepted terminal data from any peer in the room.
   resize clamps, rate, size and client limits.
 - `--version`.
 - `--sandbox` (bubblewrap, firejail or docker).
+- A supervisor kills the app when the host is force-killed or crashes.

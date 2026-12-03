@@ -22,6 +22,7 @@ const CHECKS = [
   ['env-scrub', 'src/sandbox.js', 'if (value !== undefined && (allowed.has(fold(name)) || name.startsWith(PASSED_PREFIX))) env[name] = value', 'env[name] = value', 'src/sandbox.test.mjs', 'env-scrub'],
   ['host-keyboard', 'src/server.js', "process.stdin.on('data', onKeys)", '', 'src/cli-e2e.test.mjs', 'the CLI host in a real terminal'],
   ['end-notice', 'web/src/host-link.js', 'if (fromHost(e) && !state.ended) onTrouble?.()', 'if (fromHost(e)) onTrouble?.()', 'web/src/host-link.test.mjs', 'end-notice'],
+  ['killed-host', 'src/session.js', 'this._guard?.watch(this.pty.pid, this.reap)', '', 'src/supervisor.test.mjs', 'killed-host'],
   ['jail', 'src/sandbox.js', 'cwd: cwd ? path.resolve(cwd) : home,', 'cwd: os.homedir(),', 'src/sandbox.test.mjs', 'jail:'],
   ['shell-confirm', 'src/server.js', 'if (shell && !opts.sandbox && !opts.dangerShell) {', 'if (false) {', 'src/host-console.test.mjs', 'shell-confirm'],
   ['sandbox-missing', 'src/contain.js', "throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + ')')", 'return null', 'src/contain.test.mjs', 'sandbox: nothing usable'],

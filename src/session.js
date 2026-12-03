@@ -9,6 +9,7 @@
 import { createMachine, createActor } from 'xstate'
 import { LIMITS, TokenBucket, clampSize } from './limits.js'
 import { silentAudit } from './audit.js'
+import { startGuard } from './guard.js'
 
 export const ROLES = Object.freeze({ view: 'view', input: 'input' })
 const SLOT = { stdin: 0, stdout: 1, stderr: 2, exit: 3, resize: 4, role: 5, notice: 6 }
@@ -63,7 +64,7 @@ async function defaultPtyFactory(opts) {
 }
 
 export class SharedSession {
-  constructor({ command, args, env, cwd, width = 80, height = 24, localTTY = false, ptyFactory, limits = LIMITS, audit = silentAudit, allowInput = true, expiresAt = null, now = Date.now }) {
+  constructor({ command, args, env, cwd, width = 80, height = 24, localTTY = false, ptyFactory, limits = LIMITS, audit = silentAudit, allowInput = true, expiresAt = null, now = Date.now, reap = null }) {
     this.command = command
     this.args = args || []
     this.env = env
@@ -72,6 +73,9 @@ export class SharedSession {
     this.height = height
     this.localTTY = localTTY
     this.ptyFactory = ptyFactory || defaultPtyFactory
+    this.guarded = !ptyFactory && process.platform !== 'win32'
+    this.reap = reap
+    this._guard = null
 
     this.limits = limits
     this.audit = audit
@@ -97,6 +101,7 @@ export class SharedSession {
 
   async start() {
     try {
+      if (this.guarded) this._guard = await startGuard()
       this.pty = await this.ptyFactory({
         command: this.command,
         args: this.args,
@@ -117,6 +122,8 @@ export class SharedSession {
     })
     this.pty.once('exit', (code) => this._handleExit(code))
     this.pty.once('close', () => {})
+
+    this._guard?.watch(this.pty.pid, this.reap)
 
     this.actor.send({ type: 'SPAWNED' })
   }
@@ -391,6 +398,7 @@ export class SharedSession {
     }
     for (const client of [...this.clients]) this.removeClient(client)
     clearTimeout(this._expiryTimer)
+    this._guard?.release()
 
     for (const cb of this._exitListeners) {
       try {
@@ -406,6 +414,7 @@ export class SharedSession {
         this.pty.kill('SIGKILL')
       } catch {}
     }
+    this._guard?.release()
   }
 }
 

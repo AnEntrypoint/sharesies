@@ -103,7 +103,7 @@ against the real tools**.
 | Kick, revoke, panic, role change | Immediate in the host process: the next input from that client is refused before it reaches the PTY. The transport is closed within a second. |
 | Expiry | At the deadline; input is also checked against the clock on every message. |
 | Host terminal closed | The host gets SIGHUP, ends sharing, stops the app and exits. |
-| Host process force-killed | Every connection dies with it; guests notice by keepalive, about 5 to 15 s. The shared app keeps running on the host, unreachable by guests, until it is stopped by hand. |
+| Host process force-killed or crashed | Every connection dies with it; guests notice by keepalive, about 5 to 15 s. A supervisor process sees the host's pipe close and kills the app's whole process session within a second, and removes a docker container. |
 
 All revocation is local to the host process. It needs no relay. With `--key`,
 invites are the same after a restart, so a revoked invite works again then;
@@ -141,6 +141,7 @@ The SDK exposes the same actions on the object `runServer` returns.
   person's key is the Zellous work in `zellous-host-contract.md`.
 - Per person consent prompts before first input.
 - Output recording (there is none).
-- Cleaning up the app after `SIGKILL` or a crash of the host. `tt-native` leaves
-  the PTY master open in the app, so the app gets no hangup.
+- A program that leaves the app's process session and loses its parent (a
+  deliberate daemon) outlives the session. So does everything if the supervisor
+  itself is killed along with the host. On Windows there is no supervisor.
 - A compromised host machine.
