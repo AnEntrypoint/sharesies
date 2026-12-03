@@ -154,6 +154,15 @@ const CHECKS = [
   ['atk-places-staff', 'src/zellous/host.js', ' || runsTheServer(g.guest.subject, events) }', ' }', 'src/zellous/attack.test.mjs', 'atk-reserved-places'],
   ['atk-places-granted', 'src/zellous/host.js', 'reserved: access.grant.scope === cap.strong || ', 'reserved: ', 'src/zellous/attack.test.mjs', 'atk-reserved-places'],
   ['atk-view-sockets', 'src/server.js', 'if (!invite || crowded || ', 'if (!invite || ', 'src/attack.test.mjs', 'atk-view-sockets'],
+  ['atk-background-screen', 'src/client.js', 'onStderr: onOutput(entry, \'stderr\'),', 'onStderr: (d) => io.stderr.write(d),', 'src/hostile-host.test.mjs', 'atk-background-screen:'],
+  ['atk-terminal-switch', 'src/client.js', '    restoreScreen()\n    io.stdout.write(\'\\x1b[2J', '    io.stdout.write(\'\\x1b[2J', 'src/hostile-host.test.mjs', 'atk-terminal-modes:'],
+  ['atk-terminal-leave', 'src/client.js', '    try { restoreScreen() } catch {}\n', '', 'src/hostile-host.test.mjs', 'atk-terminal-modes:'],
+  ['atk-detach', 'src/client.js', 'entry.session?.close()', 'entry.close()', 'src/hostile-host.test.mjs', 'atk-terminal-modes:'],
+  ['atk-detach-screen', 'src/client.js', 'if (idx === -1 || exiting) return', 'if (idx === -1) return', 'src/hostile-host.test.mjs', 'atk-terminal-modes:'],
+  ['atk-host-sequences', 'node_modules/wireweave/src/terminal-filter.js', 'bounded(held, char) + char', 'held + char', 'src/hostile-host.test.mjs', 'atk-host-sequences:'],
+  ['atk-host-size', 'web/src/host-link.js', 'if (size) onResize(size)', 'onResize(frame.payload)', 'src/hostile-host.test.mjs', 'atk-host-size:'],
+  ['atk-fragments-node', 'src/rtc-node.js', ', maxReassemblyBytes: 0', '', 'src/hostile-host.test.mjs', 'atk-fragments-node:'],
+  ['atk-fragments-web', 'web/src/rtc-browser.js', ', maxReassemblyBytes: 0', '', 'src/hostile-host.test.mjs', 'atk-fragments-web:'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

@@ -162,7 +162,7 @@ export async function createRtcTransport({ namespace = 'sharesies', portRangeBeg
     PeerConnection: ndc.PeerConnection,
     PolyfillRTCPeerConnection
   })
-  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, createPeerConnection, iceServers })
+  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, createPeerConnection, iceServers, maxReassemblyBytes: 0 })
 
   return { session, relayPool, auth }
 }

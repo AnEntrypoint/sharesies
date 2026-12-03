@@ -2,6 +2,8 @@
 
 - Shared filter and thread parents (`cap-thread-read`, `escape-filter`).
 - Reserved places (`atk-places*`, `atk-view-sockets`).
+- Hostile host (`src/hostile-host.test.mjs`: `atk-background-screen`,
+  `atk-terminal-*`, `atk-detach*`, `atk-host-*`, `atk-fragments-*`).
 
 Before these: Last green window, on tree ffc629ac3b: npm test 208/208,
 node scripts/red-checks.mjs 137 red, web/e2e-browser-check.mjs 4/4,

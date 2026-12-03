@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A hostile host can no longer loop or crash a guest's terminal with huge
+  repeat counts or sizes, draw over the session in front from a background one,
+  or leave terminal modes on. Guests and hosts keep no fragments from the
+  unused WebRTC channel. Malformed Zellous records no longer throw.
+- Detaching with Ctrl+] q, or interrupting the client, no longer crashes it.
 - View guests take at most 12 of the 16 places; the rest are kept for input
   guests, and under Zellous also for admins and the owner.
 - A Zellous share in a thread obeys what the parent channel denies. The

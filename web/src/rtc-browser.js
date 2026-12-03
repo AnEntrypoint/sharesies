@@ -27,7 +27,7 @@ export function createRtcTransport({ namespace = 'sharesies' } = {}) {
   relayPool.connect()
 
   const fsm = createFSM(XState)
-  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace })
+  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, maxReassemblyBytes: 0 })
 
   return { session, relayPool, auth }
 }

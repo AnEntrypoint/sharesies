@@ -1,5 +1,6 @@
 import { FRAME, encodeFrame, decodeFrame, decodeText, chunkInput } from '../../src/rtc-protocol.js'
 import { proveInvite } from '../../src/invite.js'
+import { clampSize } from '../../src/limits.js'
 import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
 
 export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble }) {
@@ -36,8 +37,10 @@ export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOu
     const frame = decodeFrame(e.detail.data)
     if (!frame) return
     if (frame.type === FRAME.STDOUT || frame.type === FRAME.STDERR) onOutput(filters[frame.type](frame.payload))
-    else if (frame.type === FRAME.RESIZE) onResize(frame.payload)
-    else if (frame.type === FRAME.ROLE) {
+    else if (frame.type === FRAME.RESIZE) {
+      const size = clampSize(frame.payload.width, frame.payload.height)
+      if (size) onResize(size)
+    } else if (frame.type === FRAME.ROLE) {
       state.role = decodeText(frame.payload)
       onRole(state.role)
     } else if (frame.type === FRAME.NOTICE) {

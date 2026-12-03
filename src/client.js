@@ -20,6 +20,7 @@ const SWITCH_KEY = 0x1d
 const BACKLOG_LIMIT = 256 * 1024
 const CONNECT_TIMEOUT_MS = 30000
 const INTERRUPT = 0x03
+const RESTORE_TERMINAL = '\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1006l\x1b[?1015l\x1b[?2004l\x1b[?1047l\x1b[<u\x1b[>4m\x1b>\x1b(B\x0f\x1b[!p\x1b[0m\x1b[?25h'
 
 function once(emitter, event) {
   return new Promise((resolve, reject) => {
@@ -180,7 +181,7 @@ function nudgeRedraw(session) {
   session.resize(width, height)
 }
 
-export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
+export async function runClient(seeds, { bootstrap, connectTimeoutMs, io = process } = {}) {
   const list = Array.isArray(seeds) ? seeds : [seeds]
   const multi = list.length > 1
 
@@ -199,16 +200,21 @@ export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
 
   const titleFor = (s) => `sharesies ${sessions.indexOf(s) + 1}/${sessions.length}`
   const setTitle = () => {
-    if (multi && foreground) process.stdout.write(`\x1b]0;${titleFor(foreground)}\x07`)
+    if (multi && foreground) io.stdout.write(`\x1b]0;${titleFor(foreground)}\x07`)
+  }
+
+  const restoreScreen = () => {
+    if (io.stdout.isTTY) io.stdout.write(RESTORE_TERMINAL)
   }
 
   const teardown = (code) => {
     if (exiting) return
     exiting = true
     try { restoreStdin() } catch {}
-    for (const s of sessions) s.close()
+    for (const entry of [...sessions]) entry.session?.close()
+    try { restoreScreen() } catch {}
     try { node.destroy() } catch {}
-    process.exit(code)
+    io.exit(code)
   }
 
   const shouldExitWhenEmpty = () => {
@@ -217,7 +223,7 @@ export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
 
   const removeSession = (entry, code) => {
     const idx = sessions.indexOf(entry)
-    if (idx === -1) return
+    if (idx === -1 || exiting) return
     sessions.splice(idx, 1)
     if (code !== null && code !== undefined) lastExitCode = code
     if (foreground === entry) {
@@ -228,19 +234,19 @@ export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
     shouldExitWhenEmpty()
   }
 
-  const say = (text) => process.stderr.write(`\r\n[sharesies] ${text}\r\n`)
+  const say = (text) => io.stderr.write(`\r\n[sharesies] ${text}\r\n`)
 
   const makeEntry = (seed) => {
     const entry = { seed, backlog: new Backlog(BACKLOG_LIMIT), unseen: 0, session: null }
     return entry
   }
 
-  const onOutput = (entry) => (d) => {
+  const onOutput = (entry, stream = 'stdout') => (d) => {
     entry.backlog.push(d)
-    if (entry === foreground) process.stdout.write(d)
+    if (entry === foreground) io[stream].write(d)
     else {
       entry.unseen += 1
-      if (multi) process.stdout.write(`\x1b]0;${titleFor(foreground)} [${entry.unseen} new in ${sessions.indexOf(entry) + 1}]\x07`)
+      if (multi) io.stdout.write(`\x1b]0;${titleFor(foreground)} [${entry.unseen} new in ${sessions.indexOf(entry) + 1}]\x07`)
     }
   }
 
@@ -250,8 +256,9 @@ export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
     if (next === foreground) return
     foreground = next
     next.unseen = 0
-    process.stdout.write('\x1b[2J\x1b[H')
-    process.stdout.write(next.backlog.contents())
+    restoreScreen()
+    io.stdout.write('\x1b[2J\x1b[H')
+    io.stdout.write(next.backlog.contents())
     if (next.session) nudgeRedraw(next.session)
     setTitle()
   }
@@ -265,7 +272,7 @@ export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
         say(why)
       },
       onStdout: onOutput(entry),
-      onStderr: (d) => process.stderr.write(d),
+      onStderr: onOutput(entry, 'stderr'),
       onExit: (code) => removeSession(entry, code),
       onRole: (role) => {
         say(role === 'input' ? 'you can type in this session' : 'read-only: you can watch, not type. Ctrl+C leaves')
@@ -324,25 +331,25 @@ export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
     foreground.session.send(buf)
   }
 
-  if (process.stdin.isTTY) process.stdin.setRawMode(true)
-  const wasRaw = process.stdin.isTTY
+  if (io.stdin.isTTY) io.stdin.setRawMode(true)
+  const wasRaw = io.stdin.isTTY
   restoreStdin = () => {
-    if (wasRaw && process.stdin.isTTY) process.stdin.setRawMode(false)
-    process.stdin.pause()
-    process.stdin.removeAllListeners('data')
+    if (wasRaw && io.stdin.isTTY) io.stdin.setRawMode(false)
+    io.stdin.pause()
+    io.stdin.removeAllListeners('data')
   }
 
-  process.stdin.on('data', handleInput)
-  process.stdin.resume()
+  io.stdin.on('data', handleInput)
+  io.stdin.resume()
 
-  process.stdout.on('resize', () => {
+  io.stdout.on('resize', () => {
     if (foreground && foreground.session) {
       const { width, height } = termSize()
       foreground.session.resize(width, height)
     }
   })
 
-  process.on('SIGINT', () => teardown(130))
+  io.on('SIGINT', () => teardown(130))
 
   const results = await Promise.allSettled(list.map(attach))
   // Once every attach has settled, the first seed on the command line is in front.
@@ -353,7 +360,7 @@ export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
   }
   for (const f of failed) {
     cutOff = true
-    process.stderr.write(`sharesies: could not join a session: ${f.reason && f.reason.message ? f.reason.message : f.reason}\n`)
+    io.stderr.write(`sharesies: could not join a session: ${f.reason && f.reason.message ? f.reason.message : f.reason}\n`)
   }
 
   return { sessions, switchTo, teardown }
