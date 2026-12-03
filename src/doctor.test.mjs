@@ -7,7 +7,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import createTestnet from 'hyperdht/testnet.js'
-import { checkDht, checkDirect, checkNode, checkPairing, checkRelays, checkSandboxes, checkTerminal, checkTurn, FAIL, OK, WARN } from './doctor.js'
+import { checkDht, checkDirect, checkNode, checkPairing, checkRelays, checkSandboxes, checkTerminal, checkTurn, checkWireweave, FAIL, OK, WARN } from './doctor.js'
 import { startRelays } from './zellous/fixtures.mjs'
 
 const posix = { skip: process.platform === 'win32', timeout: 60000 }
@@ -67,6 +67,8 @@ test('doctor-sandbox-real: a program run without any isolation is caught reading
 test('doctor-basics: an old Node and a terminal library that does not load fail', async () => {
   assert.equal(checkNode('16.20.0').level, FAIL)
   assert.equal(checkNode('20.1.0').level, OK)
+  assert.equal(checkWireweave().level, OK)
+  assert.equal(checkWireweave(() => 'other').level, FAIL)
   assert.equal((await checkTerminal()).level, OK)
   assert.equal((await checkTerminal(async () => { throw new Error('no addon') })).level, FAIL)
 })

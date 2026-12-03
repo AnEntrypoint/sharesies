@@ -14,7 +14,10 @@ The program runs as you, with your files and your network. You trust:
   the dependencies of our dependencies resolve to the newest version their range
   allows on the day you install.
 - **GitHub, for `wireweave`.** It is fetched from its repository, pinned to one
-  commit.
+  commit. npm does not check an integrity hash for it (it says so while
+  installing). sharesies carries a hash of that commit's source files, which
+  `doctor` and the tests compare with what is installed; an ordinary run does
+  not.
 - **Native code.** `tt-native` (the terminal), `udx-native` and `sodium-native`
   (HyperDHT) ship compiled binaries inside their npm packages.
   `node-datachannel` (WebRTC, `--web`) takes one from its GitHub releases.
@@ -25,13 +28,14 @@ The program runs as you, with your files and your network. You trust:
 
 ## The pinned install
 
-This installs exactly the locked versions, checks every package against the
-integrity hash in the lockfile, and runs no install script:
+This installs exactly the locked versions, checks every registry package against
+the integrity hash in the lockfile, and runs no install script:
 
 ```bash
 git clone --branch v2.0.1 https://github.com/AnEntrypoint/sharesies.git
 cd sharesies
 npm ci --omit=dev --ignore-scripts
+node sharesies.mjs doctor --offline   # checks the wireweave files too
 node sharesies.mjs htop
 ```
 
@@ -66,5 +70,7 @@ that its author built it honestly.
 `src/supply.test.mjs` fails on a version range, a lockfile entry without a
 registry address and a SHA-512 hash, an unlisted install script, an unused or
 undeclared package, an unpinned GitHub action and a workflow that runs install
-scripts. A new `node-datachannel` version needs new hashes in `src/native.js`.
+scripts. A new `node-datachannel` version needs new hashes in `src/native.js`, and a new
+`wireweave` commit a new one in `src/wireweave-pin.js`, taken from
+`git archive <commit> src` in its repository.
 `npm run audit` asks the registry for known faults and checks its signatures.

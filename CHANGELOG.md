@@ -2,6 +2,8 @@
 
 ## 2.0.1
 
+- npm does not verify git dependencies, so `doctor` and the tests compare the
+  installed `wireweave` sources with a hash of the pinned commit.
 - A user guide for sharing a terminal or a web app: `docs/guide.md`.
 - `sharesies doctor` checks Node, the sandbox tools and whether each really
   isolates, HyperDHT, relays, the pairing path, direct WebRTC and TURN.

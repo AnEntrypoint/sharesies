@@ -10,6 +10,7 @@ import { RelayPool } from 'wireweave'
 import { getIceServers } from 'wireweave/data'
 import { SANDBOX_KINDS, findSandbox } from './contain.js'
 import { ensureNodeDatachannelBinary } from './native.js'
+import { sourceDigest, WIREWEAVE } from './wireweave-pin.js'
 import { KIND, MIN_RELAYS, allowedRelay, contentOf, dTag, sign } from './zellous/events.js'
 import { pairHost } from './zellous/pair.js'
 import { encodePairCode, pairId } from './zellous/pairing.js'
@@ -48,6 +49,12 @@ export async function checkTerminal(load = () => import('tt-native')) {
   } catch (err) {
     return result(FAIL, 'terminal', 'the terminal library does not load here, so nothing can be shared: ' + err.message)
   }
+}
+
+export function checkWireweave(digest = sourceDigest) {
+  return digest() === WIREWEAVE.digest
+    ? result(OK, 'wireweave', 'its files are those of the pinned commit ' + WIREWEAVE.commit.slice(0, 10))
+    : result(FAIL, 'wireweave', 'its installed files differ from the pinned commit; install again')
 }
 
 const INSIDE = 'cat -- "$1" 2>/dev/null; echo; echo "net=$(readlink /proc/self/ns/net)"; echo "pid=$(readlink /proc/self/ns/pid)"; (: > "$2") 2>/dev/null; echo done'
@@ -309,7 +316,7 @@ export async function runDoctor({ offline = false, relays, bootstrap, print = (l
       print(entry.level.padEnd(5) + entry.title + ': ' + entry.detail)
     }
   }
-  show(checkNode(), await checkTerminal())
+  show(checkNode(), await checkTerminal(), checkWireweave())
   show(...checkSandboxes())
   if (offline) {
     print('network checks skipped (--offline)')

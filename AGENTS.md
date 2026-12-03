@@ -25,7 +25,9 @@
 - CI only builds the web client; checks run on the build host.
 - `npx github:` ignores a lockfile and an `npm-shrinkwrap.json` in the package
   (npm 11.19.0), so exact direct versions do not pin indirect ones.
-- A new `node-datachannel` version needs new hashes in `src/native.js`.
+- A new `node-datachannel` version needs new hashes in `src/native.js`, a new
+  `wireweave` commit a new digest in `src/wireweave-pin.js`. npm skips the
+  integrity check of git dependencies.
 - wireweave's bundled public TURN servers granted no relay from the build host
   (`sharesies doctor`); do not count on TURN.
 - The threat model is `docs/notes/host-security.md`.

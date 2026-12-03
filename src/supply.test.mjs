@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { NODE_DATACHANNEL } from './native.js'
+import { sourceDigest, WIREWEAVE } from './wireweave-pin.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (name) => readFileSync(root + name, 'utf8')
@@ -73,4 +74,9 @@ test('supply-workflows: actions are pinned by commit and installs run no scripts
     for (const [, action] of workflow.matchAll(/uses:\s*(\S+)/g)) assert.match(action, /@[0-9a-f]{40}$/, name + ' uses ' + action)
     for (const [line] of workflow.matchAll(/npm (ci|install)\b.*/g)) assert.match(line, /--ignore-scripts/, name + ' runs ' + line)
   }
+})
+
+test('supply-wireweave: the installed wireweave sources are those of the pinned commit', () => {
+  assert.ok(manifest.dependencies.wireweave.endsWith('#' + WIREWEAVE.commit))
+  assert.equal(sourceDigest(), WIREWEAVE.digest)
 })
