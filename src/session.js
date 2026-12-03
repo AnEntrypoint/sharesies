@@ -193,7 +193,7 @@ export class SharedSession {
       this._refuse(client, 'invalid size')
       return false
     }
-    member.wantedSize = size
+    member.wantedSize = { width, height }
     this._applyWantedSize(client, member)
     return true
   }
