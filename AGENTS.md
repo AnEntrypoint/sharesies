@@ -20,6 +20,8 @@
   on the build host.
 - CI only builds the web client; checks run on the build host.
 - The threat model is `docs/notes/host-security.md`.
+- `docs/notes/web-forwarding-host.md` is a proposal; no forwarding code before
+  the dispatcher approves it.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies
   uses only the reliable one.
 - Refusing and dropping WebRTC peers relies on the wireweave methods
