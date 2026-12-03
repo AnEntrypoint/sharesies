@@ -26,12 +26,12 @@ const staticServer = http.createServer((req, res) => {
 await new Promise((resolve) => staticServer.listen(8934, resolve))
 console.log('[test] static server up on :8934')
 
-const seed = 'browser-e2e-' + Date.now()
 const server = await runServer({
   command: process.platform === 'win32' ? 'cmd.exe' : 'sh',
   args: process.platform === 'win32' ? ['/k'] : [],
   web: true,
-  seed
+  input: true,
+  dangerShell: true
 })
 console.log('[test] sharesies server up, publicKey', server.publicKey.slice(0, 12))
 
@@ -40,7 +40,7 @@ const page = await browser.newPage()
 page.on('console', (msg) => console.log('[browser console]', msg.text()))
 page.on('pageerror', (err) => console.log('[browser pageerror]', err.message))
 
-await page.goto(`http://localhost:8934/#${seed}`)
+await page.goto(`http://localhost:8934/#${server.invites[1].webUrl.split('#')[1]}`)
 console.log('[test] page loaded, waiting for connection...')
 
 let ok = true

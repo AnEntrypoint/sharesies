@@ -39,8 +39,7 @@ async function serveStatic() {
 }
 
 async function runCase(name, { command, args, drive, expect }) {
-  const seed = 'tui-sweep-' + name + '-' + Date.now()
-  const server = await runServer({ command, args, web: true, seed })
+  const server = await runServer({ command, args, web: true, input: true, dangerShell: true })
   const browser = await chromium.launch()
   const page = await browser.newPage()
   page.setDefaultTimeout(60000)
@@ -48,7 +47,7 @@ async function runCase(name, { command, args, drive, expect }) {
     page.on('console', (msg) => console.log(`[${name}][console]`, msg.text()))
     await page.addInitScript(() => { window.__sharesiesDebug = true })
   }
-  await page.goto(`http://localhost:8935/#${seed}`)
+  await page.goto(`http://localhost:8935/#${server.invites[1].webUrl.split('#')[1]}`)
   let ok = true
   // Nostr relay signaling latency varies a lot (some default relays are
   // unreachable in restricted network environments) — that only affects how
@@ -74,7 +73,7 @@ async function runCase(name, { command, args, drive, expect }) {
   }
   console.log(`[${name}] ${ok ? 'PASS' : 'FAIL'}`)
   await browser.close()
-  server.shutdown(0)
+  await server.stop()
   return ok
 }
 

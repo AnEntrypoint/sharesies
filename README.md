@@ -1,24 +1,27 @@
 # sharesies
 
 Realtime, peer-to-peer **shared terminal**. Run a single TUI app and let friends
-connect over HyperDHT to see the **same screen** and **type into the same
-session** — no ports, no servers, no firewall config, no pop-up windows. Built on
-[hyperssh](https://github.com/holepunchto/hypershell) (the holepunch project).
+watch the **same screen** over HyperDHT, and type into it when you give them an
+invite that allows it. No ports, no servers, no firewall config, no pop-up
+windows. Built on [hyperssh](https://github.com/holepunchto/hypershell) (the
+holepunch project).
 
 ```
-# You (the host) — runs with NO parameters:
-npx github:AnEntrypoint/sharesies
-# -> prints an invite command to give a friend
+# You (the host)
+npx github:AnEntrypoint/sharesies htop            # guests watch
+npx github:AnEntrypoint/sharesies --input htop    # also print an invite that can type
 
-# Your friend:
-npx github:AnEntrypoint/sharesies --connect <seed>
+# Your friend
+npx github:AnEntrypoint/sharesies --connect <invite>
 ```
 
-Both of you now share one live terminal. Multiple friends can each run the
-connect command and join the **same session** at once.
+Friends without a terminal can join **from a browser** with `--web`, see
+[Browser / GitHub Pages client](#browser--github-pages-client).
 
-Friends without a terminal can also join **from a browser**, no install —
-see [Browser / GitHub Pages client](#browser--github-pages-client) below.
+**Changed from 1.0:** guests are read-only unless given an input invite, invites
+read `<seed>.<host key>` (old bare seeds no longer work), and the app starts in a
+new empty directory with a scrubbed environment (`--cwd .` for the old way of
+working on your files).
 
 ---
 
@@ -42,41 +45,44 @@ see [Browser / GitHub Pages client](#browser--github-pages-client) below.
 
 ## Usage
 
-Install directly from GitHub — sharesies is not published to the npm
-registry, so run it via `npx github:AnEntrypoint/sharesies` (or clone the repo
-and run `npm start`, see below).
+Install directly from GitHub; sharesies is not published to the npm registry.
 
-### Share a specific app (server)
+### Share an app (host)
 
 ```bash
-npx github:AnEntrypoint/sharesies htop                 # share a specific app directly
-npx github:AnEntrypoint/sharesies vim                  # share another app
-npx github:AnEntrypoint/sharesies --app "vim -c help"  # app with arguments
-npx github:AnEntrypoint/sharesies --key <seed>         # fixed seed -> stable invite command
-npx github:AnEntrypoint/sharesies --shell              # share your login shell instead
+npx github:AnEntrypoint/sharesies htop                      # guests read-only
+npx github:AnEntrypoint/sharesies --input --cwd . vim       # one invite can type, work in this directory
+npx github:AnEntrypoint/sharesies --invite ana --invite bo:input htop   # one invite per person
+npx github:AnEntrypoint/sharesies --expires 30m htop        # default 4h, at most 7d
+npx github:AnEntrypoint/sharesies --key <32+ random chars> htop   # same invites every run
+npx github:AnEntrypoint/sharesies --input --shell           # asks you to confirm
 ```
 
-You name the app and `sharesies` runs **that app directly** (no shell wrapper)
-in your terminal, advertises it on HyperDHT, and prints the invite command.
-When the app exits, `sharesies` closes. Give the invite command to a friend.
+| Flag | Meaning |
+| --- | --- |
+| `--input`, `--invite name[:input]` | who may type |
+| `--expires 30m\|2h\|1d` | when sharing stops |
+| `--cwd dir`, `--pass-env NAME` | what the app can see by default |
+| `--audit-log file`, `--audit-content` | log of joins, leaves, input counts and refusals; typed content only on request |
+| `--identity file` | keep the host key (automatic with `--key`) |
+| `--danger-shell` | share a shell with input without the prompt |
 
-### Join a session (client)
+While sharing, press `Ctrl+]` in the host terminal: `l` list guests, `k N` kick,
+`x N` revoke that guest's invite, `r N` read-only, `g N` give input, `p` panic
+(drop everyone, revoke everything). Type the number and press Enter.
+
+### Join a session (guest)
 
 ```bash
-npx github:AnEntrypoint/sharesies --connect <seed>
-# or, when the seed looks like a key:
-npx github:AnEntrypoint/sharesies <seed>
+npx github:AnEntrypoint/sharesies --connect <invite>
 ```
 
-`bunx github:AnEntrypoint/sharesies ...` is equivalent to `npx github:AnEntrypoint/sharesies ...`.
+A read-only guest leaves with Ctrl+C.
 
 #### Watch several sessions in one terminal
 
-Pass more than one seed and the client joins them all over a single shared
-DHT node, showing one at a time and buffering the rest in the background:
-
 ```bash
-npx github:AnEntrypoint/sharesies --connect <seed-a> --connect <seed-b>
+npx github:AnEntrypoint/sharesies --connect <invite-a> --connect <invite-b>
 ```
 
 Press `Ctrl+]` and then:
@@ -88,9 +94,8 @@ Press `Ctrl+]` and then:
 | `q` | detach from all sessions |
 | `Ctrl+]` | send a literal `Ctrl+]` to the app |
 
-The window title shows `sharesies <current>/<total>` and flags unseen output
-in background sessions. Switching replays the session's recent output (256 KiB)
-and asks the app to repaint.
+The window title shows `sharesies <current>/<total>` and flags unseen output in
+background sessions. Switching replays the session's recent output (256 KiB).
 
 ### Running from a local clone
 
@@ -112,7 +117,7 @@ npx github:AnEntrypoint/sharesies --web htop     # also reachable from a browser
 The host prints a second invite — a link, not a command:
 
 ```
-https://anentrypoint.github.io/sharesies/#<seed>
+https://anentrypoint.github.io/sharesies/#<seed>.<host key>
 ```
 
 Anyone who opens that link joins the **same live session** as CLI clients,
@@ -139,11 +144,9 @@ time.
 > To fetch it by hand: `cd node_modules/node-datachannel && npx prebuild-install -r napi`.
 > The plain (non-`--web`) CLI never needs this.
 
-**Privacy.** The GitHub Pages URL itself is public — anyone can load the page.
-What's private is the **session**: joining requires the invite seed, exactly
-like the CLI's `--connect <seed>`. The page never lists or discovers other
-sessions. Treat the seed like a password: whoever has it can see and type into
-your terminal.
+**Privacy.** The page is public. Joining needs an invite. The WebRTC room id is
+visible on public relays, so the host gives a peer nothing until it proves it
+holds an invite, and the page talks only to the host key in the invite.
 
 ### Local development
 
@@ -153,7 +156,7 @@ npm run build:web  # one-off production build
 ```
 
 Then serve `web/` with any static file server and open it with `#<seed>`
-matching a locally running `npx github:AnEntrypoint/sharesies --web <app>`.
+from a locally running `npx github:AnEntrypoint/sharesies --web <app>`.
 
 ### NAT traversal tuning
 
@@ -196,73 +199,56 @@ relay (still works, just extra latency/bandwidth cost on the relay operator).
 ## How it works
 
 ```
-[host terminal] --stdin--+
-                          +-> [single PTY running the app]
-[client A] --stdin-------|        |  stdout/stderr
-[client B] --stdin-------+        +-> [host terminal]  (mirrored)
-                                   +-> [client A] + [client B]  (broadcast)
+[host keyboard] ------------+
+                             +-> [one PTY running the app] --> host terminal
+[guest with input] --checks-+                              --> every guest
+[read-only guest]  --X
 ```
 
-1. Both sides derive the same Curve25519 keypair from the shared seed
-   (`sha256(seed) -> hyperdht.keyPair`).
-2. The host advertises that public key on the DHT; the client connects to it.
-3. A `protomux` channel using the hypershell protocol carries
-   `stdin / stdout / stderr / exit / resize`.
-4. The host keeps **one** PTY. Its output is mirrored to the host terminal and
-   broadcast to every client; input from the host and every client is merged
-   into the PTY.
-5. A resize from any participant resizes the PTY and tells the others to match,
-   preserving "the same view".
-6. When the app exits, the exit code is sent to all clients, channels close, and
-   `sharesies` exits.
-
-With `--web`, a second transport runs alongside: the server derives a room id
-from `sha256("sharesies:" + seed)` and joins it as a wireweave `DataSession`
-peer. Each browser client that joins the same room gets its own
-`RTCDataChannel`; since a data channel is one raw binary pipe (no protomux-style
-multiplexing), `stdin / stdout / stderr / exit / resize` are carried as a small
-1-byte-type-prefixed frame instead (`src/rtc-protocol.js`). Both transports feed
-the same `SharedSession`, so a HyperDHT client and a browser client see and
-affect the identical live PTY.
+1. The host has its own key pair. Each invite seed derives a guest key pair.
+2. Over HyperDHT, Noise authenticates both ends and the host accepts only live
+   invites. A `protomux` channel carries stdin, stdout, stderr, exit, resize,
+   role and notices.
+3. With `--web`, the same session is reachable over a WebRTC data channel, with a
+   one byte frame type (`src/rtc-protocol.js`) and an HMAC invite proof.
+4. The host enforces roles, sizes, rates and expiry in `SharedSession` before
+   anything reaches the PTY.
 
 ---
 
 ## Security
 
-- HyperDHT traffic is end-to-end encrypted via the Noise protocol.
-- WebRTC traffic (`--web`) is encrypted via DTLS/SRTP per the WebRTC spec;
-  peer discovery/signaling happens over public nostr relays (see
-  [wireweave](https://github.com/AnEntrypoint/wireweave)), using a fresh,
-  in-memory-only nostr identity generated per server/client process — never
-  persisted, never your real identity.
-- The seed is effectively a password for **both** transports: only someone
-  with it can derive the HyperDHT public key or the WebRTC room id. Generate a
-  fresh seed per session; never log or commit it.
-- The local host process is the only place the app runs.
+Read [the host threat model](docs/notes/host-security.md). In short: an invite is
+a bearer secret; a read-only guest sees everything on screen; an input guest acts
+as your user inside the app; the scrubbed environment and empty directory are not
+a sandbox. Use a separate account or a container for people you do not trust.
 
 ---
 
 ## SDK
 
 ```js
-import { runServer, runClient, deriveKeyPair, createSharedSession } from 'sharesies'
+import { runServer, connectSession } from 'sharesies'
 
-await runServer({ command: 'htop' })        // host
-await runClient('my-shared-seed-hex')        // join
-
-await runServer({ command: 'htop', web: true })   // host, also reachable from a browser
+const host = await runServer({ command: 'htop', invites: ['ana', 'bo:input'] })
+host.invites          // [{ name, role, invite, webUrl }]
+host.clients()        // who is connected, their role and input counts
+host.kick(2)
+host.revoke('bo')
+host.panic()
 ```
+
+`runServer` also takes `input`, `key`, `identity`, `expiresMs`, `cwd`, `passEnv`,
+`auditLog`, `auditContent`, `dangerShell` and `web`.
 
 ---
 
 ## CI
 
-Pushing to `main` runs tests (`.github/workflows/ci.yml`). sharesies is not
-published to npm — there is no publish step.
-
-Pushing changes under `web/` (or the shared `src/rtc-protocol.js` framing)
-rebuilds and deploys the browser client to GitHub Pages
-(`.github/workflows/pages.yml`).
+Pushing to `main` builds the browser client (`.github/workflows/ci.yml`); tests
+run with `npm test`. Changes under `web/` or the shared `src/` browser modules
+redeploy GitHub Pages (`.github/workflows/pages.yml`). Nothing is published to
+npm.
 
 ---
 
