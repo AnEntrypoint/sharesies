@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - A user guide for sharing a terminal or a web app: `docs/guide.md`.
 - `sharesies doctor` checks Node, the sandbox tools and whether each really

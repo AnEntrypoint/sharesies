@@ -54,6 +54,7 @@ test('turn-credentials: the CLI host signs in to a TURN server with its name and
   await installRtcGlobals()
   const ndc = await import('node-datachannel')
   const { RTCPeerConnection } = await import('node-datachannel/polyfill')
+  t.after(() => ndc.cleanup())
   const connect = makeNativePeerConnectionFactory({ PeerConnection: ndc.PeerConnection, PolyfillRTCPeerConnection: RTCPeerConnection })
   const pc = connect({ iceServers: [{ urls: 'turn:127.0.0.1:' + turn.port, username: 'sharer@home', credential: 'p:a/s s' }] })
   t.after(() => pc.close())

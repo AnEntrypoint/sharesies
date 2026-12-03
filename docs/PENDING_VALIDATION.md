@@ -1,7 +1,9 @@
 # Pending validation
 
-Pending: the supply chain change (`native-*`, `supply-*`, `wire-vectors`) and a
-locked install that fetches the real WebRTC binary.
+Pending for 2.0.1: the supply chain change (`native-*`, `supply-*`,
+`wire-vectors`), a locked install that fetches the real WebRTC binary,
+`sharesies doctor` (`doctor-*`), TURN sign in (`turn-credentials`) and the user
+guide (`guide-flags`).
 
 Last window, on tree 4b23d50: npm test 222/222,
 node scripts/red-checks.mjs 159 red with one stale row (host-keyboard), then
