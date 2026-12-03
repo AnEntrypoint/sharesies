@@ -20,9 +20,9 @@ import { ensureNodeDatachannelBinary } from './native.js'
 
 let installed = false
 
-export async function installRtcGlobals() {
+export async function installRtcGlobals(verification) {
   if (installed) return
-  await ensureNodeDatachannelBinary()
+  await ensureNodeDatachannelBinary(verification)
   const { RTCPeerConnection, RTCSessionDescription, RTCIceCandidate } =
     (await import('node-datachannel/polyfill'))
   if (typeof globalThis.RTCPeerConnection === 'undefined') globalThis.RTCPeerConnection = RTCPeerConnection

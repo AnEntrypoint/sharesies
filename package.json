@@ -21,6 +21,7 @@
   "scripts": {
     "start": "node sharesies.mjs",
     "test": "node --test",
+    "audit": "npm audit && npm audit signatures",
     "build:web": "node web/build.mjs",
     "dev:web": "node web/build.mjs --watch"
   },

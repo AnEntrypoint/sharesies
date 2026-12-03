@@ -170,6 +170,18 @@ const CHECKS = [
   ['pair-keyboard-forward', 'src/host-console.js', '  input.resume()\n', '', 'src/zellous/keyboard.test.mjs', 'pair-keyboard-forward:'],
   ['pair-keyboard-interrupt', 'src/zellous/prompts.js', '      rl.once(\'close\', () => resolve(\'\'))\n', '', 'src/zellous/keyboard.test.mjs', 'pair-keyboard-interrupt:'],
   ['pair-keyboard-end', 'src/zellous/prompts.js', '      rl.once(\'close\', () => resolve(\'\'))\n', '', 'src/zellous/keyboard.test.mjs', 'pair-keyboard-end:'],
+  ['supply-pins', 'package.json', '"ws": "8.23.1"', '"ws": "^8.23.1"', 'src/supply.test.mjs', 'supply-pins'],
+  ['supply-lock', 'package-lock.json', '"resolved": "https://registry.npmjs.org/protomux/-/protomux-3.11.0.tgz"', '"resolved": "https://example.invalid/protomux-3.11.0.tgz"', 'src/supply.test.mjs', 'supply-lock'],
+  ['supply-scripts', 'docs/notes/supply-chain.md', '| `esbuild@0.28.1` |', '| esbuild |', 'src/supply.test.mjs', 'supply-scripts'],
+  ['supply-used', 'package.json', '"protomux": "3.11.0",', '"protomux": "3.11.0",\n    "hypercore-id-encoding": "1.3.0",', 'src/supply.test.mjs', 'supply-used'],
+  ['supply-workflows', '.github/workflows/ci.yml', 'run: npm ci --ignore-scripts', 'run: npm ci', 'src/supply.test.mjs', 'supply-workflows'],
+  ['native-archive', 'src/native.js', '  if (sha256(archive) !== pin.archive) throw new Error(\'the archive from \' + url + \' does not match the pinned checksum\')\n', '', 'src/native.test.mjs', 'native-archive:'],
+  ['native-binary', 'src/native.js', '!binary || sha256(binary) !== pin.binary', '!binary', 'src/native.test.mjs', 'native-binary:'],
+  ['native-present', 'src/native.js', 'if (sha256(readFileSync(addon)) !== pin.binary) throw', 'if (false) throw', 'src/native.test.mjs', 'native-present:'],
+  ['native-version', 'src/native.js', 'if (installed !== pins.version) throw', 'if (false) throw', 'src/native.test.mjs', 'native-version:'],
+  ['native-platform', 'src/native.js', 'if (!pin) throw new Error(\'no pinned node-datachannel binary for \' + platform)', 'if (!pin) return', 'src/native.test.mjs', 'native-platform:'],
+  ['native-before-load', 'src/rtc-node.js', 'await ensureNodeDatachannelBinary(verification)', '', 'src/native.test.mjs', 'native-before-load:'],
+  ['wire-vectors', 'src/protocol.js', '    c.uint.encode(state, s.width)\n    c.uint.encode(state, s.height)', '    c.uint.encode(state, s.height)\n    c.uint.encode(state, s.width)', 'src/protocol.test.mjs', 'wire-vectors'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

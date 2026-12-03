@@ -23,6 +23,9 @@
   against a local relay; run it through the gate. `playwriter` is not installed
   on the build host.
 - CI only builds the web client; checks run on the build host.
+- `npx github:` ignores a lockfile and an `npm-shrinkwrap.json` in the package
+  (npm 11.19.0), so exact direct versions do not pin indirect ones.
+- A new `node-datachannel` version needs new hashes in `src/native.js`.
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.

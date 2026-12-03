@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The WebRTC binary `--web` downloads, or finds on disk, is loaded only if it
+  matches a SHA-256 pinned in `src/native.js`. `prebuild-install` is no longer
+  run by sharesies.
+- Dependencies are exact versions. `hypershell` and `hypercore-id-encoding` are
+  gone (18 packages fewer); the wire encodings are unchanged. What you trust
+  when you run it, and a locked install: `docs/notes/supply-chain.md`.
 - After `--pair` the host reads its keyboard again: before this the sharer could
   not type into the app, answer a request to type, manage guests or press
   Ctrl+C. Ctrl+C or Ctrl+D at the pairing question now ends the program.

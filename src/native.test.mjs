@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { ensureNodeDatachannelBinary, NODE_DATACHANNEL, packageDirectory, platformKey } from './native.js'
+import { installRtcGlobals } from './rtc-node.js'
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const ADDON = 'build/Release/node_datachannel.node'
@@ -88,4 +89,8 @@ test('native-platform-key: platform names follow the release assets', () => {
   assert.equal(platformKey('linux', 'x64', true), 'linuxmusl-x64')
   assert.equal(platformKey('linux', 'arm64', false), 'linux-arm64')
   assert.equal(platformKey('win32', 'ia32', false), 'win32-x86')
+})
+
+test('native-before-load: WebRTC is not loaded before the check passes', async () => {
+  await assert.rejects(installRtcGlobals({ platform: 'plan9-mips' }), /no pinned node-datachannel binary/)
 })

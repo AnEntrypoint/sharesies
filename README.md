@@ -3,8 +3,8 @@
 Realtime, peer-to-peer **shared terminal**. Run a single TUI app and let friends
 watch the **same screen** over HyperDHT, and type into it when you give them an
 invite that allows it. No ports, no servers, no firewall config, no pop-up
-windows. Built on [hyperssh](https://github.com/holepunchto/hypershell) (the
-holepunch project).
+windows. Peers find each other over
+[HyperDHT](https://github.com/holepunchto/hyperdht) (the holepunch project).
 
 ```
 # You (the host)
@@ -112,6 +112,16 @@ npm start -- htop     # equivalent to `npx github:AnEntrypoint/sharesies htop`
 
 ---
 
+## What you are trusting
+
+`npx github:` runs the newest code of this repository and resolves indirect
+dependencies on the day you install. For locked, hash-checked versions with no
+install scripts, use the pinned install in
+[docs/notes/supply-chain.md](docs/notes/supply-chain.md), which also lists every
+install script and native binary.
+
+---
+
 ## Share through Zellous
 
 `sharesies --pair <code> <app>` takes the `zpair1...` code your own Zellous page
@@ -152,18 +162,13 @@ WebRTC binding) — there is no separate relay process to keep alive, and one
 seed is a single invite for both transports.
 
 `--web` is opt-in: plain `npx github:AnEntrypoint/sharesies <app>` stays
-HyperDHT-only with zero extra native dependencies pulled in at install/run
-time.
+HyperDHT-only and never loads the WebRTC binary.
 
-> **`--web` needs a native binary.** The WebRTC transport uses
-> [node-datachannel](https://github.com/murat-dogan/node-datachannel), whose
-> prebuilt `.node` binary its install script normally downloads. npm 12 skips
-> that script unless the root project approves it, and `npx github:` installs
-> have no such approval, so `--web` fetches the binary itself on first use
-> (the same `prebuild-install -r napi` step). If that download fails, the
-> startup banner says why and the join command still works over HyperDHT.
-> To fetch it by hand: `cd node_modules/node-datachannel && npx prebuild-install -r napi`.
-> The plain (non-`--web`) CLI never needs this.
+> **`--web` needs a native binary** from the
+> [node-datachannel](https://github.com/murat-dogan/node-datachannel) releases.
+> sharesies downloads it on first use if it is missing and loads it only if it
+> matches a checksum pinned in this repository. If that fails, the startup banner
+> says why and the join command still works over HyperDHT.
 
 **Privacy.** The page is public. Joining needs an invite. The WebRTC room id is
 visible on public relays, so the host gives a peer nothing until it proves it

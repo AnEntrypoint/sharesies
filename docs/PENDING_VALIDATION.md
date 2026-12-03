@@ -1,6 +1,9 @@
 # Pending validation
 
-Nothing is pending. Last window, on tree 4b23d50: npm test 222/222,
+Pending: the supply chain change (`native-*`, `supply-*`, `wire-vectors`) and a
+locked install that fetches the real WebRTC binary.
+
+Last window, on tree 4b23d50: npm test 222/222,
 node scripts/red-checks.mjs 159 red with one stale row (host-keyboard), then
 repointed and red in its own window; web/e2e-browser-check.mjs 4/4,
 web/forward-browser.mjs 1/1 and its 3 browser red checks. It covers the host
