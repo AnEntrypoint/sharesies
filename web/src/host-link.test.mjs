@@ -38,6 +38,25 @@ test('host-key: only the host named in the invite is spoken to or believed', asy
   assert.equal(link.type('password'), false)
 })
 
+test('end-notice: the reason the host gave is not overwritten by the closing connection', async () => {
+  const session = new EventTarget()
+  session.send = () => {}
+  const status = []
+  createHostLink({
+    session,
+    invite: { seed: 's'.repeat(64), hostKey: HOST },
+    guestKey: 'c'.repeat(64),
+    onNotice: (reason) => status.push(reason),
+    onLost: () => status.push('lost'),
+    onTrouble: () => status.push('trouble')
+  })
+  const emit = (type, detail) => session.dispatchEvent(new CustomEvent(type, { detail }))
+  emit('data', { peerPubkey: HOST, data: encodeFrame(FRAME.NOTICE, 'revoked') })
+  emit('peer-error', { peerPubkey: HOST })
+  emit('peer-close', { peerPubkey: HOST })
+  assert.deepEqual(status, ['revoked'])
+})
+
 test('a browser viewer sends its proof but never input or resizes', async () => {
   const { session, link, emit } = setup()
   emit('peer-open', { peerPubkey: HOST })

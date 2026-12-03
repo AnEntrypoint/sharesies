@@ -23,7 +23,9 @@ from.
 | The shared program | Read the host's whole environment (tokens, `SSH_AUTH_SOCK`), start in the home directory. |
 | The host operator | Nothing short of killing the process: no list of guests, no kick, no revoke, no expiry, no log. |
 
-The relay case was the worst one. wireweave publishes the room name in a clear
+The relay case was the worst one (established from the code, not run against a
+stranger's session). Any `--web` host still running 1.0.6 remains open to it
+until restarted on this version. wireweave publishes the room name in a clear
 `room` tag and in the content of kind 30078 presence events, and the v1.0.6
 host added every peer that opened a data channel to the shared session. The
 seed was never needed.

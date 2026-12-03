@@ -21,6 +21,7 @@ const CHECKS = [
   ['host-key', 'src/server.js', 'const keyPair = DHT.keyPair(identity.dhtSeed)', 'const { keyPair } = await deriveKeyPair(access.invites()[0].seed)', 'src/e2e.test.mjs', 'host-key: HyperDHT'],
   ['env-scrub', 'src/sandbox.js', 'if (value !== undefined && (allowed.has(fold(name)) || name.startsWith(PASSED_PREFIX))) env[name] = value', 'env[name] = value', 'src/sandbox.test.mjs', 'env-scrub'],
   ['host-keyboard', 'src/server.js', "process.stdin.on('data', onKeys)\n    process.stdin.resume()", "process.stdin.on('data', onKeys)", 'src/cli-e2e.test.mjs', 'the CLI host in a real terminal'],
+  ['end-notice', 'web/src/host-link.js', 'if (fromHost(e) && !state.ended) onTrouble?.()', 'if (fromHost(e)) onTrouble?.()', 'web/src/host-link.test.mjs', 'end-notice'],
   ['jail', 'src/sandbox.js', 'cwd: cwd ? path.resolve(cwd) : home,', 'cwd: os.homedir(),', 'src/sandbox.test.mjs', 'jail:'],
   ['shell-confirm', 'src/server.js', "if (isShellCommand(opts.command) && grants.some((g) => g.role === ROLES.input) && !opts.dangerShell) {", 'if (false) {', 'src/host-console.test.mjs', 'shell-confirm'],
   ['audit', 'src/audit.js', 'if (!rejections.take()) {', 'if (false) {', 'src/audit.test.mjs', 'audit:'],

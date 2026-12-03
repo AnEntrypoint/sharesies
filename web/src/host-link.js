@@ -1,8 +1,8 @@
 import { FRAME, encodeFrame, decodeFrame, decodeText, chunkInput } from '../../src/rtc-protocol.js'
 import { proveInvite } from '../../src/invite.js'
 
-export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost }) {
-  const state = { open: false, role: 'view' }
+export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble }) {
+  const state = { open: false, ended: false, role: 'view' }
   const fromHost = (e) => !e.detail.unreliable && e.detail.peerPubkey === invite.hostKey
   const send = (type, payload) => session.send(invite.hostKey, encodeFrame(type, payload))
   const canType = () => state.open && state.role === 'input'
@@ -10,6 +10,7 @@ export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOu
   session.addEventListener('peer-open', async (e) => {
     if (!fromHost(e)) return
     state.open = true
+    state.ended = false
     state.role = 'view'
     onOpen?.()
     send(FRAME.AUTH, await proveInvite(invite.seed, invite.hostKey, guestKey))
@@ -18,7 +19,11 @@ export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOu
   session.addEventListener('peer-close', (e) => {
     if (!fromHost(e)) return
     state.open = false
-    onLost?.()
+    if (!state.ended) onLost?.()
+  })
+
+  session.addEventListener('peer-error', (e) => {
+    if (fromHost(e) && !state.ended) onTrouble?.()
   })
 
   session.addEventListener('data', (e) => {
@@ -32,9 +37,11 @@ export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOu
       onRole(state.role)
     } else if (frame.type === FRAME.NOTICE) {
       state.open = false
+      state.ended = true
       onNotice(decodeText(frame.payload))
     } else if (frame.type === FRAME.EXIT) {
       state.open = false
+      state.ended = true
       onExit(frame.payload)
     }
   })

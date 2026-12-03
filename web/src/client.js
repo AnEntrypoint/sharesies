@@ -54,7 +54,6 @@ async function joinSession(text) {
   connectToHostOnly(session, invite.hostKey)
   const roomId = await roomForHost(invite.hostKey)
 
-  let ended = false
   let freshScreen = true
 
   const fitToWindow = () => {
@@ -77,7 +76,6 @@ async function joinSession(text) {
     invite,
     guestKey: auth.pubkey,
     onOpen() {
-      ended = false
       freshScreen = true
       setStatus('Checking invite…', 'info')
       // ICE takes a moment after peer-open to settle on its final pair.
@@ -96,22 +94,15 @@ async function joinSession(text) {
       if (!link.canType()) term.resize(width, height)
     },
     onExit(code) {
-      ended = true
       term.writeln('')
       term.writeln('[sharesies] session ended (exit code ' + code + ')')
       setStatus('Session ended', 'info')
     },
     onNotice(reason) {
-      ended = true
       setStatus('The host ended your access: ' + reason, 'error')
     },
-    onLost() {
-      if (!ended) setStatus('Disconnected — reconnecting…', 'warn')
-    }
-  })
-
-  session.addEventListener('peer-error', () => {
-    setStatus('Connection error — retrying…', 'error')
+    onLost: () => setStatus('Disconnected — reconnecting…', 'warn'),
+    onTrouble: () => setStatus('Connection error — retrying…', 'error')
   })
 
   session.addEventListener('error', (e) => {
