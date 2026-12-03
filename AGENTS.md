@@ -15,6 +15,9 @@
 - `tt-native` does not close PTY masters on exec, so an app gets no hangup when
   its host dies (`src/supervisor.js` kills it instead) and a host spawned under
   `tt-native` never sees its terminal hang up.
+- `web/e2e-browser-check.mjs` drives `/usr/bin/chromium` through `playwright`
+  against a local relay; run it through the gate. `playwriter` is not installed
+  on the build host.
 - CI only builds the web client; checks run on the build host.
 - The threat model is `docs/notes/host-security.md`.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies

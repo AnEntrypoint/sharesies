@@ -1,89 +1,110 @@
-// One-shot adversarial witness: a real Chromium tab loads the actual
-// web/index.html + bundle.js, joins a live sharesies --web session over real
-// WebRTC, types a command, and the output must appear in the real xterm.js
-// DOM. Not part of `npm test` (needs a browser binary) — run manually via
-// `node web/e2e-browser-check.mjs`.
-
-import { runServer } from '../src/server.js'
-import { chromium } from 'playwright'
 import http from 'node:http'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import createTestnet from 'hyperdht/testnet.js'
+import { WebSocket, WebSocketServer } from 'ws'
+import { verifyEvent } from 'nostr-tools'
+import { EphemeralRelay } from 'wireweave/ephemeral-relay'
+import { runServer } from '../src/server.js'
 
 const dir = path.dirname(fileURLToPath(import.meta.url))
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json' }
+const STEP_MS = 40000
 
-const staticServer = http.createServer((req, res) => {
-  const reqPath = req.url.split('?')[0].split('#')[0]
-  const filePath = path.join(dir, reqPath === '/' ? 'index.html' : reqPath.replace(/^\//, ''))
-  fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(404); res.end('not found'); return }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' })
-    res.end(data)
+setTimeout(() => {
+  console.log('[RESULT] FAIL: the browser check ran out of time')
+  process.exit(1)
+}, 150000).unref()
+
+const pages = http.createServer((req, res) => {
+  const name = req.url.split('?')[0]
+  const file = path.join(dir, name === '/' ? 'index.html' : name.slice(1))
+  fs.readFile(file, (err, data) => {
+    if (err) return res.writeHead(404).end()
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' }).end(data)
   })
 })
-await new Promise((resolve) => staticServer.listen(8934, resolve))
-console.log('[test] static server up on :8934')
+await new Promise((resolve) => pages.listen(0, '127.0.0.1', resolve))
+const base = 'http://127.0.0.1:' + pages.address().port + '/'
+const relay = new EphemeralRelay({ WebSocketServer, verifyEvent })
+while (!relay.port) await new Promise((resolve) => setTimeout(resolve, 25))
+const testnet = await createTestnet(3)
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-browser-'))
+const host = await runServer({ command: 'sh', input: true, dangerShell: true, web: true, localTTY: false, bootstrap: testnet.bootstrap, relays: [relay.url], iceServers: [], webBase: base, auditLog: path.join(scratch, 'audit.log') })
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] })
 
-const server = await runServer({
-  command: process.platform === 'win32' ? 'cmd.exe' : 'sh',
-  args: process.platform === 'win32' ? ['/k'] : [],
-  web: true,
-  input: true,
-  dangerShell: true
-})
-console.log('[test] sharesies server up, publicKey', server.publicKey.slice(0, 12))
-
-const browser = await chromium.launch()
-const page = await browser.newPage()
-page.on('console', (msg) => console.log('[browser console]', msg.text()))
-page.on('pageerror', (err) => console.log('[browser pageerror]', err.message))
-
-await page.goto(`http://localhost:8934/#${server.invites[1].webUrl.split('#')[1]}`)
-console.log('[test] page loaded, waiting for connection...')
-
-let ok = true
-await page.waitForFunction(
-  () => document.getElementById('status')?.dataset.kind === 'ok',
-  { timeout: 30000 }
-).catch((e) => { ok = false; console.log('[test] FAILED waiting for connected status:', e.message) })
-
-// xterm renders to <canvas>, so DOM text is not a valid read of terminal
-// content — use the real buffer API exposed as window.__sharesiesTerm.
-const readTerminalText = () => page.evaluate(() => {
-  const term = window.__sharesiesTerm
-  if (!term) return ''
-  const buf = term.buffer.active
-  const lines = []
-  for (let i = 0; i < buf.length; i++) lines.push(buf.getLine(i)?.translateToString(true) ?? '')
-  return lines.join('\n')
-})
-
-if (ok) {
-  console.log('[test] browser status = ok (WebRTC peer connected)')
-  await page.keyboard.type('echo BROWSER_E2E_MARKER')
-  await page.keyboard.press('Enter')
-
-  ok = await page.waitForFunction(
-    () => {
-      const term = window.__sharesiesTerm
-      if (!term) return false
-      const buf = term.buffer.active
-      for (let i = 0; i < buf.length; i++) {
-        if (buf.getLine(i)?.translateToString(true).includes('BROWSER_E2E_MARKER')) return true
-      }
-      return false
-    },
-    { timeout: 15000 }
-  ).then(() => true).catch(() => false)
+async function join(invite) {
+  const context = await browser.newContext()
+  await context.routeWebSocket(/^wss?:/, (route) => {
+    const upstream = new WebSocket(relay.url)
+    const waiting = []
+    upstream.on('open', () => waiting.splice(0).forEach((m) => upstream.send(m)))
+    upstream.on('message', (data) => route.send(data.toString()))
+    route.onMessage((m) => (upstream.readyState === WebSocket.OPEN ? upstream.send(m) : waiting.push(m)))
+    route.onClose(() => upstream.close())
+  })
+  const page = await context.newPage()
+  await page.goto(base)
+  await page.fill('#seed-input', invite)
+  await page.getByRole('button', { name: 'Join session' }).click()
+  return page
 }
 
-const termText = await readTerminalText().catch(() => '')
-console.log('[test] terminal text sample:', JSON.stringify(termText.slice(-300)))
-console.log(ok ? '[RESULT] PASS — real Chromium client rendered live PTY output over WebRTC' : '[RESULT] FAIL')
+const status = (page, text) => page.waitForFunction((wanted) => document.getElementById('status').textContent.includes(wanted), text, { timeout: STEP_MS })
+const screen = (page) => page.evaluate(() => {
+  const buffer = window.__sharesiesTerm.buffer.active
+  return Array.from({ length: buffer.length }, (_, i) => buffer.getLine(i)?.translateToString(true) ?? '').join('\n')
+})
+const shows = (page, text) => page.waitForFunction((wanted) => {
+  const buffer = window.__sharesiesTerm?.buffer.active
+  return !!buffer && Array.from({ length: buffer.length }, (_, i) => buffer.getLine(i)?.translateToString(true) ?? '').join('\n').includes(wanted)
+}, text, { timeout: STEP_MS })
 
-await browser.close()
-staticServer.close()
-server.shutdown(0)
-process.exit(ok ? 0 : 1)
+async function typeLine(page, line) {
+  await page.bringToFront()
+  await page.locator('#terminal').click()
+  await page.keyboard.type(line)
+  await page.keyboard.press('Enter')
+}
+
+let code = 1
+try {
+  const [view, input] = host.invites.map((i) => i.webUrl.split('#')[1])
+  const typist = await join(input)
+  await status(typist, 'Connected')
+  await typeLine(typist, 'echo EARLIER_$((20+3))')
+  await shows(typist, 'EARLIER_23')
+  console.log('PASS a guest with an input invite joins from the first screen and runs a command')
+
+  const viewer = await join(view)
+  await status(viewer, 'Connected (read-only)')
+  await shows(viewer, 'EARLIER_23')
+  console.log('PASS a late read-only guest sees the current screen')
+
+  await typeLine(viewer, 'echo VIEWER_$((1+1))')
+  await typeLine(typist, 'echo LIVE_$((4+4))')
+  await shows(viewer, 'LIVE_8')
+  if ((await screen(viewer)).includes('VIEWER_2')) throw new Error('read-only typing reached the shell')
+  console.log('PASS the read-only guest sees live output and its typing goes nowhere')
+
+  host.revoke('view')
+  await status(viewer, 'The host ended your access: revoked')
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  await status(viewer, 'The host ended your access: revoked')
+  console.log('PASS revoking the invite drops the guest and the reason stays on screen')
+  code = 0
+  console.log('[RESULT] PASS')
+} catch (err) {
+  console.log('[RESULT] FAIL: ' + err.message)
+} finally {
+  await browser.close()
+  await host.stop()
+  await testnet.destroy()
+  relay.close()
+  pages.close()
+  fs.rmSync(scratch, { recursive: true, force: true })
+  process.exit(code)
+}
