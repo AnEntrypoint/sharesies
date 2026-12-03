@@ -44,7 +44,7 @@ const CHECKS = [
   ['unknown-flag', 'sharesies.mjs', "else if (a.startsWith('--')) throw new Error(", "else if (a.startsWith('--')) String(", 'src/host-console.test.mjs', 'unknown-flag'],
   ['cap-health', 'src/zellous/host.js', 'if (scope === cap.strong && state !== \'full\') {', 'if (false) {', 'src/zellous/host.test.mjs', 'cap-health'],
   ['cap-withhold', 'src/zellous/host.js', 'if (answered >= quorum(relays.size)) lastGoodRead = now()', 'if (answered >= 1) lastGoodRead = now()', 'src/zellous/host.test.mjs', 'cap-withhold'],
-  ['cap-grant-deadline', 'src/zellous/host.js', 'if (g.until <= Math.floor(now() / 1000) || ', 'if (', 'src/zellous/host.test.mjs', 'cap-grant-deadline'],
+  ['cap-grant-deadline', 'src/zellous/host.js', 'const expired = g.until <= Math.floor(now() / 1000)', 'const expired = false', 'src/zellous/host.test.mjs', 'cap-grant-deadline'],
   ['term-consent', 'src/zellous/host.js', '} else if (scope === cap.strong && !askFor(g.guest.subject, access.grant)) {', '} else if (false) {', 'src/zellous/host.test.mjs', 'term-consent:'],
   ['term-consent-bind', 'src/zellous/host.js', 'if (known === true) return true', 'if ([...consent.values()].includes(true)) return true', 'src/zellous/host.test.mjs', 'term-consent-bind'],
   ['term-nag', 'src/zellous/host.js', 'if (recent.length >= MAX_PROMPTS_PER_SUBJECT) return false', '', 'src/zellous/host.test.mjs', 'term-nag'],
