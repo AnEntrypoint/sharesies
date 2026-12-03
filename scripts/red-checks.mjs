@@ -25,7 +25,7 @@ const CHECKS = [
   ['killed-host', 'src/session.js', 'this._guard?.watch(this.pty.pid, this.reap)', '', 'src/supervisor.test.mjs', 'killed-host'],
   ['rtc-slots', 'src/rtc-server.js', 'restrictPeers(session, wired.allows, wired.connecting)', 'restrictPeers(session, wired.allows)', 'src/e2e.test.mjs', 'rtc-slots: squatters'],
   ['rtc-slots', 'src/rtc-peers.js', 'if (!held && session.peers?.has(peerKey)) onConnecting?.(peerKey)', '', 'src/rtc-server.test.mjs', 'rtc-slots: a peer that never'],
-  ['escape-filter', 'src/terminal-filter.js', 'if (!isQuery(held, char)) out +=', 'out +=', 'src/terminal-filter.test.mjs', 'escape-filter: clipboard'],
+  ['escape-filter', 'node_modules/wireweave/src/terminal-filter.js', 'if (char === \'[\') begin(\'control\')\n    else if (STRING_OPENERS.has(char)) begin(\'string\')', 'if (char === \'[\') begin(\'control\')', 'src/e2e.test.mjs', 'escape-filter-cli'],
   ['escape-filter', 'src/client.js', '{ encoding: buffer, onmessage: filtered(onStdout) },', '{ encoding: buffer, onmessage: onStdout },', 'src/e2e.test.mjs', 'escape-filter-cli'],
   ['escape-filter', 'web/src/host-link.js', 'onOutput(filters[frame.type](frame.payload))', 'onOutput(frame.payload)', 'web/src/host-link.test.mjs', 'escape-filter-web'],
   ['guest-timeout', 'src/client.js', "onLost(admitted ? 'the connection to the host was lost' : 'the host never answered (timed out or closed before letting you in)')", '', 'src/client-lost.test.mjs', 'guest-timeout: a guest whose connection drops'],
@@ -147,6 +147,7 @@ const CHECKS = [
   ['atk-idle-sockets', 'src/server.js', 'const unopened = setTimeout(() => socket.destroy(), limits.openTimeoutMs)', 'const unopened = setTimeout(() => {}, limits.openTimeoutMs)', 'src/attack.test.mjs', 'atk-idle-sockets'],
   ['atk-left-sockets', 'src/server.js', '        session.removeClient(client)\n        end()\n', '        session.removeClient(client)\n', 'src/attack.test.mjs', 'atk-idle-sockets'],
   ['atk-stranger-audit', 'src/zellous/host.js', 'if (type === \'denied\' && !denials.take()) return', '', 'src/zellous/attack.test.mjs', 'atk-stranger-audit'],
+  ['cap-thread-read', 'node_modules/wireweave/src/capabilities/decide.js', '    ...lineageFilters({ events, server: delegation.server, channel: delegation.channel, verify }),\n', '', 'src/zellous/relays.test.mjs', 'cap-thread-read'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

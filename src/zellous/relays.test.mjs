@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createRelaySet } from './relays.js'
 import { verifyEvent } from 'nostr-tools'
 import { decide, filters } from 'wireweave/capabilities'
-import { createWorld, startRelays } from './fixtures.mjs'
+import { createWorld, person, startRelays } from './fixtures.mjs'
 
 const settle = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -64,4 +64,27 @@ test('cap-guest-filter: a guest is only asked for their own session key event', 
   const w = createWorld()
   const filter = filters({ events: [], delegation: w.delegation, guests: [{ subject: w.guest.pubkey, key: 'c'.repeat(64) }], now: Date.now(), verify: verifyEvent }).at(-1)
   assert.deepEqual(filter['#d'], ['zellous-guest:' + w.session + ':' + 'c'.repeat(64)])
+})
+
+test('cap-thread-read: the host reads what hangs a thread under its channel and obeys what that channel denies', { timeout: 60000 }, async (t) => {
+  const net = await startRelays(1)
+  t.after(() => net.close())
+  const w = createWorld()
+  const author = person()
+  const channel = 'th-' + author.pubkey.slice(0, 16) + '-abc123'
+  const delegation = { ...w.delegation, channel }
+  net.relays[0].events.push(
+    w.roles(),
+    w.grant(w.owner, { user: w.guest.pubkey }, 'view'),
+    w.event(author, 'zellous-thread:' + w.server + ':' + channel, { id: channel, parentChannelId: 'quiet', name: 't' }),
+    w.event(w.owner, 'zellous-override:' + w.server + ':quiet:everyone', { allow: [], deny: ['cap-view:terminal'] })
+  )
+  const set = createRelaySet(net.urls)
+  t.after(() => set.close())
+  await settle()
+  const at = () => ({ events: set.events(), delegation, now: Date.now(), verify: verifyEvent })
+  await set.probe(filters(at()), 5000)
+  assert.equal(await set.probe(filters(at()), 5000), 1)
+  const verdict = decide({ ...at(), subject: w.guest.pubkey })
+  assert.equal(verdict.reason, 'missing-permission')
 })

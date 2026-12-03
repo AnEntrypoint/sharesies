@@ -63,7 +63,7 @@
     "nostr-tools": "^2.23.9",
     "protomux": "^3.7.0",
     "tt-native": "^1.0.0",
-    "wireweave": "git+https://github.com/AnEntrypoint/wireweave.git#d77ccee5d728ebbe8f54a5ef2c85eb4f7a566651",
+    "wireweave": "git+https://github.com/AnEntrypoint/wireweave.git#d568483ed08b5c682f61729193f1a08849318ee9",
     "ws": "^8.21.0",
     "xstate": "^5.18.0"
   },

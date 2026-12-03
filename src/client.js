@@ -14,7 +14,7 @@ import { deriveKeyPair } from './keys.js'
 import { getProtocol } from './protocol.js'
 import { parseInvite } from './invite.js'
 import { chunkInput } from './rtc-protocol.js'
-import { createTerminalFilter, plainText } from './terminal-filter.js'
+import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
 
 const SWITCH_KEY = 0x1d
 const BACKLOG_LIMIT = 256 * 1024

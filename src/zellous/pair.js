@@ -2,7 +2,7 @@ import { generateSecretKey, nip19 } from 'nostr-tools'
 import { KIND, contentOf } from './events.js'
 import { checkDelegation, createAnswer, pairId, parsePairCode, randomSessionId } from './pairing.js'
 import { createRelaySet } from './relays.js'
-import { plainText } from '../terminal-filter.js'
+import { plainText } from 'wireweave/terminal-filter'
 
 const RETRY_MS = 2000
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

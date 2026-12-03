@@ -1,6 +1,6 @@
 import { FRAME, encodeFrame, decodeFrame, decodeText, chunkInput } from '../../src/rtc-protocol.js'
 import { proveInvite } from '../../src/invite.js'
-import { createTerminalFilter, plainText } from '../../src/terminal-filter.js'
+import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
 
 export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble }) {
   const state = { open: false, ended: false, role: 'view' }

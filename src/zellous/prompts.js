@@ -3,7 +3,7 @@ import { nip19, verifyEvent } from 'nostr-tools'
 import { policyState } from 'wireweave/capabilities'
 import { profileName } from './pair.js'
 import { policy } from 'wireweave'
-import { plainText } from '../terminal-filter.js'
+import { plainText } from 'wireweave/terminal-filter'
 import { sensitiveService } from '../forward/rules.js'
 
 export function pairingSummary(who) {
