@@ -10,6 +10,7 @@ import { createMachine, createActor } from 'xstate'
 import { LIMITS, TokenBucket, clampSize } from './limits.js'
 import { silentAudit } from './audit.js'
 import { startGuard } from './guard.js'
+import { createScreen } from './screen.js'
 
 export const ROLES = Object.freeze({ view: 'view', input: 'input' })
 const SLOT = { stdin: 0, stdout: 1, stderr: 2, exit: 3, resize: 4, role: 5, notice: 6 }
@@ -71,6 +72,7 @@ export class SharedSession {
     this.cwd = cwd
     this.width = width
     this.height = height
+    this.screen = createScreen(width, height)
     this.localTTY = localTTY
     this.ptyFactory = ptyFactory || defaultPtyFactory
     this.guarded = !ptyFactory && process.platform !== 'win32'
@@ -142,11 +144,10 @@ export class SharedSession {
     this._send(client, SLOT.role, this._members.get(client).role)
     // Bring the newly joined client's terminal in sync with the live PTY size.
     this._sendResize(client, this.width, this.height)
-    // A late joiner never received the app's prior output — there is no
-    // replay/history buffer by design. Nudging the real PTY size (and back)
-    // triggers a SIGWINCH, which full-screen apps (vim, htop, less, ...)
-    // handle by redrawing their current screen, so the new client sees the
-    // live state instead of a blank terminal until the next keystroke.
+    this._showCurrentScreen(client)
+    // The snapshot has no scrollback and only approximates a full-screen app.
+    // Nudging the real PTY size (and back) triggers a SIGWINCH, which such apps
+    // (vim, htop, less, ...) handle by redrawing exactly.
     this.redraw()
     return true
   }
@@ -314,6 +315,22 @@ export class SharedSession {
     } catch {}
   }
 
+  _showCurrentScreen(client) {
+    if (this.screen.blank) return
+    this._members.get(client).pending = []
+    this.screen.snapshot((text) => this._release(client, Buffer.from(text)))
+  }
+
+  _release(client, screen) {
+    const member = this._members.get(client)
+    if (!member?.pending) return
+    const waiting = member.pending
+    member.pending = null
+    for (const data of [screen, ...waiting]) {
+      if (data.length) this._send(client, SLOT.stdout, data)
+    }
+  }
+
   _send(client, slot, value) {
     try {
       client.channel.messages[slot]?.send(value)
@@ -345,6 +362,7 @@ export class SharedSession {
     const { width, height } = size
     this.width = width
     this.height = height
+    this.screen.resize(width, height)
     if (this.pty && !this._exited) {
       try {
         this.pty.resize(width, height)
@@ -361,10 +379,11 @@ export class SharedSession {
   }
 
   _broadcastStdout(data) {
+    this.screen.write(data)
     for (const client of this.clients) {
-      try {
-        client.channel.messages[1].send(data)
-      } catch {}
+      const waiting = this._members.get(client)?.pending
+      if (waiting) waiting.push(data)
+      else this._send(client, SLOT.stdout, data)
     }
   }
 
@@ -389,6 +408,7 @@ export class SharedSession {
     this._exitCode = typeof code === 'number' && Number.isFinite(code) && code >= 0 ? code : 0
 
     for (const client of this.clients) {
+      this._release(client, Buffer.alloc(0))
       try {
         client.channel.messages[3].send(this._exitCode)
       } catch {}

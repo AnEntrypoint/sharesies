@@ -140,7 +140,9 @@ The SDK exposes the same actions on the object `runServer` returns.
 - Identity of people. An invite is a bearer secret. Binding a grant to a
   person's key is the Zellous work in `zellous-host-contract.md`.
 - Per person consent prompts before first input.
-- Output recording (there is none).
+- Output recording (there is none). The host keeps only the current screen, in
+  memory, to show it to a guest who joins late: a new guest therefore sees what
+  was on screen before they joined.
 - A program that leaves the app's process session and loses its parent (a
   deliberate daemon) outlives the session. So does everything if the supervisor
   itself is killed along with the host. On Windows there is no supervisor.

@@ -87,6 +87,21 @@ test('new client is synced to the current PTY size on join', async () => {
   session.destroy()
 })
 
+test('late-screen: a client that joins a quiet app sees what is on screen, before newer output', async () => {
+  const session = new SharedSession({ command: 'sh', ptyFactory: makeMockPty })
+  await session.start()
+  session.pty.emit('data', Buffer.from('old line\r\n\x1b[31mprompt> \x1b[0m'))
+  const late = makeClient()
+  session.addClient(late)
+  session.pty.emit('data', Buffer.from('newer'))
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  const seen = Buffer.concat(late.captured.stdout).toString()
+  assert.match(seen, /old line[\s\S]*prompt> [\s\S]*newer$/)
+  assert.equal(seen.split('newer').length, 2)
+  assert.ok(seen.includes('\x1b[31m'))
+  session.destroy()
+})
+
 test('a late-joining client triggers a real PTY nudge-resize so full-screen apps redraw', async () => {
   const session = new SharedSession({ command: 'sh', ptyFactory: makeMockPty })
   await session.start()

@@ -38,4 +38,5 @@ browser accepted terminal data from any peer in the room.
 - Guest clients strip clipboard, link, title and query escape sequences.
 - A guest whose connection fails, drops or is ended by the host exits 1 with a
   reason.
+- Late guests are shown the current screen.
 - Browser peers that do not connect and prove an invite in time lose their slot.

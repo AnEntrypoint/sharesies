@@ -272,3 +272,24 @@ test('escape-filter-cli: a guest receives output without clipboard, title or que
     files.remove()
   }
 })
+
+test('late-screen-e2e: a read-only guest joining a quiet shell sees the current screen', posix, async (t) => {
+  const testnet = await createTestnet(3)
+  t.after(() => testnet.destroy())
+  const files = scratch()
+  const host = await runServer({ command: 'sh', input: true, dangerShell: true, localTTY: false, bootstrap: testnet.bootstrap, auditLog: files.auditLog })
+  const node = new DHT({ bootstrap: testnet.bootstrap })
+  try {
+    const typist = await guest(node, host.invites[1].invite)
+    await until(() => typist.seen.roles[0] === 'input', 'typist admitted')
+    typist.session.send(Buffer.from('echo EARLIER_$((20+3))\n'))
+    await until(() => typist.seen.output.includes('EARLIER_23'), 'the output')
+    await pause(500)
+    const late = await guest(node, host.invites[0].invite)
+    await until(() => late.seen.output.includes('EARLIER_23'), 'the late viewer to see the screen', 8000)
+  } finally {
+    await node.destroy()
+    await host.stop()
+    files.remove()
+  }
+})

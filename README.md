@@ -80,7 +80,7 @@ While sharing, press `Ctrl+]` in the host terminal: `l` list guests, `k N` kick,
 npx github:AnEntrypoint/sharesies --connect <invite>
 ```
 
-A read-only guest leaves with Ctrl+C. The command exits 1 with a reason if the
+A guest who joins late is shown the current screen. A read-only guest leaves with Ctrl+C. The command exits 1 with a reason if the
 host never answers, the connection drops or the host ends your access.
 
 #### Watch several sessions in one terminal

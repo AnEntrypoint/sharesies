@@ -33,6 +33,8 @@ const CHECKS = [
     finish()
     socket.destroy()
   }, connectTimeoutMs)`, '', 'src/client-lost.test.mjs', 'guest-timeout: a guest the host never'],
+  ['late-screen', 'src/session.js', '    this._showCurrentScreen(client)\n', '', 'src/session.test.mjs', 'late-screen: a client'],
+  ['late-screen', 'src/session.js', '    this._showCurrentScreen(client)\n', '', 'src/e2e.test.mjs', 'late-screen-e2e'],
   ['jail', 'src/sandbox.js', 'cwd: cwd ? path.resolve(cwd) : home,', 'cwd: os.homedir(),', 'src/sandbox.test.mjs', 'jail:'],
   ['shell-confirm', 'src/server.js', 'if (shell && !opts.sandbox && !opts.dangerShell) {', 'if (false) {', 'src/host-console.test.mjs', 'shell-confirm'],
   ['sandbox-missing', 'src/contain.js', "throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + ')')", 'return null', 'src/contain.test.mjs', 'sandbox: nothing usable'],
