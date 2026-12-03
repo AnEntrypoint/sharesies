@@ -15,7 +15,7 @@ import { createAccess, defaultGrants, parseGrant } from './access.js'
 import { createAuditLog } from './audit.js'
 import { createHostIdentity, masterKey, stateDir } from './identity.js'
 import { createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandbox.js'
-import { createHostConsole } from './host-console.js'
+import { createHostConsole, takeKeyboard } from './host-console.js'
 import { formatInvite } from './invite.js'
 import { VERSION } from './version.js'
 import { pairHost } from './zellous/pair.js'
@@ -407,17 +407,13 @@ export async function runServer(opts = {}) {
       print: (line) => process.stderr.write(`\r\nsharesies: ${line}\r\n`)
     })
     askHost = hostConsole.ask
-    const onKeys = (d) => hostConsole.feed(d)
     const onSize = () => session.resize(process.stdout.columns || 80, process.stdout.rows || 24)
     // Raw mode so each keystroke reaches the app immediately, instead of the
     // terminal line-buffering it until Enter.
-    process.stdin.setRawMode(true)
-    process.stdin.on('data', onKeys)
+    const releaseKeyboard = takeKeyboard(process.stdin, (d) => hostConsole.feed(d))
     process.stdout.on('resize', onSize)
     restoreTerminal = () => {
-      process.stdin.setRawMode(false)
-      process.stdin.off('data', onKeys)
-      process.stdin.pause()
+      releaseKeyboard()
       process.stdout.off('resize', onSize)
     }
   }

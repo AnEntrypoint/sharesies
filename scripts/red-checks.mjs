@@ -166,6 +166,10 @@ const CHECKS = [
   ['pty-drain', 'src/pty-drain.js', 'stdio: [fd, \'pipe\', \'ignore\']', 'stdio: [\'ignore\', \'pipe\', \'ignore\']', 'src/pty-drain.test.mjs', 'pty-drain:'],
   ['pty-drain-found', 'src/pty-drain.js', 'if (opened.length === 1) pty.drain', 'if (opened.length === 2) pty.drain', 'src/pty-drain.test.mjs', 'pty-drain-once:'],
   ['pty-drain-exit', 'src/session.js', '      if (left?.length) show(left)\n', '', 'src/pty-drain.test.mjs', 'pty-drain-exit:'],
+  ['pair-keyboard', 'src/host-console.js', '  input.resume()\n', '', 'src/zellous/keyboard.test.mjs', 'pair-keyboard:'],
+  ['pair-keyboard-forward', 'src/host-console.js', '  input.resume()\n', '', 'src/zellous/keyboard.test.mjs', 'pair-keyboard-forward:'],
+  ['pair-keyboard-interrupt', 'src/zellous/prompts.js', '      rl.once(\'close\', () => resolve(\'\'))\n', '', 'src/zellous/keyboard.test.mjs', 'pair-keyboard-interrupt:'],
+  ['pair-keyboard-end', 'src/zellous/prompts.js', '      rl.once(\'close\', () => resolve(\'\'))\n', '', 'src/zellous/keyboard.test.mjs', 'pair-keyboard-end:'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

@@ -1,5 +1,7 @@
 # Pending validation
 
+- Host keyboard after pairing (`src/zellous/keyboard.test.mjs`,
+  `pair-keyboard*`).
 - Shared filter and thread parents (`cap-thread-read`, `escape-filter`).
 - Reserved places (`atk-places*`, `atk-view-sockets`).
 - Hostile host (`src/hostile-host.test.mjs`: `atk-background-screen`,

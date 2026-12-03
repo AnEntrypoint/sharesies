@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { createAuditLog } from '../audit.js'
 import { stateDir } from '../identity.js'
-import { createHostConsole } from '../host-console.js'
+import { createHostConsole, takeKeyboard } from '../host-console.js'
 import { attachRtcTransport } from '../rtc-server.js'
 import { plainText } from 'wireweave/terminal-filter'
 import { VERSION } from '../version.js'
@@ -163,14 +163,7 @@ export async function runForward(opts) {
       print: (line) => process.stderr.write(`\r\nsharesies: ${line}\r\n`)
     })
     askHost = console_.ask
-    const onKeys = (d) => console_.feed(d)
-    process.stdin.setRawMode(true)
-    process.stdin.on('data', onKeys)
-    restore = () => {
-      process.stdin.setRawMode(false)
-      process.stdin.off('data', onKeys)
-      process.stdin.pause()
-    }
+    restore = takeKeyboard(process.stdin, (d) => console_.feed(d))
     print('Ctrl+] then: l list, k<n> kick, r<n> read only, p panic. Ctrl+C stops.')
   }
 

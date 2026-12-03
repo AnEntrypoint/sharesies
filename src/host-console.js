@@ -4,6 +4,17 @@ const ENTER = [0x0d, 0x0a]
 const TARGETED = { k: 'kick', x: 'revoke invite of', r: 'make read-only', g: 'give input to' }
 const HELP = 'l list, k<n> kick, x<n> revoke invite, r<n> read-only, g<n> give input (n then Enter), p panic'
 
+export function takeKeyboard(input, feed) {
+  input.setRawMode(true)
+  input.on('data', feed)
+  input.resume()
+  return () => {
+    input.setRawMode(false)
+    input.off('data', feed)
+    input.pause()
+  }
+}
+
 export function createHostConsole({ session, revoke, panic, forward, quit, print, answerMs = 60000 }) {
   let state = null
   let question = null

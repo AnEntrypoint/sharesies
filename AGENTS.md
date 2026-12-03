@@ -26,6 +26,9 @@
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.
+- Closing a `readline` pauses stdin, and a later `data` listener does not wake
+  it. A check of a terminal program types into it after every prompt it shows
+  (`src/zellous/keyboard.test.mjs`).
 - `wireweave` is distributed from GitHub, not npm; sharesies pins a commit.
   Grant resolution is `wireweave/capabilities`; its vectors are
   `src/capabilities/capabilities.test.mjs` in that repository, and some red checks

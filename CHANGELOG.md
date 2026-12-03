@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- After `--pair` the host reads its keyboard again: before this the sharer could
+  not type into the app, answer a request to type, manage guests or press
+  Ctrl+C. Ctrl+C or Ctrl+D at the pairing question now ends the program.
 - On Linux, the last output of an app that prints and exits at once is no longer
   sometimes lost; the host spends 0.2 s collecting it when the app ends.
 - A hostile host can no longer loop or crash a guest's terminal with huge

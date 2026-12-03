@@ -25,7 +25,10 @@ export async function confirmOnTerminal(who, { input = process.stdin, output = p
   if (!input.isTTY) throw new Error('pairing must be confirmed by typing at a terminal')
   const rl = readline.createInterface({ input, output })
   try {
-    const answer = await new Promise((resolve) => rl.question(pairingSummary(who) + '\nType yes to continue: ', resolve))
+    const answer = await new Promise((resolve) => {
+      rl.once('close', () => resolve(''))
+      rl.question(pairingSummary(who) + '\nType yes to continue: ', resolve)
+    })
     return answer.trim() === 'yes'
   } finally {
     rl.close()
