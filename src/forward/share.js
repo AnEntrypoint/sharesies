@@ -17,10 +17,12 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     bytes: bucket(limits.shareBytesPerSecond, limits.shareByteBurst),
     used: 0,
     active: 0,
+    held: 0,
     sockets: 0
   }
   const hostname = address === '::1' ? '[::1]' : address
   const authority = 'localhost:' + port
+  const window = Math.min(limits.bodyWindowBytes, Math.floor(limits.shareBodyBytes / limits.shareRequests))
 
   function guest({ subject, scope: initial, send, buffered = () => 0, violation = () => {} }) {
     const requests = new Map()
@@ -54,6 +56,8 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       if (!r) return
       requests.delete(id)
       share.active -= 1
+      share.held -= r.held
+      clearTimeout(r.deadline)
       clearTimeout(r.stall)
       clearTimeout(r.timer)
       clearTimeout(r.wait)
@@ -98,8 +102,14 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       r.wait = setImmediate(() => pump(id, r, response))
     }
 
+    const settleBody = (r) => {
+      clearTimeout(r.stall)
+      clearTimeout(r.deadline)
+    }
+
     function respond(id, r, response) {
       clearTimeout(r.timer)
+      settleBody(r)
       r.status = response.statusCode
       jar.store(response.headers['set-cookie'])
       const out = responseHeaders(response.headers, { frameAncestor })
@@ -118,30 +128,59 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       pump(id, r, response)
     }
 
-    function dispatch(id, r) {
+    const awaitBody = (id, r) => {
       clearTimeout(r.stall)
-      const outgoing = { ...r.headers, host: authority, connection: FRESH.connection, 'accept-encoding': 'identity' }
+      r.stall = setTimeout(() => abort(id, 'the request body did not arrive in time'), limits.responseTimeoutMs)
+    }
+
+    function connectApp(id, r, headers) {
+      const outgoing = { ...headers, host: authority, connection: FRESH.connection, 'accept-encoding': 'identity' }
       const cookie = jar.header(r.path)
       if (cookie) outgoing.cookie = cookie
       if (!READ_METHODS.includes(r.method)) outgoing.origin = 'http://' + authority
-      const body = Buffer.concat(r.chunks)
-      if (body.length || !READ_METHODS.includes(r.method)) outgoing['content-length'] = String(body.length)
-      let upstream
+      if (r.length || !READ_METHODS.includes(r.method)) outgoing['content-length'] = String(r.length)
       try {
-        upstream = http.request({ host: address, port, method: r.method, path: r.path, headers: outgoing, agent: FRESH.agent, setHost: false })
+        r.upstream = http.request({ host: address, port, method: r.method, path: r.path, headers: outgoing, agent: FRESH.agent, setHost: false })
       } catch {
         return abort(id, 'the request could not be written')
       }
-      r.upstream = upstream
-      r.chunks = []
-      r.timer = setTimeout(() => abort(id, 'the app did not answer in time'), limits.responseTimeoutMs)
-      upstream.on('response', (response) => respond(id, r, response))
-      upstream.on('upgrade', (_, socket) => {
+      r.upstream.on('response', (response) => respond(id, r, response))
+      r.upstream.on('upgrade', (_, socket) => {
         socket.destroy()
         abort(id, 'the app tried to upgrade the connection')
       })
-      upstream.on('error', () => abort(id, 'the app is not answering'))
-      upstream.end(body)
+      r.upstream.on('error', () => abort(id, 'the app is not answering'))
+      r.deadline = setTimeout(() => abort(id, 'the request body took too long'), limits.bodyTimeoutMs)
+      awaitBody(id, r)
+    }
+
+    function takeBody(id, r, bytes) {
+      r.received += bytes.length
+      if (r.received > r.length) return broken('body longer than announced')
+      if (r.held + bytes.length > window) return broken('body sent past the window')
+      if (!flow.take(bytes.length) || !share.bytes.take(bytes.length)) return abort(id, 'too much traffic')
+      if (!spend(bytes.length, 'bytesIn')) return abort(id, 'the share has used its byte allowance')
+      r.held += bytes.length
+      share.held += bytes.length
+      awaitBody(id, r)
+      r.upstream.write(Buffer.from(bytes), () => release(id, r, bytes.length))
+    }
+
+    function release(id, r, amount) {
+      if (requests.get(id) !== r) return
+      r.held -= amount
+      share.held -= amount
+      if (r.ended) return
+      awaitBody(id, r)
+      post({ t: 'credit', id, size: amount })
+    }
+
+    function endBody(id, r) {
+      if (r.received !== r.length) return broken('body shorter than announced')
+      r.ended = true
+      settleBody(r)
+      if (r.status === null) r.timer = setTimeout(() => abort(id, 'the app did not answer in time'), limits.responseTimeoutMs)
+      r.upstream.end()
     }
 
     function open(id, header) {
@@ -151,15 +190,16 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       const clean = requestHeaders(header.headers, headers)
       if (!clean) return fail(id, 'these headers are not allowed', entry)
       if (!Number.isSafeInteger(header.length) || header.length < 0 || header.length > limits.requestBytes) return fail(id, 'the request body is too large', entry)
-      if (requests.size >= limits.guestRequests || share.active >= limits.shareRequests) return fail(id, 'too many requests at once', entry)
-      if (!rate.take(1) || !share.requests.take(1)) return fail(id, 'too many requests', entry)
+      if (requests.size >= limits.guestRequests) return fail(id, 'too many requests at once', entry)
+      if (share.active >= limits.shareRequests) return fail(id, 'the share is busy', entry)
+      if (!rate.take(1)) return fail(id, 'too many requests', entry)
+      if (!share.requests.take(1)) return fail(id, 'too many requests to this share', entry)
       if (share.used >= limits.shareBytes) return fail(id, 'the share has used its byte allowance', entry)
       counts.requests += 1
       share.active += 1
-      requests.set(id, {
-        method: header.method, path: header.path, headers: clean, length: header.length, received: 0, sent: 0, chunks: [], status: null,
-        stall: setTimeout(() => abort(id, 'the request body did not arrive in time'), limits.responseTimeoutMs)
-      })
+      const r = { method: header.method, path: header.path, length: header.length, received: 0, held: 0, sent: 0, status: null, ended: false }
+      requests.set(id, r)
+      connectApp(id, r, clean)
     }
 
     function closeSocket(id, code, reason) {
@@ -226,6 +266,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       if (!spend(bytes.length, 'bytesIn')) return closeSocket(id, 1008, 'the share has used its byte allowance')
       s.parts.push(bytes)
       if (header.more) return
+      if (s.socket.bufferedAmount > limits.socketBacklogBytes) return closeSocket(id, 1008, 'the app is not keeping up')
       if (s.socket.readyState === 1) s.socket.send(Buffer.concat(s.parts), { binary: header.binary === true })
       s.parts = []
       s.size = 0
@@ -236,7 +277,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       violation(reason)
     }
 
-    post({ t: 'share', label, scope, limits: { requestBytes: limits.requestBytes, responseBytes: limits.responseBytes, requests: limits.guestRequests }, websockets })
+    post({ t: 'share', label, scope, limits: { window, requestBytes: limits.requestBytes, responseBytes: limits.responseBytes, requests: limits.guestRequests }, websockets })
 
     return {
       counts: () => ({ ...counts }),
@@ -256,17 +297,9 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
         const r = requests.get(id)
         if (!r) return
         if (t === 'abort') return finish(id, 'aborted by the guest')
-        if (r.upstream) return broken('body after end')
-        if (t === 'body') {
-          r.received += bytes.length
-          if (r.received > r.length) return broken('body longer than announced')
-          if (!flow.take(bytes.length) || !share.bytes.take(bytes.length)) return abort(id, 'too much traffic')
-          if (!spend(bytes.length, 'bytesIn')) return abort(id, 'the share has used its byte allowance')
-          r.chunks.push(Buffer.from(bytes))
-          return
-        }
-        if (r.received !== r.length) return broken('body shorter than announced')
-        dispatch(id, r)
+        if (r.ended) return broken('body after end')
+        if (t === 'body') return takeBody(id, r, bytes)
+        endBody(id, r)
       },
       setScope(next) {
         if (next === scope) return
@@ -285,5 +318,5 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     }
   }
 
-  return { guest, usage: () => ({ bytes: share.used, requests: share.active, sockets: share.sockets }) }
+  return { guest, usage: () => ({ bytes: share.used, requests: share.active, held: share.held, sockets: share.sockets }) }
 }

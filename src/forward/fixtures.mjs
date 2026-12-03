@@ -40,11 +40,32 @@ export async function listenRaw(respond) {
 export function connect(share, { subject = 'a'.repeat(64), scope = 'full', buffered } = {}) {
   const messages = []
   const violations = []
-  const guest = share.guest({
+  const uploads = new Map()
+  let window = 0
+  let guest = null
+  const feed = (n) => {
+    const u = uploads.get(n)
+    while (u && u.at < u.bytes.length && u.credit > 0) {
+      const part = u.bytes.subarray(u.at, u.at + Math.min(16384, u.credit))
+      u.at += part.length
+      u.credit -= part.length
+      guest.receive(encodeMessage({ t: 'body', id: n }, part))
+    }
+    if (u && u.at >= u.bytes.length) {
+      uploads.delete(n)
+      guest.receive(encodeMessage({ t: 'end', id: n }))
+    }
+  }
+  guest = share.guest({
     subject, scope, buffered,
     send: (payload) => {
       const { header, bytes } = readMessage(payload)
       messages.push({ ...header, bytes: Buffer.from(bytes) })
+      if (header.t === 'share' && header.limits) window = header.limits.window
+      if (header.t === 'credit' && uploads.has(header.id)) {
+        uploads.get(header.id).credit += header.size
+        setImmediate(feed, header.id)
+      }
     },
     violation: (reason) => violations.push(reason)
   })
@@ -55,8 +76,8 @@ export function connect(share, { subject = 'a'.repeat(64), scope = 'full', buffe
     const n = ++id
     const bytes = Buffer.from(body)
     send({ t: 'request', id: n, method, path, headers, length: bytes.length })
-    for (let at = 0; at < bytes.length; at += 16384) send({ t: 'body', id: n }, bytes.subarray(at, at + 16384))
-    send({ t: 'end', id: n })
+    uploads.set(n, { bytes, at: 0, credit: window })
+    feed(n)
     return n
   }
   const result = (n) => {
@@ -77,7 +98,7 @@ export function connect(share, { subject = 'a'.repeat(64), scope = 'full', buffe
     while (!result(n).done && Date.now() < deadline) await pause(10)
     return result(n)
   }
-  return { guest, messages, violations, send, begin, result, request, of }
+  return { guest, messages, violations, send, begin, result, request, of, window: () => window, uploaded: (n) => uploads.get(n)?.at }
 }
 
 export const makeShare = (port, options = {}) => createForwardShare({ port, label: 'test', ...options })

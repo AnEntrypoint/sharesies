@@ -4,6 +4,8 @@
 
 - `--forward <port>` with `--pair`: forward one loopback web app to granted
   members over WebRTC.
+- Forwarded request bodies stream with a 1 MiB window per request, 32 MiB per
+  share; relay reads page past 500 events; the sandbox state is reported.
 - `--pair <code>`: share a terminal under Zellous grants (pairing, signed
   delegation and grants, relay heartbeat, signed encrypted audit, per person
   input confirmation).

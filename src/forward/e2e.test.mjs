@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { nip44 } from 'nostr-tools'
 import { runForward } from './serve.js'
+import { AUDIT_KIND } from '../zellous/events.js'
 import { encodeMessage, readMessage } from './messages.js'
 import { listen } from './fixtures.mjs'
 import { FRAME } from '../rtc-protocol.js'
@@ -46,10 +48,10 @@ test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, i
       guest.send(FRAME.FORWARD, encodeMessage({ t: 'request', id, method: 'GET', path: url, headers: [], length: 0 }))
       guest.send(FRAME.FORWARD, encodeMessage({ t: 'end', id }))
     }
-    ask(1, '/hello')
+    ask(1, '/hello?token=hunter2')
     await until(() => messages().some((m) => m.t === 'end' && m.id === 1), 'response')
-    assert.equal(messages().filter((m) => m.t === 'body' && m.id === 1).map((m) => m.bytes).join(''), 'page /hello')
-    assert.deepEqual(app.seen.map((s) => s.url), ['/hello'])
+    assert.equal(messages().filter((m) => m.t === 'body' && m.id === 1).map((m) => m.bytes).join(''), 'page /hello?token=hunter2')
+    assert.deepEqual(app.seen.map((s) => s.url), ['/hello?token=hunter2'])
 
     ask(2, '/stream')
     await until(() => messages().some((m) => m.t === 'body' && m.id === 2), 'stream')
@@ -59,6 +61,15 @@ test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, i
     const after = ticking
     await pause(500)
     assert.equal(ticking, after)
+    const key = nip44.getConversationKey(w.owner.secret, w.host)
+    const records = () => page.relays.events().filter((e) => e.kind === AUDIT_KIND).map((e) => JSON.parse(nip44.decrypt(JSON.parse(e.content).to[w.owner.pubkey], key)))
+    await until(async () => {
+      await page.relays.probe([{ kinds: [AUDIT_KIND] }], 500)
+      return records().some((r) => r.type === 'requests')
+    }, 'signed request records', 10000)
+    const signed = records().filter((r) => r.type === 'requests').flatMap((r) => r.entries)
+    assert.ok(signed.some((entry) => entry.path === '/hello' && entry.status === 200))
+    assert.doesNotMatch(JSON.stringify(records()), /hunter2/)
   } finally {
     for (const g of open) await g.close()
     await share.stop()

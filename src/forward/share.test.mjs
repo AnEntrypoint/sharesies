@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import http from 'node:http'
 import { WebSocketServer } from 'ws'
 import { connect, listen, listenRaw, makeShare, pause } from './fixtures.mjs'
 import { createForwardShare } from './share.js'
@@ -139,6 +140,7 @@ async function socketApp(t, options) {
   const opened = []
   wss.on('connection', (socket, req) => {
     opened.push(req)
+    app.stall = () => socket.pause()
     socket.on('message', (data, binary) => socket.send(data, { binary }))
   })
   t.after(() => { for (const s of wss.clients) s.terminate() })
@@ -232,6 +234,140 @@ test('fwd-stall: a request that never ends gives its slot back', async (t) => {
   g.send({ t: 'end', id: 501 })
   await pause(300)
   assert.equal(app.seen.length, 1)
+})
+
+test('fwd-stream: the app receives a body while the guest is still sending it', async (t) => {
+  let early = 0
+  const app = http.createServer((req, res) => {
+    req.on('data', (c) => { early += c.length })
+    req.on('end', () => res.end('got ' + early))
+  })
+  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve))
+  t.after(() => { app.closeAllConnections(); app.close() })
+  const g = connect(makeShare(app.address().port))
+  g.send({ t: 'request', id: 900, method: 'POST', path: '/', headers: [], length: 10 })
+  g.send({ t: 'body', id: 900 }, Buffer.from('12345'))
+  await pause(300)
+  assert.equal(early, 5)
+  assert.ok(g.of(900).some((m) => m.t === 'credit' && m.size === 5))
+  g.send({ t: 'body', id: 900 }, Buffer.from('67890'))
+  g.send({ t: 'end', id: 900 })
+  await pause(300)
+  assert.equal(g.result(900).body, 'got 10')
+})
+
+test('fwd-window: a guest cannot make the host hold more than its share of 32 MiB', async (t) => {
+  assert.equal(FORWARD_LIMITS.shareBodyBytes, 32 * 1024 * 1024)
+  const raw = await listenRaw((socket) => socket.pause())
+  t.after(raw.close)
+  const share = makeShare(raw.port, { limits: limits({ shareBodyBytes: 64 * 1024, shareRequests: 4 }) })
+  const g = connect(share)
+  assert.equal(g.window(), 16 * 1024)
+  g.send({ t: 'request', id: 1, method: 'POST', path: '/', headers: [], length: 100000 })
+  g.send({ t: 'body', id: 1 }, Buffer.alloc(16384))
+  g.send({ t: 'body', id: 1 }, Buffer.alloc(16384))
+  assert.deepEqual(g.violations, ['body sent past the window'])
+  assert.ok(share.usage().held <= 16 * 1024)
+  g.guest.close('test over')
+  assert.equal(share.usage().held, 0)
+})
+
+test('fwd-credit: when the app stops reading, the guest stops being allowed to send', { timeout: 30000 }, async (t) => {
+  const raw = await listenRaw((socket) => socket.pause())
+  t.after(raw.close)
+  const size = 64 * 1024 * 1024
+  const share = makeShare(raw.port, { limits: limits({ requestBytes: size, guestByteBurst: size * 2, shareByteBurst: size * 2 }) })
+  const g = connect(share)
+  const n = g.begin({ method: 'POST', body: Buffer.alloc(size) })
+  await pause(2000)
+  const sent = g.uploaded(n)
+  await pause(500)
+  assert.equal(g.uploaded(n), sent)
+  assert.ok(sent < size / 2, String(sent))
+  assert.ok(share.usage().held <= FORWARD_LIMITS.shareBodyBytes)
+  g.guest.close('test over')
+})
+
+test('fwd-large: a body larger than the window arrives whole', async (t) => {
+  const { g, app } = await setup(t)
+  const r = await g.request({ method: 'POST', body: 'y'.repeat(5 * 1024 * 1024) }, 10000)
+  assert.equal(r.status, 200)
+  assert.equal(app.seen[0].body.length, 5 * 1024 * 1024)
+})
+
+test('fwd-slow-body: a body that trickles is cut off in the end', async (t) => {
+  const { g } = await setup(t, undefined, { limits: limits({ responseTimeoutMs: 150, bodyTimeoutMs: 400 }) })
+  g.send({ t: 'request', id: 700, method: 'POST', path: '/', headers: [], length: 1000 })
+  const drip = setInterval(() => g.send({ t: 'body', id: 700 }, Buffer.from('x')), 50)
+  await pause(800)
+  clearInterval(drip)
+  assert.equal(g.of(700).find((m) => m.t === 'error')?.reason, 'the request body took too long')
+})
+
+test('fwd-share-concurrency: all guests together are held to the share limit', async (t) => {
+  const { app, share } = await setup(t, () => {}, { limits: limits({ shareRequests: 3 }) })
+  const guests = [connect(share), connect(share)]
+  for (const g of guests) for (let i = 0; i < 3; i++) g.begin()
+  await pause(300)
+  assert.equal(app.seen.length, 3)
+})
+
+test('fwd-share-rate: all guests together are held to the share rate', async (t) => {
+  const { app, share } = await setup(t, undefined, { limits: limits({ shareBurst: 3, sharePerSecond: 0.001 }) })
+  for (let i = 0; i < 3; i++) for (const g of [connect(share)]) { await g.request(); await g.request() }
+  assert.equal(app.seen.length, 3)
+})
+
+test('fwd-upload-rate: a guest cannot send faster than the rate', async (t) => {
+  const { g } = await setup(t, undefined, { limits: limits({ guestByteBurst: 10000, guestBytesPerSecond: 1 }) })
+  assert.equal((await g.request({ method: 'POST', body: 'x'.repeat(50000) })).error, 'too much traffic')
+})
+
+test('fwd-response-headers: only listed response headers reach a guest', async (t) => {
+  const { g } = await setup(t, (req, res) => res.writeHead(200, { 'set-cookie': 'a=1', 'x-powered-by': 'x', 'access-control-allow-origin': '*', 'service-worker-allowed': '/', refresh: '0; url=https://evil.example/' }).end())
+  assert.deepEqual(Object.keys((await g.request()).headers).sort(), ['content-security-policy', 'content-type', 'x-content-type-options'])
+})
+
+test('fwd-extra-header: the host cannot add a framing or proxy header to the allow list', () => {
+  for (const name of ['host', 'content-length', 'transfer-encoding', 'cookie', 'proxy-authorization', 'sec-fetch-site', 'a b']) assert.throws(() => extraHeader(name), /cannot be forwarded/, name)
+})
+
+async function sockets(t, count, options) {
+  const made = await socketApp(t, { websockets: true, ...options })
+  const g = connect(made.share)
+  for (let id = 1; id <= count; id++) g.send({ t: 'socket-open', id, path: '/ws', protocols: [] })
+  await pause(400)
+  return { ...made, g }
+}
+
+test('fwd-sockets: one guest opens only so many sockets', async (t) => {
+  assert.equal((await sockets(t, 7)).opened.length, FORWARD_LIMITS.guestSockets)
+})
+
+test('fwd-share-sockets: all guests together open only so many sockets', async (t) => {
+  const { opened } = await sockets(t, 4, { limits: limits({ shareSockets: 2 }) })
+  assert.equal(opened.length, 2)
+})
+
+test('fwd-socket-size: an oversized socket message closes the socket', async (t) => {
+  const { g } = await sockets(t, 1, { limits: limits({ socketMessageBytes: 1000 }) })
+  g.send({ t: 'socket-data', id: 1, binary: true, more: false }, Buffer.alloc(2000))
+  assert.equal(g.of(1).find((m) => m.t === 'socket-close')?.code, 1009)
+})
+
+test('fwd-socket-idle: a silent socket is closed', async (t) => {
+  const { g } = await sockets(t, 1, { limits: limits({ socketIdleMs: 200 }) })
+  assert.equal(g.of(1).find((m) => m.t === 'socket-close')?.reason, 'idle')
+})
+
+test('fwd-socket-backlog: an app that stops reading does not fill the host', { timeout: 30000 }, async (t) => {
+  const { g, share, app } = await sockets(t, 1, { limits: limits({ guestByteBurst: 1e9, shareByteBurst: 1e9 }) })
+  app.stall()
+  for (let i = 0; i < 400 && !g.of(1).some((m) => m.t === 'socket-close'); i++) {
+    for (let part = 0; part < 16; part++) g.send({ t: 'socket-data', id: 1, binary: true, more: part < 15 }, Buffer.alloc(16384))
+  }
+  assert.equal(g.of(1).find((m) => m.t === 'socket-close')?.reason, 'the app is not keeping up')
+  assert.equal(share.usage().sockets, 0)
 })
 
 async function streaming(t) {

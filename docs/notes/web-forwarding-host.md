@@ -227,8 +227,13 @@ be reached, and for guest rows a real browser from the first screen.
 - `socket-data` has a `more` flag for messages over 16 KiB.
 - `frame-ancestors` includes `'self'`: in Zellous's shape the app is framed by
   the bootstrap page on its own origin, which Zellous frames.
-- A request body is held whole before the app sees it, so one share can hold
-  about 320 MiB at the caps. A body that does not finish in 30 s is dropped.
+- Request bodies are streamed to the app. The `share` message gives
+  `limits.window` (1 MiB): a guest may have that many body bytes of one request
+  outstanding, and gets `{t:"credit", id, size}` as the app takes them. Sending
+  past the window ends the connection. With 32 requests a share holds at most
+  32 MiB. A body that stalls for 30 s, or is not finished in 120 s, is dropped,
+  and the app may by then have seen part of it.
+- A web socket whose app stops reading is closed once 1 MiB waits for it.
 - Over the throughput rate, responses wait and request bodies are refused.
 - Signed audit carries requests as `requests` records, at most one each 10 s,
   50 entries and a count of those left out. The local log has every one.
@@ -241,7 +246,12 @@ be reached, and for guest rows a real browser from the first screen.
 
 Rows F1 to F13, F16, F17 and F20 have the `fwd-*` checks of the same name in
 `scripts/red-checks.mjs`, with `fwd-stall`, `fwd-timeout`, `fwd-concurrency`,
-`fwd-throughput`, `fwd-downgrade`, `fwd-strict` and `fwd-policy` besides.
+`fwd-throughput`, `fwd-downgrade`, `fwd-strict` and `fwd-policy` besides. The
+limits added since have `fwd-stream`, `fwd-window`, `fwd-window-share`,
+`fwd-credit`, `fwd-slow-body`, `fwd-upload-rate`, `fwd-share-concurrency`,
+`fwd-share-rate`, `fwd-response-headers`, `fwd-extra-header`, `fwd-sockets`,
+`fwd-share-sockets`, `fwd-socket-size`, `fwd-socket-idle`, `fwd-socket-backlog`,
+`fwd-signed-audit`, `fwd-pair-only` and `fwd-lifetime`.
 F15 and F16 also run in a real browser (`fwd-csp`, `fwd-sniffed`), and F14's
 isolation half as `fwd-isolation`, all in `web/forward-browser.mjs`, which serves
 the page from a second local origin through a small reference guest. That guest

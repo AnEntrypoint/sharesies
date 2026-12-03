@@ -1,5 +1,7 @@
 # Pending validation
 
+- Streamed request bodies and the forwarding limits without a check before:
+  `src/forward/*.test.mjs`; red checks `fwd-stream` to `fwd-lifetime`.
 - Paged relay reads: `src/zellous/relays.test.mjs`; red checks `cap-paging`,
   `cap-paging-bound`, `cap-overflow`, `cap-guest-filter`.
 - Sandbox report and nickname prompt: `src/zellous/announce.test.mjs`; red
