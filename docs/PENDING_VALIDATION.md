@@ -1,5 +1,7 @@
 # Pending validation
 
+- Paged relay reads: `src/zellous/relays.test.mjs`; red checks `cap-paging`,
+  `cap-paging-bound`, `cap-overflow`, `cap-guest-filter`.
 - Sandbox report and nickname prompt: `src/zellous/announce.test.mjs`; red
   checks `term-sandbox-report`, `term-sandbox-announce`, `term-nickname`.
 

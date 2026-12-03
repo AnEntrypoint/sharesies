@@ -50,7 +50,10 @@ when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
    name) and role ids. The join date was dropped: nothing signs one.
 6. **Asking again (T8).** At most one open prompt, three per person per hour; a
    refusal holds until a newer grant. There is no "mute requests" at the host.
-7. **Paging (P6).** The host asks with `limit` 500 and does not page.
+7. **Paging (P6).** A filter that brings 100 or more events is read further back
+   until a page comes short, at most 40 pages; a read that cannot be finished is
+   not a good read. A relay that returns fewer than 100 per request is not
+   detected. A guest is asked only for their own session key events.
 8. **HyperDHT guests.** The delegation carries `dht`, but only WebRTC guests are
    admitted in a paired share; there is no handshake over HyperDHT.
 9. **Relays.** `ws://127.0.0.1` and `ws://[::1]` are accepted besides `wss://`.

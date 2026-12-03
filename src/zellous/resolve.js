@@ -125,6 +125,6 @@ export function subscriptionFilters(events, delegation, guests = [], options) {
   return [
     ...policy.filters({ server: delegation.server, state }),
     { kinds: [KIND], authors: granters, '#r': [delegation.session], limit: 500 },
-    ...(guests.length ? [{ kinds: [KIND], authors: [...guests].sort(), '#r': [delegation.session], limit: 100 }] : [])
+    ...(guests.length ? [{ kinds: [KIND], authors: [...new Set(guests.map((g) => g.subject))].sort(), '#d': guests.map((g) => dTag.guest(delegation.session, g.key)).sort(), limit: 100 }] : [])
   ]
 }

@@ -45,8 +45,8 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
       queued = true
       return probing
     }
-    const subjects = [...new Set([...guests.values()].map((g) => g.guest.subject))]
-    probing = relays.probe(subscriptionFilters(relays.events(), delegation, subjects, options), probeTimeoutMs).then((answered) => {
+    const watched = [...guests.values()].map((g) => g.guest)
+    probing = relays.probe(subscriptionFilters(relays.events(), delegation, watched, options), probeTimeoutMs).then((answered) => {
       if (answered >= quorum(relays.size)) lastGoodRead = now()
       probing = null
       evaluate()
