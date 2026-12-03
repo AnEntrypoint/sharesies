@@ -5,6 +5,9 @@ import { WebSocketServer } from 'ws'
 import { verifyEvent } from 'nostr-tools'
 import { decide, filters } from 'wireweave/capabilities'
 import { createZellousHost } from './host.js'
+import { createTerminalSurface } from './terminal-surface.js'
+import { createSharedSession } from '../session.js'
+import { wireRtcTransport } from '../rtc-server.js'
 import { createRelaySet } from './relays.js'
 import { checkChallengeAnswer } from './handshake.js'
 import { encodePairCode, parsePairCode } from './pairing.js'
@@ -31,6 +34,33 @@ async function hosted(grants) {
   }
   return { w, relays, host, surface, enter, reads: () => reads, held: () => events() }
 }
+
+test('atk-reserved-places: a full house of viewers still has room for the owner, admins and people granted typing', async () => {
+  const w = createWorld()
+  const viewers = Array.from({ length: 14 }, person)
+  const typist = person()
+  const relays = fakeRelays([w.roles(), w.grant(w.owner, { server: true }, 'view'), w.grant(w.owner, { user: typist.pubkey }, 'input')])
+  const written = []
+  const shared = createSharedSession({ command: 'x', ptyFactory: () => ({ on() {}, once() {}, write: (d) => written.push(d), resize() {}, kill() {} }) })
+  await shared.start()
+  const data = Object.assign(new EventTarget(), { peers: new Map(), send: () => true, _closePeer() {} })
+  let host = null
+  const gate = { challenge: (peer) => host.challenge(peer), authenticate: (peer, text) => host.answer(peer, text), permits: (peer, needs) => host.permits(peer, needs), gone: (peer) => host.gone(peer) }
+  const wired = wireRtcTransport(shared, data, { gate })
+  host = createZellousHost({ delegation: w.delegation, sessionKey: w.hostKey.secret, relays, surface: createTerminalSurface({ shared, dataSession: data, wired }), evaluateMs: 3600000, probeMs: 3600000 })
+  await host.start()
+  const enter = async (who) => {
+    const peer = randomBytes(32).toString('hex')
+    return host.answer(peer, w.answer(w.guestSession(who), host.challenge(peer), peer)).ok
+  }
+  const taken = []
+  for (const who of viewers) taken.push(await enter(who))
+  assert.deepEqual([taken.filter(Boolean).length, taken.slice(12)], [12, [false, false]])
+  assert.deepEqual([await enter(typist), await enter(w.admin), await enter(w.owner), await enter(person())], [true, true, true, false])
+  assert.equal(shared.clients.size, 15)
+  host.end('over')
+  shared.destroy()
+})
 
 test('atk-viewer-flood: a viewer sending input frames does not make the host judge everything again', async () => {
   const t = await hosted((w) => [w.grant(w.owner, { user: w.guest.pubkey }, 'view')])

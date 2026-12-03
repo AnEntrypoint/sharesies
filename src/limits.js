@@ -2,6 +2,7 @@ import { MAX_INPUT_BYTES } from './rtc-protocol.js'
 
 export const LIMITS = Object.freeze({
   maxClients: 16,
+  maxViewClients: 12,
   maxRtcPeers: 32,
   rtcConnectTimeoutMs: 15000,
   rtcAuthTimeoutMs: 5000,

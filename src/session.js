@@ -130,8 +130,13 @@ export class SharedSession {
     this.actor.send({ type: 'SPAWNED' })
   }
 
-  addClient(client, { role = ROLES.view, invite = null, transport = null, remote = null } = {}) {
-    const refusal = this.sharingEnded || (this._expired() && 'expired') || (this.clients.size >= this.limits.maxClients && 'session full')
+  addClient(client, { role = ROLES.view, invite = null, transport = null, remote = null, reserved = false } = {}) {
+    const holdsPlace = reserved || role === ROLES.input
+    const refusal =
+      this.sharingEnded ||
+      (this._expired() && 'expired') ||
+      (this.clients.size >= this.limits.maxClients && 'session full') ||
+      (!holdsPlace && this._viewers() >= this.limits.maxViewClients && 'no viewer place left')
     if (refusal) {
       this.audit.rejected({ transport, remote, invite, reason: refusal })
       this._send(client, SLOT.notice, refusal)
@@ -139,7 +144,7 @@ export class SharedSession {
     }
     client.id = this._nextId++
     this.clients.add(client)
-    this._members.set(client, this._newMember(role, { invite, transport, remote }))
+    this._members.set(client, this._newMember(role, { invite, transport, remote, holdsPlace }))
     this.audit.record('join', this._describe(client))
     this._send(client, SLOT.role, this._members.get(client).role)
     // Bring the newly joined client's terminal in sync with the live PTY size.
@@ -150,6 +155,10 @@ export class SharedSession {
     // (vim, htop, less, ...) handle by redrawing exactly.
     this.redraw()
     return true
+  }
+
+  _viewers() {
+    return [...this._members.values()].filter((m) => !m.holdsPlace && m.role !== ROLES.input).length
   }
 
   redraw() {

@@ -148,6 +148,12 @@ const CHECKS = [
   ['atk-left-sockets', 'src/server.js', '        session.removeClient(client)\n        end()\n', '        session.removeClient(client)\n', 'src/attack.test.mjs', 'atk-idle-sockets'],
   ['atk-stranger-audit', 'src/zellous/host.js', 'if (type === \'denied\' && !denials.take()) return', '', 'src/zellous/attack.test.mjs', 'atk-stranger-audit'],
   ['cap-thread-read', 'node_modules/wireweave/src/capabilities/decide.js', '    ...lineageFilters({ events, server: delegation.server, channel: delegation.channel, verify }),\n', '', 'src/zellous/relays.test.mjs', 'cap-thread-read'],
+  ['atk-places', 'src/session.js', '(!holdsPlace && this._viewers() >= this.limits.maxViewClients && \'no viewer place left\')', 'false', 'src/attack.test.mjs', 'atk-places:'],
+  ['atk-places-rtc', 'src/rtc-server.js', ', reserved: invite.reserved })', ' })', 'src/zellous/attack.test.mjs', 'atk-reserved-places'],
+  ['atk-places-surface', 'src/zellous/terminal-surface.js', 'role: scope, reserved })', 'role: scope })', 'src/zellous/attack.test.mjs', 'atk-reserved-places'],
+  ['atk-places-staff', 'src/zellous/host.js', ' || runsTheServer(g.guest.subject, events) }', ' }', 'src/zellous/attack.test.mjs', 'atk-reserved-places'],
+  ['atk-places-granted', 'src/zellous/host.js', 'reserved: access.grant.scope === cap.strong || ', 'reserved: ', 'src/zellous/attack.test.mjs', 'atk-reserved-places'],
+  ['atk-view-sockets', 'src/server.js', 'if (!invite || crowded || ', 'if (!invite || ', 'src/attack.test.mjs', 'atk-view-sockets'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

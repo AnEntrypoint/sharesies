@@ -1,6 +1,9 @@
 # Pending validation
 
-Nothing pending. Last green window, on tree ffc629ac3b: npm test 208/208,
+- Shared filter and thread parents (`cap-thread-read`, `escape-filter`).
+- Reserved places (`atk-places*`, `atk-view-sockets`).
+
+Before these: Last green window, on tree ffc629ac3b: npm test 208/208,
 node scripts/red-checks.mjs 137 red, web/e2e-browser-check.mjs 4/4,
 web/forward-browser.mjs 1/1 and its 3 browser red checks. It covers the attack
 pass: `src/attack.test.mjs`, `src/forward/attack.test.mjs` and

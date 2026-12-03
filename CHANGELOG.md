@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- View guests take at most 12 of the 16 places; the rest are kept for input
+  guests, and under Zellous also for admins and the owner.
+- A Zellous share in a thread obeys what the parent channel denies. The
+  terminal output filter is now `wireweave/terminal-filter`.
 - Faults found by attacking both hosts are fixed. A guest that stops taking
   output is dropped once 16 MiB wait for it. HyperDHT connections that do not
   join within 10 s, or leave and linger, are closed. Forwarding limits message

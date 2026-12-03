@@ -1,4 +1,5 @@
-import { PROBE_MS, auditReaders, decide, delegationState, filters, health, quorum } from 'wireweave/capabilities'
+import { PROBE_MS, auditReaders, decide, delegationState, filters, health, policyState, quorum } from 'wireweave/capabilities'
+import { rolesOf } from 'wireweave/policy'
 import { CAPS, createVerifier } from './events.js'
 import { checkChallengeAnswer, createChallenge, guestStillValid } from './handshake.js'
 import { createSharedAudit } from './audit.js'
@@ -135,7 +136,13 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
       note = 'waiting for the sharer to confirm at the host'
     }
     if (!delegation.scopes.includes(scope)) return { scope: null, reason: 'no grant' }
-    return { ...access, scope, note }
+    return { ...access, scope, note, reserved: access.grant.scope === cap.strong || runsTheServer(g.guest.subject, events) }
+  }
+
+  function runsTheServer(subject, events) {
+    if (subject === delegation.owner) return true
+    const state = policyState({ events, ...at() })
+    return subject === state.owner || rolesOf(state, subject).some((r) => r.id === 'admin')
   }
 
   function apply(peerKey, g, verdict) {
@@ -151,7 +158,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
     const first = !g.scope
     g.scope = verdict.scope
     if (first) {
-      if (!surface.join(peerKey, { subject: g.guest.subject, scope: g.scope })) {
+      if (!surface.join(peerKey, { subject: g.guest.subject, scope: g.scope, reserved: verdict.reserved })) {
         clearTimeout(g.deadline)
         guests.delete(peerKey)
         return

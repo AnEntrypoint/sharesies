@@ -166,6 +166,36 @@ test('atk-idle-sockets: connections that never join, or leave the channel and li
   assert.equal(host.clients().length, 1)
 })
 
+test('atk-places: view invites cannot take the places kept for those who may type', posix, async (t) => {
+  const { host, node } = await hosted(t, { command: 'cat', input: true })
+  const [view, input] = host.invites
+  const viewers = []
+  for (let i = 0; i < 14; i++) viewers.push(await muxGuest(node, view.invite))
+  await until(() => host.clients().length === LIMITS.maxViewClients && viewers.filter((g) => g.seen.closed).length === 2, 'twelve viewers and two turned away')
+  const typists = []
+  for (let i = 0; i < 5; i++) typists.push(await muxGuest(node, input.invite))
+  await until(() => host.clients().length === LIMITS.maxClients && typists.filter((g) => g.seen.closed).length === 1, 'four typists and one turned away')
+  for (const g of [...viewers, ...typists]) g.socket.destroy()
+})
+
+test('atk-view-sockets: view invites cannot take the connections kept for those who may type', posix, async (t) => {
+  const { host, node } = await hosted(t, { command: 'cat', input: true, limits: { ...LIMITS, maxClients: 4, maxViewClients: 2, openTimeoutMs: 60000 } })
+  const view = parseInvite(host.invites[0].invite)
+  const { keyPair } = await deriveKeyPair(view.seed)
+  for (let i = 0; i < 8; i++) {
+    const socket = node.connect(Buffer.from(view.hostKey, 'hex'), { keyPair })
+    socket.on('error', () => {})
+    await new Promise((resolve) => {
+      socket.once('open', resolve)
+      socket.once('close', resolve)
+    })
+  }
+  await pause(500)
+  const typist = await muxGuest(node, host.invites[1].invite)
+  await until(() => host.clients().length === 1, 'the typist', 10000)
+  typist.socket.destroy()
+})
+
 async function rtcRaw(t, relays, hostKey, onFrame) {
   const { session, relayPool, auth } = await createRtcTransport({ relays, iceServers: [] })
   restrictPeers(session, (peer) => peer === hostKey)

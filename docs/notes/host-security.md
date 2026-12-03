@@ -80,8 +80,10 @@ Resource abuse, tried by `*attack.test.mjs`:
 - A guest that stops reading is dropped when 16 MiB wait for it.
 - A HyperDHT connection has 10 s to join and is closed after leaving.
 - Rejections and Zellous denials are recorded at a bounded rate.
-- Not prevented: holders of one view invite can fill all 16 places, which shuts
-  later input guests out until the host kicks or revokes.
+- Of the 16 places, view guests hold at most 12, and view invites at most 24 of
+  the 32 HyperDHT connections. The rest are for named input guests, and in a
+  Zellous share also for server admins and the owner.
+- Not prevented: holders of a view invite can fill the 12 viewer places.
 
 ## What an input grant means
 

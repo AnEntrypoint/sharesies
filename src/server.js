@@ -146,11 +146,12 @@ export async function runServer(opts = {}) {
     socket.on('error', (err) => {
       if (err.code !== 'ECONNRESET' && err.code !== 'ETIMEDOUT') console.error('connection error:', err.message)
     })
-    if (!invite || sockets.size >= limits.maxClients * 2) {
+    const crowded = invite?.role === ROLES.view && [...sockets.values()].filter((held) => held.role === ROLES.view).length >= limits.maxViewClients * 2
+    if (!invite || crowded || sockets.size >= limits.maxClients * 2) {
       audit.rejected({ transport: 'hyperdht', remote: shortKey(socket.remotePublicKey), reason: invite ? 'too many connections' : 'no live invite' })
       return socket.destroy()
     }
-    sockets.set(socket, invite.name)
+    sockets.set(socket, invite)
     socket.on('close', () => sockets.delete(socket))
     socket.setKeepAlive(5000)
 
@@ -336,7 +337,7 @@ export async function runServer(opts = {}) {
     if (!access.revoke(name)) return false
     audit.record('revoke', { invite: name })
     session.dropInvite(name)
-    for (const [socket, invite] of sockets) if (invite === name) socket.end()
+    for (const [socket, invite] of sockets) if (invite.name === name) socket.end()
     return true
   }
 

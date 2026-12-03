@@ -6,7 +6,7 @@ export function createTerminalSurface({ shared, dataSession, wired }) {
     return client && shared.listClients().find((c) => c.client === client.id)
   }
   return {
-    join: (peerKey, { subject, scope }) => wired.admit(peerKey, { name: subject, role: scope }),
+    join: (peerKey, { subject, scope, reserved }) => wired.admit(peerKey, { name: subject, role: scope, reserved }),
     setScope(peerKey, scope) {
       const client = wired.clients.get(peerKey)
       if (client) shared.setRole(client.id, scope)

@@ -95,7 +95,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
       gate?.gone(peerKey)
     }
     clients.set(peerKey, client)
-    const added = sharedSession.addClient(client, { role: invite.role, invite: invite.name, transport: 'webrtc', remote: peerKey.slice(0, 12) })
+    const added = sharedSession.addClient(client, { role: invite.role, invite: invite.name, transport: 'webrtc', remote: peerKey.slice(0, 12), reserved: invite.reserved })
     if (added === false) {
       drop(peerKey)
       return false
