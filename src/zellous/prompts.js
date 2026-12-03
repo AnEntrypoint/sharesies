@@ -1,0 +1,36 @@
+import readline from 'node:readline'
+import { nip19 } from 'nostr-tools'
+import { policyState } from './resolve.js'
+import { profileName } from './pair.js'
+import { policy } from 'wireweave'
+
+export function pairingSummary(who) {
+  const gives = {
+    terminal: who.scopes.includes('input') ? 'watch this terminal, and type into it after you confirm each person here' : 'watch this terminal',
+    forward: 'use the web app on your local port ' + who.port + '; it gives them what the app gives someone on this computer'
+  }[who.cap]
+  return [
+    'This pairing code belongs to the Zellous browser of:',
+    '  ' + who.npub,
+    '  published name: ' + (who.name || '(none)'),
+    'That person controls the share, and people they grant can ' + gives + '.',
+    'Run this only with a code you made yourself.'
+  ].join('\n')
+}
+
+export async function confirmOnTerminal(who, { input = process.stdin, output = process.stdout } = {}) {
+  if (!input.isTTY) throw new Error('pairing must be confirmed by typing at a terminal')
+  const rl = readline.createInterface({ input, output })
+  try {
+    const answer = await new Promise((resolve) => rl.question(pairingSummary(who) + '\nType yes to continue: ', resolve))
+    return answer.trim() === 'yes'
+  } finally {
+    rl.close()
+  }
+}
+
+export async function describeSubject(relays, delegation, subject) {
+  const name = await profileName(relays, subject)
+  const roles = policy.rolesOf(policyState(relays.events(), delegation), subject).map((r) => r.id)
+  return nip19.npubEncode(subject) + ' (name: ' + (name || 'none') + ', roles: ' + (roles.join(', ') || 'none') + ')'
+}

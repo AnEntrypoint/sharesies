@@ -1,0 +1,255 @@
+import { CAPS } from './events.js'
+import { checkChallengeAnswer, createChallenge, guestStillValid } from './handshake.js'
+import { auditReaders, delegationState, resolveAccess, subscriptionFilters } from './resolve.js'
+import { PROBE_MS, health, quorum } from './health.js'
+import { createSharedAudit } from './audit.js'
+import { silentAudit } from '../audit.js'
+
+export const EVALUATE_MS = 5000
+const MAX_PROMPTS_PER_SUBJECT = 3
+const PROMPT_WINDOW_MS = 3600000
+
+export function createZellousHost({ delegation, sessionKey, relays, surface, confirm = null, localAudit = silentAudit, now = Date.now, evaluateMs = EVALUATE_MS, probeMs = PROBE_MS, probeTimeoutMs = 5000, onEnd = () => {} }) {
+  const cap = CAPS[delegation.cap]
+  const challenges = new Map()
+  const guests = new Map()
+  const consent = new Map()
+  const prompts = new Map()
+  const blocked = new Set()
+  let lastGoodRead = null
+  let state = 'closed'
+  let ended = null
+  let asking = false
+  let probing = null
+  let queued = false
+  const timers = []
+
+  const options = { now }
+  const shared = createSharedAudit({
+    sessionKey,
+    delegation,
+    now,
+    readers: () => auditReaders(relays.events(), delegation, options),
+    publish: (event) => relays.publish(event)
+  })
+
+  const record = (type, fields = {}) => {
+    localAudit.record('zellous-' + type, fields)
+    shared.record(type, fields)
+  }
+
+  const currentHealth = () => health({ lastGoodRead, now: now() })
+
+  async function probe() {
+    if (probing) {
+      queued = true
+      return probing
+    }
+    const subjects = [...new Set([...guests.values()].map((g) => g.guest.subject))]
+    probing = relays.probe(subscriptionFilters(relays.events(), delegation, subjects, options), probeTimeoutMs).then((answered) => {
+      if (answered >= quorum(relays.size)) lastGoodRead = now()
+      probing = null
+      evaluate()
+      if (queued && !ended) {
+        queued = false
+        return probe()
+      }
+    })
+    return probing
+  }
+
+  const watchers = () => [...guests.values()].filter((g) => g.scope).map((g) => ({ pubkey: g.guest.subject, scope: g.scope }))
+
+  function announce() {
+    const list = watchers()
+    for (const [peerKey, g] of guests) {
+      if (!g.scope) continue
+      const view = { watchers: list, you: { scope: g.scope, until: g.until }, state, reason: g.note || '' }
+      const text = JSON.stringify(view)
+      if (text === g.told) continue
+      g.told = text
+      surface.watchers(peerKey, view)
+    }
+  }
+
+  function leave(peerKey, reason) {
+    const g = guests.get(peerKey)
+    if (!g) return
+    guests.delete(peerKey)
+    const counts = surface.leave(peerKey, reason) || {}
+    record('leave', { subject: g.guest.subject, ...counts })
+  }
+
+  function drop(peerKey, reason) {
+    const g = guests.get(peerKey)
+    if (!g) return
+    record(g.scope ? 'revoke' : 'denied', { subject: g.guest.subject, reason })
+    leave(peerKey, reason)
+    announce()
+  }
+
+  function mayAsk(subject) {
+    const at = now()
+    const recent = (prompts.get(subject) || []).filter((t) => at - t < PROMPT_WINDOW_MS)
+    prompts.set(subject, recent)
+    if (recent.length >= MAX_PROMPTS_PER_SUBJECT) return false
+    recent.push(at)
+    return true
+  }
+
+  function askFor(subject, grant) {
+    const known = consent.get(subject)
+    if (known === true) return true
+    if (!confirm || asking || known === false || known === grant.event.id || !mayAsk(subject)) return false
+    asking = true
+    Promise.resolve(confirm({ subject, scope: grant.scope, cap: delegation.cap }))
+      .catch(() => false)
+      .then((yes) => {
+        asking = false
+        consent.set(subject, yes === true ? true : grant.event.id)
+        if (!yes) record('denied', { subject, reason: 'refused at the host' })
+        evaluate()
+      })
+    return false
+  }
+
+  function judge(g, events) {
+    if (blocked.has(g.guest.subject)) return { scope: null, reason: 'removed by the host' }
+    if (!guestStillValid(events, g.guest, delegation.session, options)) return { scope: null, reason: 'your session key was revoked or expired' }
+    const access = resolveAccess({ events, delegation, subject: g.guest.subject, guest: g.guest, now })
+    if (!access.scope) return access
+    let scope = access.scope
+    let note = ''
+    if (scope === cap.strong && state !== 'full') {
+      scope = cap.weak
+      note = 'moderation data is stale, you are read only'
+    } else if (scope === cap.strong && !askFor(g.guest.subject, access.grant)) {
+      scope = cap.weak
+      note = 'waiting for the sharer to confirm at the host'
+    }
+    if (!delegation.scopes.includes(scope)) return { scope: null, reason: 'no grant' }
+    return { ...access, scope, note }
+  }
+
+  function apply(peerKey, g, verdict) {
+    if (!verdict.scope) return drop(peerKey, verdict.reason)
+    g.until = verdict.until
+    g.note = verdict.note
+    if (g.scope === verdict.scope) return
+    const first = !g.scope
+    g.scope = verdict.scope
+    if (first) {
+      if (!surface.join(peerKey, { subject: g.guest.subject, scope: g.scope })) {
+        guests.delete(peerKey)
+        return
+      }
+      record('grant-used', { subject: g.guest.subject, scope: g.scope, granter: verdict.grant.author })
+      record('join', { subject: g.guest.subject, scope: g.scope })
+    } else surface.setScope(peerKey, g.scope)
+    if (g.scope === cap.strong) record('input-enabled', { subject: g.guest.subject })
+  }
+
+  function evaluate() {
+    if (ended) return
+    const events = relays.events()
+    const alive = delegationState(events, delegation, options)
+    if (!alive.live) return end(alive.reason)
+    state = currentHealth()
+    for (const [peerKey, g] of [...guests]) {
+      if (state === 'closed') drop(peerKey, 'the host lost contact with the relays')
+      else apply(peerKey, g, judge(g, events))
+    }
+    announce()
+  }
+
+  function end(reason, { panic = false } = {}) {
+    if (ended) return
+    ended = reason
+    for (const timer of timers) clearInterval(timer)
+    unlisten()
+    if (panic) record('panic')
+    for (const peerKey of [...guests.keys()]) leave(peerKey, reason)
+    challenges.clear()
+    record('share-end', { reason })
+    onEnd(reason)
+  }
+
+  let pendingEvaluate = null
+  const unlisten = relays.listen(() => {
+    pendingEvaluate ??= setImmediate(() => {
+      pendingEvaluate = null
+      evaluate()
+    })
+  })
+
+  return {
+    delegation,
+    health: () => state,
+    guests: () => [...guests].map(([peerKey, g]) => ({ peerKey, subject: g.guest.subject, scope: g.scope, until: g.until })),
+    ended: () => ended,
+    async start() {
+      await probe()
+      await probe()
+      record('share-start', { cap: delegation.cap, label: delegation.label, port: delegation.port, scopes: delegation.scopes })
+      timers.push(setInterval(evaluate, evaluateMs), setInterval(probe, probeMs))
+      for (const timer of timers) timer.unref?.()
+    },
+    probe,
+    evaluate,
+    challenge(peerKey) {
+      const challenge = createChallenge(delegation.session)
+      challenges.set(peerKey, challenge)
+      return challenge
+    },
+    answer(peerKey, text) {
+      const challenge = challenges.get(peerKey)
+      challenges.delete(peerKey)
+      if (ended || !challenge) return { ok: false, reason: ended || 'no challenge is open' }
+      const checked = checkChallengeAnswer(text, { challenge, host: delegation.host, peerKey, now })
+      if (!checked.guest) return { ok: false, reason: checked.reason }
+      relays.add(checked.delegationEvent)
+      const g = { guest: checked.guest, scope: null, until: null, note: '', told: '' }
+      state = currentHealth()
+      const verdict = state === 'closed' ? { scope: null, reason: 'the host lost contact with the relays' } : judge(g, relays.events())
+      if (!verdict.scope) {
+        record('denied', { subject: g.guest.subject, reason: verdict.reason })
+        return { ok: false, reason: verdict.reason }
+      }
+      guests.set(peerKey, g)
+      apply(peerKey, g, verdict)
+      announce()
+      probe()
+      return { ok: guests.has(peerKey), reason: 'session full' }
+    },
+    permits(peerKey, { strong = false } = {}) {
+      const g = guests.get(peerKey)
+      if (!g?.scope || ended) return false
+      if (g.until <= Math.floor(now() / 1000) || (strong && (g.scope !== cap.strong || currentHealth() !== 'full'))) {
+        evaluate()
+        return false
+      }
+      return true
+    },
+    gone(peerKey) {
+      challenges.delete(peerKey)
+      leave(peerKey, 'disconnected')
+      announce()
+    },
+    kick(peerKey, reason = 'kicked by the host') {
+      const g = guests.get(peerKey)
+      if (!g) return false
+      blocked.add(g.guest.subject)
+      drop(peerKey, reason)
+      return true
+    },
+    readOnly(peerKey) {
+      const g = guests.get(peerKey)
+      if (!g) return false
+      consent.set(g.guest.subject, false)
+      evaluate()
+      return true
+    },
+    panic: () => end('panic', { panic: true }),
+    end
+  }
+}

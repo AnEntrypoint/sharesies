@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `--pair <code>`: share a terminal under Zellous grants (pairing, signed
+  delegation and grants, relay heartbeat, signed encrypted audit, per person
+  input confirmation).
+
 ## 2.0.0
 
 ### Security: 1.0.6 and earlier with `--web`

@@ -18,6 +18,9 @@ import { createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandb
 import { createHostConsole } from './host-console.js'
 import { formatInvite } from './invite.js'
 import { VERSION } from './version.js'
+import { pairHost } from './zellous/pair.js'
+import { confirmOnTerminal, describeSubject } from './zellous/prompts.js'
+import { createZellousHost } from './zellous/host.js'
 import { findSandbox } from './contain.js'
 import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
@@ -26,6 +29,17 @@ import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'
 
 export const SHELL_WARNING = 'without a sandbox, sharing a shell with input lets every holder of an input invite run any command as you'
+
+const MAX_PAIRED_MS = 24 * 60 * 60 * 1000
+
+function zellousConsole(session, rtc) {
+  const peerOf = (id) => [...rtc.wired.clients].find(([, client]) => client.id === id)?.[0]
+  return {
+    listClients: () => session.listClients(),
+    kick: (id) => rtc.host.kick(peerOf(id)),
+    setRole: (id, role) => role === ROLES.view && rtc.host.readOnly(peerOf(id))
+  }
+}
 
 export function defaultShell() {
   if (process.platform === 'win32') return process.env.COMSPEC || 'cmd.exe'
@@ -37,8 +51,10 @@ export async function runServer(opts = {}) {
     throw new Error('runServer requires opts.command — the specific app to share')
   }
   const extra = (opts.invites || []).map((g) => (typeof g === 'string' ? parseGrant(g) : g))
-  const grants = defaultGrants({ input: opts.input, extra })
-  const shell = isShellCommand(opts.command) && grants.some((g) => g.role === ROLES.input)
+  const pairing = opts.pair ?? null
+  if (pairing && (extra.length || opts.key || opts.seed)) throw new Error('--pair takes access from Zellous grants; drop --invite and --key')
+  const grants = pairing ? [] : defaultGrants({ input: opts.input, extra })
+  const shell = isShellCommand(opts.command) && (pairing ? !!opts.input : grants.some((g) => g.role === ROLES.input))
   if (shell && !opts.sandbox && !opts.dangerShell) {
     throw new Error(SHELL_WARNING + '; use --sandbox, or accept this with --danger-shell (SDK: sandbox or dangerShell)')
   }
@@ -70,10 +86,21 @@ export async function runServer(opts = {}) {
   const args = opts.args && opts.args.length ? opts.args : []
   const localTTY = opts.localTTY ?? !!process.stdout.isTTY
   const jail = createJail({ cwd: opts.cwd })
-  const expiresAt = Date.now() + expiresMs
-
   const keyPair = DHT.keyPair(identity.dhtSeed)
   const hostKey = keyPair.publicKey.toString('hex')
+  const paired = pairing
+    ? await pairHost({
+      code: pairing,
+      cap: 'terminal',
+      label: path.basename(command),
+      scopes: opts.input ? ['view', 'input'] : ['view'],
+      dht: hostKey,
+      confirm: opts.confirmPairing ?? confirmOnTerminal,
+      print: (line) => console.log(line)
+    })
+    : null
+  const expiresAt = Math.min(Date.now() + (paired && !opts.expiresMs ? MAX_PAIRED_MS : expiresMs), paired ? paired.delegation.exp * 1000 : Infinity)
+  const allowsInput = paired ? paired.delegation.scopes.includes('input') : access.allowsInput
   const node = new DHT(opts.bootstrap ? { bootstrap: opts.bootstrap } : {})
 
   const width = process.stdout.columns || 80
@@ -93,7 +120,7 @@ export async function runServer(opts = {}) {
     localTTY,
     limits,
     audit,
-    allowInput: access.allowsInput,
+    allowInput: allowsInput,
     expiresAt
   })
 
@@ -174,14 +201,32 @@ export async function runServer(opts = {}) {
   // startup screen.
   let rtc = null
   let rtcError = null
-  if (opts.web) {
+  let askHost = null
+  const confirmInput = opts.confirmInput ?? (localTTY && process.stdin.isTTY
+    ? async ({ subject }) => !!askHost && askHost(`${await describeSubject(paired.relays, paired.delegation, subject)} asks to type into this session`)
+    : null)
+  const zellous = paired && {
+    sessionKey: paired.sessionKey,
+    createHost: (surface) => createZellousHost({
+      ...opts.zellousTiming,
+      delegation: paired.delegation,
+      sessionKey: paired.sessionKey,
+      relays: paired.relays,
+      surface,
+      confirm: confirmInput,
+      localAudit: audit,
+      onEnd: (reason) => session.endSharing(reason)
+    })
+  }
+  if (opts.web || paired) {
     try {
       rtc = await attachRtcTransport(session, {
         access,
         identity,
+        zellous,
         audit,
         limits,
-        relays: opts.relays,
+        relays: paired ? paired.delegation.relays : opts.relays,
         iceServers: opts.iceServers,
         portRangeBegin: opts.rtcPortRangeBegin,
         portRangeEnd: opts.rtcPortRangeEnd,
@@ -195,6 +240,12 @@ export async function runServer(opts = {}) {
     } catch (err) {
       rtcError = err && err.message ? err.message : String(err)
       console.error('sharesies: --web failed to start RTC transport: ' + rtcError)
+      if (paired) {
+        paired.relays.close()
+        await node.destroy()
+        jail.cleanup()
+        throw new Error('the Zellous share could not start: ' + rtcError)
+      }
     }
   }
 
@@ -225,18 +276,19 @@ export async function runServer(opts = {}) {
   console.log('Host key:  ' + hostKey)
   console.log('Expires:   ' + new Date(expiresAt).toISOString())
   console.log('Audit log: ' + audit.file)
+  if (paired) console.log(`Zellous:   shared by ${paired.delegation.owner.slice(0, 12)}, scopes ${paired.delegation.scopes.join(' and ')}`)
   for (const i of invites) {
     console.log('')
     console.log(`Invite "${i.name}" (${i.role === ROLES.input ? 'CAN TYPE' : 'read-only'}):`)
     console.log(`  ${RUN_COMMAND} --connect ${i.invite}`)
     if (i.webUrl) console.log('  ' + i.webUrl)
   }
-  if (opts.web && !rtc) {
+  if (opts.web && !rtc && !paired) {
     console.log('')
     console.log('Browser access is unavailable: ' + rtcError)
   }
   console.log('')
-  if (access.allowsInput && !sandbox) console.log('Warning: whoever holds an input invite acts as you inside this app.')
+  if (allowsInput && !sandbox) console.log('Warning: whoever holds an input invite acts as you inside this app.')
   console.log('The session ends when the app exits. Ctrl+C closes sharesies.')
   if (localTTY) console.log('Ctrl+] manages guests (list, kick, revoke, panic).')
   console.log('')
@@ -244,6 +296,11 @@ export async function runServer(opts = {}) {
   let transportsClosed = null
   const closeTransports = () => {
     transportsClosed ??= (async () => {
+      if (paired) {
+        rtc?.host?.end(session.sharingEnded || 'host closed')
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        paired.relays.close()
+      }
       if (rtc) {
         await Promise.race([rtc.close(), new Promise((resolve) => setTimeout(resolve, 1500))]).catch(() => {})
       }
@@ -272,6 +329,7 @@ export async function runServer(opts = {}) {
 
   const panic = () => {
     audit.record('panic')
+    rtc?.host?.panic()
     for (const invite of access.live()) access.revoke(invite.name)
     session.endSharing('panic')
   }
@@ -327,13 +385,14 @@ export async function runServer(opts = {}) {
 
   if (localTTY && process.stdin.isTTY) {
     const hostConsole = createHostConsole({
-      session,
+      session: rtc?.host ? zellousConsole(session, rtc) : session,
       revoke,
       panic,
       forward: (d) => session.write(d),
       quit: () => shutdown(130),
       print: (line) => process.stderr.write(`\r\nsharesies: ${line}\r\n`)
     })
+    askHost = hostConsole.ask
     const onKeys = (d) => hostConsole.feed(d)
     const onSize = () => session.resize(process.stdout.columns || 80, process.stdout.rows || 24)
     // Raw mode so each keystroke reaches the app immediately, instead of the
@@ -355,6 +414,7 @@ export async function runServer(opts = {}) {
     session,
     hostKey,
     webHostKey: rtc?.hostKey ?? null,
+    zellous: rtc?.host ?? null,
     publicKey: hostKey,
     invites,
     audit,

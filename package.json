@@ -12,6 +12,8 @@
     "sharesies.mjs",
     "index.js",
     "src/*.js",
+    "src/zellous/*.js",
+    "src/forward/*.js",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -50,6 +52,8 @@
   },
   "dependencies": {
     "@xterm/addon-serialize": "^0.14.0",
+    "@scure/base": "^2.0.0",
+    "@scure/bip39": "^2.0.1",
     "@xterm/headless": "^6.0.0",
     "compact-encoding": "^2.16.0",
     "hypercore-id-encoding": "^1.3.0",
@@ -59,7 +63,7 @@
     "nostr-tools": "^2.23.9",
     "protomux": "^3.7.0",
     "tt-native": "^1.0.0",
-    "wireweave": "^0.3.61",
+    "wireweave": "git+https://github.com/AnEntrypoint/wireweave.git#785b4c2d20f9a6d405923c7e1dfe011028a4f714",
     "ws": "^8.21.0",
     "xstate": "^5.18.0"
   },

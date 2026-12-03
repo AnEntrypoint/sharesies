@@ -4,8 +4,19 @@ const ENTER = [0x0d, 0x0a]
 const TARGETED = { k: 'kick', x: 'revoke invite of', r: 'make read-only', g: 'give input to' }
 const HELP = 'l list, k<n> kick, x<n> revoke invite, r<n> read-only, g<n> give input (n then Enter), p panic'
 
-export function createHostConsole({ session, revoke, panic, forward, quit, print }) {
+export function createHostConsole({ session, revoke, panic, forward, quit, print, answerMs = 60000 }) {
   let state = null
+  let question = null
+
+  const settle = (allowed) => {
+    const open = question
+    if (!open) return false
+    question = null
+    clearTimeout(open.timer)
+    open.resolve(allowed)
+    print(allowed ? 'allowed' : 'refused')
+    return true
+  }
 
   const list = () => {
     const clients = session.listClients()
@@ -36,6 +47,7 @@ export function createHostConsole({ session, revoke, panic, forward, quit, print
       return
     }
     state = null
+    if (question && (key === 'y' || key === 'n')) return settle(key === 'y')
     if (key === 'l') return list()
     if (key === 'p') {
       panic()
@@ -57,6 +69,15 @@ export function createHostConsole({ session, revoke, panic, forward, quit, print
   }
 
   return {
+    ask(text) {
+      if (question) return Promise.resolve(false)
+      print(text)
+      print('press Ctrl+] then y to allow, or Ctrl+] then n to refuse')
+      return new Promise((resolve) => {
+        question = { resolve, timer: setTimeout(() => settle(false), answerMs) }
+        question.timer.unref?.()
+      })
+    },
     feed(data) {
       let start = 0
       const flush = (end) => {

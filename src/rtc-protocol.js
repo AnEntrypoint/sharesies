@@ -13,7 +13,10 @@ export const FRAME = {
   RESIZE: 4,
   AUTH: 5,
   ROLE: 6,
-  NOTICE: 7
+  NOTICE: 7,
+  WATCHERS: 8,
+  CHALLENGE: 9,
+  FORWARD: 10
 }
 
 export const MAX_INPUT_BYTES = 8192

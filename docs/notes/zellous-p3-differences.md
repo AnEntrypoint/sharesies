@@ -1,0 +1,59 @@
+# Terminal host half of P3: what was built and where it differs from the notes
+
+Against zellous `docs/notes` at commit 9724809. Code: `src/zellous/`.
+
+## What the notes leave open and this host fixed
+
+Zellous has to match these, or say what it wants instead.
+
+| Thing | Chosen here |
+| --- | --- |
+| Pairing code | bech32, prefix `zpair`: version byte 1, 16 byte nonce, 32 byte user key, expiry (u32 big endian, seconds), relay count (1 to 3), then length prefixed URLs |
+| MAC input | `JSON.stringify(["zellous-pair",1,host,dht,session,cap,label,scopes,port or null,user,expiry])`; `mac` is its HMAC-SHA256 under the nonce, hex |
+| Pair id | SHA-256 of the nonce, hex |
+| Fingerprint | the first six 11 bit groups of SHA-256 of the MAC input, as BIP-39 English words |
+| Pairing answer | kind 30078 by the session key, tags `d`, `r`, `p` (user), `expiration`; content `{v,host,dht,session,cap,label,scopes,port?,mac}`. No `s` tag: no server is chosen yet |
+| Delegation content | the answer's `host,dht,session,cap,port` unchanged, plus `server,channel,scopes,admins,relays,label,pair,exp,revoked` |
+| WebRTC | the host session key is also the signalling key; the room is `roomForHost(host)` as for invites |
+| Frames | `CHALLENGE 9` host to guest `{nonce,session}`; `AUTH 5` guest to host `{delegation,answer}` within 5 s of connecting, so the guest delegation is signed before connecting; `WATCHERS 8` as in the note; `FORWARD 10` |
+| Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}` |
+| Prompt at the host | `Ctrl+]` then `y` or `n`, so typing into the app cannot answer it. Without a terminal on the host nobody is given input |
+
+## Where the code differs from the notes
+
+1. **Admin kick of a grant from a higher rank.** The capabilities note says any
+   admin can revoke any share, the server owner's included, and also that a block
+   defeats only grants whose author does not outrank it. Both cannot hold when
+   the server owner granted. Here a `zellous-revoke` event from any admin defeats
+   every grant until someone of equal or higher rank lifts it.
+2. **The sharer's own revocation.** Under the rank rule alone a named admin who
+   outranks a non admin sharer overrides the sharer's revocation. Here nothing
+   from anyone else overrides it: it is their machine.
+3. **The policy engine is not published and has another shape.** npm `wireweave`
+   0.3.64 has no `policy`; sharesies pins the GitHub commit 785b4c2. `decide`
+   takes a `permission`, has no `session`, `scope` or `needsPrompt`, `filters`
+   ignores the session, and there is no `health`. Grant resolution and `health`
+   are therefore written here and the guest UI would write them again. They
+   should move into `wireweave`.
+4. **Server kick.** `decide` ignores `srvkick`. The host refuses a guest whose
+   guest delegation is not newer than their server kick.
+5. **Consent prompt (T6).** It shows npub, published name and role ids. There is
+   no signed source for a join date.
+6. **Asking again (T8).** At most one open prompt, three per person per hour; a
+   refusal holds until a newer grant. There is no "mute requests" at the host.
+7. **Paging (P6).** The host asks with `limit` 500 and does not page.
+8. **HyperDHT guests.** The delegation carries `dht`, but only WebRTC guests are
+   admitted in a paired share; there is no handshake over HyperDHT.
+9. **Relays.** `ws://127.0.0.1` and `ws://[::1]` are accepted besides `wss://`.
+10. **Audit readers.** The built in admin role holds `view-audit`, so admins read
+    the log. That follows the engine; say if it should not.
+
+## Witnessed
+
+`src/zellous/*.test.mjs`: vectors, the controller with a stand in relay set and
+clock, pairing over a local relay, and one run with a real PTY, three local
+relays and real WebRTC guests. Red checks `cap-*`, `term-*`, `pair-delegation`
+and `host-ask`. Not covered: `term-impostor`, `term-escape` on the guest side,
+`term-chrome`, `term-card`, `term-flood`, `cap-host`, `cap-csp`,
+`cap-thirdparty` and `term-pair-stranger` belong to the Zellous UI. No real
+Zellous page has talked to this host yet.

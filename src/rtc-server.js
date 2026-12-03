@@ -4,6 +4,7 @@ import { roomForHost } from './invite.js'
 import { boundedMap, boundedSet, dropPeer, restrictPeers } from './rtc-peers.js'
 import { LIMITS } from './limits.js'
 import { silentAudit } from './audit.js'
+import { createTerminalSurface } from './zellous/terminal-surface.js'
 
 const NOTICE_FLUSH_MS = 200
 
@@ -26,8 +27,8 @@ export function makeRtcClient(peerPubkey, session) {
   }
 }
 
-export function wireRtcTransport(sharedSession, session, { access, hostKey, audit = silentAudit, limits = LIMITS, onPeerOpen } = {}) {
-  if (!access || !hostKey) throw new Error('wireRtcTransport requires access and hostKey')
+export function wireRtcTransport(sharedSession, session, { access, hostKey, gate = null, audit = silentAudit, limits = LIMITS, onPeerOpen } = {}) {
+  if (!gate && (!access || !hostKey)) throw new Error('wireRtcTransport requires access and hostKey, or a gate')
   const clients = new Map()
   const pending = new Map()
   const banned = boundedSet()
@@ -88,23 +89,39 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, audi
   const admit = (peerKey, invite) => {
     forget(peerKey)
     const client = makeRtcClient(peerKey, session)
-    client.disconnect = () => drop(peerKey)
+    client.disconnect = () => {
+      drop(peerKey)
+      gate?.gone(peerKey)
+    }
     clients.set(peerKey, client)
     const added = sharedSession.addClient(client, { role: invite.role, invite: invite.name, transport: 'webrtc', remote: peerKey.slice(0, 12) })
-    if (added === false) return drop(peerKey)
+    if (added === false) {
+      drop(peerKey)
+      return false
+    }
     onPeerOpen?.(peerKey, session.peers?.get(peerKey)?.pc)
+    return true
+  }
+
+  const greet = (peerKey) => {
+    const entry = awaitProof(peerKey)
+    if (entry.greeted) return
+    entry.greeted = true
+    session.send(peerKey, encodeFrame(FRAME.CHALLENGE, JSON.stringify(gate.challenge(peerKey))))
   }
 
   session.addEventListener('peer-open', (e) => {
     const { peerPubkey, unreliable } = e.detail
     if (unreliable || clients.has(peerPubkey)) return
     if (banned.has(peerPubkey)) return drop(peerPubkey)
+    if (gate) return greet(peerPubkey)
     awaitProof(peerPubkey)
   })
 
   const closed = (e) => {
     if (e.detail.unreliable) return
     const client = forget(e.detail.peerPubkey)
+    gate?.gone(e.detail.peerPubkey)
     if (client) sharedSession.removeClient(client)
   }
   session.addEventListener('peer-close', closed)
@@ -122,9 +139,14 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, audi
         if (++entry.frames > limits.rtcAuthFrames) reject(peerPubkey, 'no invite proof')
         return
       }
+      if (gate) {
+        const answered = gate.authenticate(peerPubkey, decodeText(frame.payload))
+        return answered.ok ? undefined : reject(peerPubkey, answered.reason)
+      }
       const invite = access.matchProof(decodeText(frame.payload), hostKey, peerPubkey)
       return invite ? admit(peerPubkey, invite) : reject(peerPubkey, 'invite not accepted')
     }
+    if (gate && !gate.permits(peerPubkey, { strong: true })) return
     if (frame.type === FRAME.STDIN) sharedSession.input(client, Buffer.from(frame.payload))
     else if (frame.type === FRAME.RESIZE) sharedSession.requestResize(client, frame.payload.width, frame.payload.height)
   })
@@ -134,6 +156,8 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, audi
     banned,
     allows,
     connecting,
+    admit,
+    drop,
     stop() {
       for (const peerKey of [...pending.keys()]) forget(peerKey)
       for (const client of [...clients.values()]) sharedSession.removeClient(client)
@@ -142,12 +166,21 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, audi
   }
 }
 
-export async function attachRtcTransport(sharedSession, { access, identity, audit, limits = LIMITS, namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, onPeerConnected } = {}) {
-  const { session, relayPool, auth } = await createRtcTransport({ namespace, portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, signalingSeed: identity.signalingSeed })
+export async function attachRtcTransport(sharedSession, { access, identity, zellous = null, audit, limits = LIMITS, namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, onPeerConnected } = {}) {
+  const signalingSeed = zellous ? Buffer.from(zellous.sessionKey).toString('hex') : identity.signalingSeed
+  const { session, relayPool, auth } = await createRtcTransport({ namespace, portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, signalingSeed })
   const hostKey = auth.pubkey
+  let host = null
+  const gate = zellous && {
+    challenge: (peerKey) => host.challenge(peerKey),
+    authenticate: (peerKey, text) => host.answer(peerKey, text),
+    permits: (peerKey, needs) => host.permits(peerKey, needs),
+    gone: (peerKey) => host.gone(peerKey)
+  }
   const wired = wireRtcTransport(sharedSession, session, {
     access,
     hostKey,
+    gate,
     audit,
     limits,
     onPeerOpen: (peerKey, pc) => {
@@ -162,12 +195,18 @@ export async function attachRtcTransport(sharedSession, { access, identity, audi
     }
   })
   restrictPeers(session, wired.allows, wired.connecting)
+  if (zellous) {
+    host = zellous.createHost(createTerminalSurface({ shared: sharedSession, dataSession: session, wired }))
+    await host.start()
+  }
   const roomId = await roomForHost(hostKey)
   await session.connect(roomId, { displayName: 'host' })
 
   return {
     roomId,
     hostKey,
+    host,
+    wired,
     async close() {
       wired.stop()
       await session.disconnect().catch(() => {})

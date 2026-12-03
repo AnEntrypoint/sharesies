@@ -31,6 +31,10 @@ CONTAINMENT (without it an input guest acts as you on this machine):
   --sandbox-kind <name>    Require one of ${SANDBOX_KINDS.join(', ')}
   --sandbox-image <image>  Docker image, already pulled (default debian:stable-slim)
 
+SHARE THROUGH ZELLOUS (access comes from signed grants, not invites):
+  --pair <code> <app>      Pair with your own browser using the zpair1... code
+                           it shows; add --input to offer typing
+
 WHAT THE APP SEES:
   --cwd <dir>              Run in this directory (default: a new empty one)
   --pass-env <NAME>        Let one more environment variable through (repeatable)
@@ -119,6 +123,7 @@ const SWITCHES = {
 
 const VALUES = {
   '--connect': (out, v) => out.connect.push(v),
+  '--pair': (out, v) => { out.pair = v },
   '--bootstrap': (out, v) => { (out.bootstrap ??= []).push(v) },
   '--key': (out, v) => { out.key = v },
   '--identity': (out, v) => { out.identity = v },

@@ -20,6 +20,11 @@
   on the build host.
 - CI only builds the web client; checks run on the build host.
 - The threat model is `docs/notes/host-security.md`.
+- `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
+  disagreements are in `docs/notes/zellous-p3-differences.md`.
+- `wireweave` is pinned to a GitHub commit because npm has no release with
+  `policy` yet.
+- Test only helpers are `*.mjs`; `package.json` `files` lists each `src` folder.
 - `docs/notes/web-forwarding-host.md` is a proposal; no forwarding code before
   the dispatcher approves it.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies

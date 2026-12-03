@@ -56,3 +56,18 @@ test('shell-confirm: a shell with an input invite needs a sandbox or --danger-sh
   await assert.rejects(runServer({ command: 'bash', input: true, dangerShell: true, expiresMs: -1 }), /expire/)
   await assert.rejects(runServer({ command: 'bash', input: true, sandbox: true, expiresMs: -1 }), /expire/)
 })
+
+test('host-ask: a question is answered only after the console prefix, never by typing into the app', async () => {
+  let forwarded = ''
+  const console_ = createHostConsole({ session: {}, revoke() {}, panic() {}, forward: (d) => { forwarded += d }, quit() {}, print() {}, answerMs: 80 })
+  let answer = null
+  console_.ask('may they type?').then((a) => { answer = a })
+  console_.feed(Buffer.from('y\r'))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(answer, null)
+  assert.equal(forwarded, 'y\r')
+  console_.feed(Buffer.from('\x1dy'))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(answer, true)
+  assert.equal(await console_.ask('and again?'), false)
+})
