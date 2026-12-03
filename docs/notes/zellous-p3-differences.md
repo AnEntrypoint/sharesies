@@ -29,8 +29,8 @@ Zellous has to match these, or say what it wants instead.
 2. **The sharer's own revocation.** Under the rank rule alone a named admin who
    outranks a non admin sharer overrides the sharer's revocation. Here nothing
    from anyone else overrides it: it is their machine.
-3. **The policy engine is not published and has another shape.** npm `wireweave`
-   0.3.64 has no `policy`; sharesies pins the GitHub commit 785b4c2. `decide`
+3. **The policy engine has another shape.** `wireweave` is distributed from
+   GitHub only, so sharesies pins commit 785b4c2. `decide`
    takes a `permission`, has no `session`, `scope` or `needsPrompt`, `filters`
    ignores the session, and there is no `health`. Grant resolution and `health`
    are therefore written here and the guest UI would write them again. They

@@ -3,6 +3,7 @@ import { nip19 } from 'nostr-tools'
 import { policyState } from './resolve.js'
 import { profileName } from './pair.js'
 import { policy } from 'wireweave'
+import { sensitiveService } from '../forward/rules.js'
 
 export function pairingSummary(who) {
   const gives = {
@@ -14,6 +15,7 @@ export function pairingSummary(who) {
     '  ' + who.npub,
     '  published name: ' + (who.name || '(none)'),
     'That person controls the share, and people they grant can ' + gives + '.',
+    ...(who.cap === 'forward' && sensitiveService(who.port) ? ['Warning: port ' + who.port + ' is usually ' + sensitiveService(who.port) + '.'] : []),
     'Run this only with a code you made yourself.'
   ].join('\n')
 }

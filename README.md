@@ -120,6 +120,13 @@ signed grant. `--input` offers typing; you still confirm each person at this
 terminal with `Ctrl+]` then `y`. No invites are printed. Zellous's own half is
 not released yet. Details: `docs/notes/zellous-p3-differences.md`.
 
+## Forward a local web app
+
+`sharesies --pair <code> --forward <port>` shares one app on `127.0.0.1` with
+people your Zellous grants name, read only unless you add `--forward-full`. The
+app sees them as this computer. The Zellous page that shows it is not released.
+Limits and threats: `docs/notes/web-forwarding-host.md`.
+
 ## Browser / GitHub Pages client
 
 ```bash

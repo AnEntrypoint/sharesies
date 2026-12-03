@@ -75,6 +75,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, con
   function leave(peerKey, reason) {
     const g = guests.get(peerKey)
     if (!g) return
+    clearTimeout(g.deadline)
     guests.delete(peerKey)
     const counts = surface.leave(peerKey, reason) || {}
     record('leave', { subject: g.guest.subject, ...counts })
@@ -133,6 +134,11 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, con
 
   function apply(peerKey, g, verdict) {
     if (!verdict.scope) return drop(peerKey, verdict.reason)
+    if (g.until !== verdict.until) {
+      clearTimeout(g.deadline)
+      g.deadline = setTimeout(evaluate, Math.max(0, verdict.until * 1000 - now()) + 50)
+      g.deadline.unref?.()
+    }
     g.until = verdict.until
     g.note = verdict.note
     if (g.scope === verdict.scope) return
@@ -140,6 +146,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, con
     g.scope = verdict.scope
     if (first) {
       if (!surface.join(peerKey, { subject: g.guest.subject, scope: g.scope })) {
+        clearTimeout(g.deadline)
         guests.delete(peerKey)
         return
       }
@@ -250,6 +257,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, con
       return true
     },
     panic: () => end('panic', { panic: true }),
+    record,
     end
   }
 }

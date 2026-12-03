@@ -22,11 +22,13 @@
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.
-- `wireweave` is pinned to a GitHub commit because npm has no release with
-  `policy` yet.
+- `wireweave` is distributed from GitHub, not npm; sharesies pins a commit.
 - Test only helpers are `*.mjs`; `package.json` `files` lists each `src` folder.
-- `docs/notes/web-forwarding-host.md` is a proposal; no forwarding code before
-  the dispatcher approves it.
+- `src/forward/` follows `docs/notes/web-forwarding-host.md`. The isolated share
+  domain is the owner's to choose; nothing public ships before that.
+- Browser red checks are rows marked `browser`: they run only when named
+  (`node scripts/red-checks.mjs browser`). `web/forward-browser.mjs` is their
+  test, kept out of `npm test`.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies
   uses only the reliable one.
 - Refusing and dropping WebRTC peers relies on the wireweave methods

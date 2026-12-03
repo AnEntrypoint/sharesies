@@ -1,29 +1,22 @@
 # Web forwarding, host side: threat model and contract
 
-Status: **proposal, awaiting approval. No forwarding code exists, and none of the
-red checks below exists yet.** Version one is authenticated and member only,
-inside Zellous (spec `zellous-platform.md`, architecture 6). Public internet
-URLs are out of scope.
+Status: **approved 2026-12-03; the host side is built, nothing public ships.**
+Version one is authenticated and member only, inside Zellous (spec
+`zellous-platform.md`, architecture 6). Public internet URLs are out of scope.
+The isolated share domain is not chosen yet.
 
-## Needs a decision before code
+## Decisions
 
-1. **The guest frame cannot be both free of `allow-same-origin` and able to show
-   a web app.** A frame without it has an opaque origin, where a service worker
-   cannot register, so nothing can answer the page's requests for scripts,
-   styles, images or fetches from the data channel.
-   - Recommended: a separate registrable domain, never the Zellous domain or a
-     subdomain of it, with a new random subdomain per share. The frame gets
-     `allow-same-origin`, which then means "same as itself": it cannot reach
-     Zellous or another share. The escape found in `share-web` needs the frame to
-     share the parent's origin. Needs a static host with wildcard subdomains,
-     which GitHub Pages does not offer, so the owner picks one.
-   - Alternative: keep the rule and show single, self contained documents only.
-     Most apps will not work.
-2. **Signer extensions.** NIP-07 extensions inject `window.nostr` into other
-   origins, often into frames too. A forwarded page could ask the guest to sign.
-   Neither the host nor Zellous can reliably prevent this (F18).
-3. May a `full` grant target a role? Proposed: yes, with a host prompt for each
-   person before their first state changing request.
+- `full` goes to named people only, with a prompt per person at the host, never
+  to a role. This replaces the proposal to allow roles.
+- HTTP only in version one. WebSocket stays behind `--forward-websockets`, and
+  Zellous refuses it for now.
+- Events use the session keyed `zellous-` names of the capabilities note; the
+  `d` tags and pairing in "Grants" below are replaced by it.
+- A forwarded page may be able to ask the guest's signer extension to sign. The
+  risk is accepted and shown to the guest.
+- The viewer is served from a separate domain with a subdomain per share, which
+  the owner still has to choose.
 
 ## Shape
 
@@ -134,7 +127,7 @@ guest's connection.
   `frame-ancestors` is removed): `default-src 'self'; script-src 'self'
   'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self'
   data: blob:; connect-src 'self'; form-action 'self'; base-uri 'self';
-  object-src 'none'; frame-ancestors <zellous origin>`. Pages that need outside
+  object-src 'none'; frame-ancestors 'self' <zellous origin>`. Pages that need outside
   resources will not load them.
 
 ## WebSocket and upgrades
@@ -226,9 +219,37 @@ be reached, and for guest rows a real browser from the first screen.
 | F19 | The app itself is abused: it fetches URLs, reads files, runs code | Nothing here: this is what the grant gives | Share only apps you would give that person locally | none; stated in the confirmation |
 | F20 | Nobody can tell who did what | Audit | The host user can edit the local log | `fwd-audit`: the record; a request or refusal is missing, or a query string appears |
 
+## As built, and where it differs from the two notes
+
+- Messages travel in frame `FORWARD 10`: a 4 byte big endian header length, the
+  JSON header, then bytes. The role frame carries `read` or `full`; the expiry
+  is in the watchers frame, not in `share`.
+- `socket-data` has a `more` flag for messages over 16 KiB.
+- `frame-ancestors` includes `'self'`: in Zellous's shape the app is framed by
+  the bootstrap page on its own origin, which Zellous frames.
+- A request body is held whole before the app sees it, so one share can hold
+  about 320 MiB at the caps. A body that does not finish in 30 s is dropped.
+- Over the throughput rate, responses wait and request bodies are refused.
+- Signed audit carries requests as `requests` records, at most one each 10 s,
+  50 entries and a count of those left out. The local log has every one.
+- Run as `sharesies --pair <code> --forward <port>`; `--forward-full` offers
+  full access, `--forward-origin` names who may frame the page (default
+  `https://anentrypoint.github.io`).
+- Forwarding uses a public STUN server and no TURN; only the SDK can add one.
+
+## Red checks as built
+
+Rows F1 to F13, F16, F17 and F20 have the `fwd-*` checks of the same name in
+`scripts/red-checks.mjs`, with `fwd-stall`, `fwd-timeout`, `fwd-concurrency`,
+`fwd-throughput`, `fwd-downgrade`, `fwd-strict` and `fwd-policy` besides.
+F15 and F16 also run in a real browser (`fwd-csp`, `fwd-sniffed`), and F14's
+isolation half as `fwd-isolation`, all in `web/forward-browser.mjs`, which serves
+the page from a second local origin through a small reference guest. That guest
+is test code. F14's warning is Zellous's `web-warning`. F18 has no check: nothing
+stops it. F19 has `fwd-confirm` for the stated warning only.
+
 ## Asked of Zellous
 
-`cap:"forward"` with `read` and `full` in the policy engine; the isolated domain
-and its bootstrap and service worker; the interstitial, label and report flow;
-the `WebSocket` replacement; who may read request audit events; a TURN server
-setting per server.
+`cap:"forward"` with `read` and `full`; the isolated domain, its bootstrap page
+and service worker; the interstitial, label and report flow; a size counter; who
+may read request audit records; a TURN setting per server.

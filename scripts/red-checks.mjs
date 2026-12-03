@@ -65,6 +65,41 @@ const CHECKS = [
   ['term-pair-reverse', 'src/zellous/pair.js', 'if ((await confirm(who)) !== true) throw new Error(\'pairing refused at this machine\')', '', 'src/zellous/pairing.test.mjs', 'term-pair-reverse'],
   ['pair-delegation', 'src/zellous/pairing.js', 'if (event?.kind !== KIND || event.pubkey !== owner) return { reason: \'not signed by the key in the pairing code\' }', '', 'src/zellous/pairing.test.mjs', 'pair-delegation'],
   ['host-ask', 'src/host-console.js', 'if (question && (key === \'y\' || key === \'n\')) return settle(key === \'y\')', '', 'src/host-console.test.mjs', 'host-ask'],
+  ['fwd-target', 'src/forward/share.js', 'if (!validPath(header.path)) return fail(id, \'this path is not allowed\', entry)', '', 'src/forward/share.test.mjs', 'fwd-target'],
+  ['fwd-redirect', 'src/forward/share.js', 'const rewritten = rewriteLocation(location, port)', 'const rewritten = location', 'src/forward/share.test.mjs', 'fwd-redirect'],
+  ['fwd-loopback', 'src/forward/share.js', 'checkAddress(address)\n', '', 'src/forward/share.test.mjs', 'fwd-loopback'],
+  ['fwd-framing', 'src/forward/rules.js', '|| !VALUE.test(pair[1]) ', '', 'src/forward/share.test.mjs', 'fwd-framing'],
+  ['fwd-fresh', 'src/forward/share.js', 'const FRESH = Object.freeze({ agent: false, connection: \'close\' })', 'const FRESH = Object.freeze({ agent: new http.Agent({ keepAlive: true, maxSockets: 1 }), connection: \'keep-alive\' })', 'src/forward/share.test.mjs', 'fwd-fresh'],
+  ['fwd-grant', 'src/zellous/resolve.js', 'const mine = grants.filter((g) => covers(g.grantee, subject, state) && mayGrant(g, delegation, state))', 'const mine = grants', 'src/forward/grants.test.mjs', 'fwd-grant'],
+  ['fwd-method', 'src/forward/share.js', 'if (!methodAllowed(header.method, scope)) return fail(id, \'this method is not allowed for you\', entry)', '', 'src/forward/share.test.mjs', 'fwd-method'],
+  ['fwd-scope', 'src/forward/rules.js', '(scope === \'full\' && WRITE_METHODS.includes(method))', 'WRITE_METHODS.includes(method)', 'src/forward/share.test.mjs', 'fwd-scope'],
+  ['fwd-sensitive', 'src/forward/rules.js', 'if (service && !sensitive) throw', 'if (false) throw', 'src/forward/share.test.mjs', 'fwd-sensitive'],
+  ['fwd-headers', 'src/forward/rules.js', 'if (!REQUEST_HEADERS.has(name) && !extra.includes(name)) continue', '', 'src/forward/share.test.mjs', 'fwd-headers'],
+  ['fwd-cookies', 'src/forward/share.js', 'const jar = createCookieJar({ now })', 'const jar = (share.jar ??= createCookieJar({ now }))', 'src/forward/share.test.mjs', 'fwd-cookies'],
+  ['fwd-upgrade', 'src/forward/share.js', 'if (!websockets) return refuse(\'web sockets are not shared\')', '', 'src/forward/share.test.mjs', 'fwd-upgrade'],
+  ['fwd-rate', 'src/forward/share.js', 'if (!rate.take(1) || !share.requests.take(1)) return fail(id, \'too many requests\', entry)', '', 'src/forward/share.test.mjs', 'fwd-rate'],
+  ['fwd-concurrency', 'src/forward/share.js', 'if (requests.size >= limits.guestRequests || share.active >= limits.shareRequests) return fail(id, \'too many requests at once\', entry)', '', 'src/forward/share.test.mjs', 'fwd-concurrency'],
+  ['fwd-size', 'src/forward/share.js', 'if (r.sent > limits.responseBytes) return abort(id, \'the response is too large\')', '', 'src/forward/share.test.mjs', 'fwd-size'],
+  ['fwd-bytes', 'src/forward/share.js', 'if (!spend(part.length, \'bytesOut\')) return abort(id, \'the share has used its byte allowance\')', 'spend(part.length, \'bytesOut\')', 'src/forward/share.test.mjs', 'fwd-bytes'],
+  ['fwd-throughput', 'src/forward/share.js', 'if (!flow.take(part.length) || !share.bytes.take(part.length)) {', 'if (false) {', 'src/forward/share.test.mjs', 'fwd-throughput'],
+  ['fwd-backpressure', 'src/forward/share.js', 'if (buffered() > limits.bufferedBytes) {', 'if (false) {', 'src/forward/share.test.mjs', 'fwd-backpressure'],
+  ['fwd-timeout', 'src/forward/share.js', 'r.timer = setTimeout(() => abort(id, \'the app did not answer in time\'), limits.responseTimeoutMs)', '', 'src/forward/share.test.mjs', 'fwd-timeout'],
+  ['fwd-kill', 'src/forward/share.js', '      r.upstream?.destroy()\n', '', 'src/forward/share.test.mjs', 'fwd-kill'],
+  ['fwd-downgrade', 'src/forward/share.js', 'for (const [id, r] of requests) if (!methodAllowed(r.method, scope)) abort(id, \'your access changed\')', '', 'src/forward/share.test.mjs', 'fwd-downgrade'],
+  ['fwd-expiry', 'src/zellous/resolve.js', 'if (!Number.isInteger(c.exp) || c.exp <= seconds) return null', '', 'src/forward/grants.test.mjs', 'fwd-expiry'],
+  ['fwd-takedown', 'src/zellous/resolve.js', 'if (block.kind === \'admin\' || block.author === delegation.owner) return true', 'if (block.author === delegation.owner) return true', 'src/forward/grants.test.mjs', 'fwd-takedown'],
+  ['fwd-revoke', 'src/zellous/host.js', 'pendingEvaluate = null\n      evaluate()', 'pendingEvaluate = null', 'src/forward/grants.test.mjs', 'fwd-revoke'],
+  ['fwd-stall', 'src/forward/share.js', 'stall: setTimeout(() => abort(id, \'the request body did not arrive in time\'), limits.responseTimeoutMs)', 'stall: null', 'src/forward/share.test.mjs', 'fwd-stall'],
+  ['fwd-nosniff', 'src/forward/rules.js', 'out.push([\'x-content-type-options\', \'nosniff\'])', '', 'src/forward/share.test.mjs', 'fwd-nosniff'],
+  ['fwd-policy', 'src/forward/rules.js', 'out.push([\'content-security-policy\', contentPolicy(frameAncestor)])', '', 'src/forward/share.test.mjs', 'fwd-policy'],
+  ['fwd-confirm', 'src/zellous/prompts.js', '; it gives them what the app gives someone on this computer', '', 'src/forward/share.test.mjs', 'fwd-confirm'],
+  ['fwd-audit', 'src/forward/share.js', 'log({ method: r.method, path: r.path.split(\'?\')[0], status: outcome ?? r.status', 'log({ method: r.method, path: r.path, status: outcome ?? r.status', 'src/forward/share.test.mjs', 'fwd-audit'],
+  ['fwd-strict', 'src/forward/share.js', 'if (id <= lastId) return broken(\'reused request id\')', '', 'src/forward/share.test.mjs', 'fwd-strict'],
+  ['fwd-csp', 'src/forward/rules.js', 'out.push([\'content-security-policy\', contentPolicy(frameAncestor)])', '', 'web/forward-browser.mjs', 'fwd-browser', 'browser'],
+  ['fwd-sniffed', 'src/forward/rules.js', 'out.push([\'x-content-type-options\', \'nosniff\'])', '', 'web/forward-browser.mjs', 'fwd-browser', 'browser'],
+  ['fwd-isolation', 'web/forward-browser.mjs', 'const SEPARATE_ORIGIN = true', 'const SEPARATE_ORIGIN = false', 'web/forward-browser.mjs', 'fwd-browser', 'browser'],
+  ['fwd-redirect-path', 'src/forward/rules.js', 'if (url.pathname.startsWith(\'//\')) return null', '', 'src/forward/share.test.mjs', 'fwd-redirect'],
+  ['fwd-deadline', 'src/zellous/host.js', 'g.deadline = setTimeout(evaluate, Math.max(0, verdict.until * 1000 - now()) + 50)', 'g.deadline = null', 'src/forward/grants.test.mjs', 'fwd-deadline'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 
@@ -73,8 +108,8 @@ let failures = 0
 let restore = () => {}
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { restore(); process.exit(1) })
 
-for (const [id, file, safeguard, removed, testFile, pattern] of CHECKS) {
-  if (wanted.length && !wanted.includes(id)) continue
+for (const [id, file, safeguard, removed, testFile, pattern, needs] of CHECKS) {
+  if (wanted.length ? !wanted.includes(id) && !wanted.includes(needs) : needs) continue
   const target = root + file
   const original = fs.readFileSync(target, 'utf8')
   if (original.split(safeguard).length !== 2) {

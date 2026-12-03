@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--forward <port>` with `--pair`: forward one loopback web app to granted
+  members over WebRTC.
 - `--pair <code>`: share a terminal under Zellous grants (pairing, signed
   delegation and grants, relay heartbeat, signed encrypted audit, per person
   input confirmation).

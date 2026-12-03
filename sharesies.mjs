@@ -7,6 +7,7 @@ import { parseGrant } from './src/access.js'
 import { parseDuration } from './src/limits.js'
 import { SANDBOX_KINDS } from './src/contain.js'
 import { VERSION } from './src/version.js'
+import { runForward } from './src/forward/serve.js'
 
 const HELP = `sharesies — realtime shared TUI over HyperDHT
 
@@ -34,6 +35,16 @@ CONTAINMENT (without it an input guest acts as you on this machine):
 SHARE THROUGH ZELLOUS (access comes from signed grants, not invites):
   --pair <code> <app>      Pair with your own browser using the zpair1... code
                            it shows; add --input to offer typing
+
+FORWARD ONE LOCAL WEB APP TO ZELLOUS (the app sees guests as this computer):
+  --pair <code> --forward <port>   Share 127.0.0.1:<port>, read only
+  --forward-full           Also offer full access, confirmed per person here
+  --forward-label <name>   Name guests see
+  --forward-sensitive      Allow a port below 1024 or a database or debugger
+  --forward-websockets     Allow web sockets for full access
+  --forward-header <name>  Let one more request header through (repeatable)
+  --forward-origin <url>   Zellous origin allowed to frame the app
+  --forward-ipv6           Reach the app on ::1
 
 WHAT THE APP SEES:
   --cwd <dir>              Run in this directory (default: a new empty one)
@@ -117,6 +128,10 @@ const SWITCHES = {
   '--input': 'input',
   '--danger-shell': 'dangerShell',
   '--sandbox': 'sandbox',
+  '--forward-full': 'forwardFull',
+  '--forward-sensitive': 'forwardSensitive',
+  '--forward-ipv6': 'forwardIpv6',
+  '--forward-websockets': 'forwardWebsockets',
   '--audit-content': 'auditContent',
   '--rtc-udp-mux': 'rtcUdpMux'
 }
@@ -124,6 +139,10 @@ const SWITCHES = {
 const VALUES = {
   '--connect': (out, v) => out.connect.push(v),
   '--pair': (out, v) => { out.pair = v },
+  '--forward': (out, v) => { out.forward = v },
+  '--forward-label': (out, v) => { out.forwardLabel = v },
+  '--forward-header': (out, v) => { (out.forwardHeaders ??= []).push(v) },
+  '--forward-origin': (out, v) => { out.forwardOrigin = v },
   '--bootstrap': (out, v) => { (out.bootstrap ??= []).push(v) },
   '--key': (out, v) => { out.key = v },
   '--identity': (out, v) => { out.identity = v },
@@ -184,6 +203,17 @@ async function main() {
     : args.app
       ? args.app.split(/\s+/).filter(Boolean)
       : args.positionals
+
+  if (args.forward !== undefined) {
+    const { connect, positionals, app, shell, help, version, ...options } = args
+    const share = await runForward({ ...options, command: appParts[0], onStopped: (reason) => {
+      process.stderr.write(`sharesies: forwarding ended (${reason})\n`)
+      process.exit(0)
+    } })
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => share.stop('host closed'))
+    setInterval(() => {}, 60000)
+    return share
+  }
 
   if (appParts.length === 0) {
     process.stderr.write('sharesies shares a specific app directly.\n\n')

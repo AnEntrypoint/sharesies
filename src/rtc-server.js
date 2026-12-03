@@ -146,7 +146,8 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
       const invite = access.matchProof(decodeText(frame.payload), hostKey, peerPubkey)
       return invite ? admit(peerPubkey, invite) : reject(peerPubkey, 'invite not accepted')
     }
-    if (gate && !gate.permits(peerPubkey, { strong: true })) return
+    if (gate && !gate.permits(peerPubkey, { strong: frame.type !== FRAME.FORWARD })) return
+    if (frame.type === FRAME.FORWARD) return sharedSession.forward?.(client, frame.payload)
     if (frame.type === FRAME.STDIN) sharedSession.input(client, Buffer.from(frame.payload))
     else if (frame.type === FRAME.RESIZE) sharedSession.requestResize(client, frame.payload.width, frame.payload.height)
   })
@@ -196,7 +197,8 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
   })
   restrictPeers(session, wired.allows, wired.connecting)
   if (zellous) {
-    host = zellous.createHost(createTerminalSurface({ shared: sharedSession, dataSession: session, wired }))
+    const createSurface = zellous.createSurface ?? createTerminalSurface
+    host = zellous.createHost(createSurface({ shared: sharedSession, dataSession: session, wired }))
     await host.start()
   }
   const roomId = await roomForHost(hostKey)

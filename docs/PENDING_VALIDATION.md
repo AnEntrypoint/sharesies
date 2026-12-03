@@ -1,5 +1,7 @@
 # Pending validation
 
+- Port forwarding (`--forward`): witness `src/forward/*.test.mjs` and
+  `web/forward-browser.mjs`; red checks `fwd-*`.
 - Zellous terminal host (`--pair`): witness `src/zellous/*.test.mjs`; red
   checks `cap-*`, `term-*`, `pair-delegation`, `host-ask`.
 

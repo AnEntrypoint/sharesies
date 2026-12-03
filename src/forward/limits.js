@@ -1,0 +1,23 @@
+export const FORWARD_LIMITS = Object.freeze({
+  guestRequests: 8,
+  shareRequests: 32,
+  guestPerSecond: 20,
+  guestBurst: 100,
+  sharePerSecond: 100,
+  shareBurst: 200,
+  requestBytes: 10 * 1024 * 1024,
+  responseBytes: 50 * 1024 * 1024,
+  guestBytesPerSecond: 2 * 1024 * 1024,
+  guestByteBurst: 10 * 1024 * 1024,
+  shareBytesPerSecond: 8 * 1024 * 1024,
+  shareByteBurst: 20 * 1024 * 1024,
+  shareBytes: 1024 * 1024 * 1024,
+  guestSockets: 4,
+  shareSockets: 16,
+  socketMessageBytes: 1024 * 1024,
+  responseTimeoutMs: 30000,
+  socketIdleMs: 10 * 60 * 1000,
+  bufferedBytes: 1024 * 1024,
+  drainMs: 50,
+  violationsBeforeDrop: 1
+})

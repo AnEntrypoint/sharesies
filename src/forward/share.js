@@ -1,0 +1,289 @@
+import http from 'node:http'
+import { WebSocket } from 'ws'
+import { TokenBucket } from '../limits.js'
+import { FORWARD_LIMITS } from './limits.js'
+import { checkAddress, methodAllowed, requestHeaders, responseHeaders, rewriteLocation, validPath, READ_METHODS } from './rules.js'
+import { createCookieJar } from './cookies.js'
+import { CHUNK_BYTES, encodeMessage, parseGuestMessage } from './messages.js'
+
+const FRESH = Object.freeze({ agent: false, connection: 'close' })
+const SUBPROTOCOL = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/
+
+export function createForwardShare({ port, address = '127.0.0.1', label = '', headers = [], websockets = false, frameAncestor = "'none'", limits = FORWARD_LIMITS, now = Date.now, audit = () => {} }) {
+  checkAddress(address)
+  const bucket = (rate, burst) => new TokenBucket(rate, burst, now)
+  const share = {
+    requests: bucket(limits.sharePerSecond, limits.shareBurst),
+    bytes: bucket(limits.shareBytesPerSecond, limits.shareByteBurst),
+    used: 0,
+    active: 0,
+    sockets: 0
+  }
+  const hostname = address === '::1' ? '[::1]' : address
+  const authority = 'localhost:' + port
+
+  function guest({ subject, scope: initial, send, buffered = () => 0, violation = () => {} }) {
+    const requests = new Map()
+    const sockets = new Map()
+    const jar = createCookieJar({ now })
+    const rate = bucket(limits.guestPerSecond, limits.guestBurst)
+    const flow = bucket(limits.guestBytesPerSecond, limits.guestByteBurst)
+    const counts = { requests: 0, bytesIn: 0, bytesOut: 0 }
+    let scope = initial
+    let lastId = 0
+    let closed = false
+
+    const post = (header, bytes) => {
+      if (!closed) send(encodeMessage(header, bytes))
+    }
+    const log = (entry) => audit({ subject, ...entry })
+
+    const spend = (amount, direction) => {
+      counts[direction] += amount
+      share.used += amount
+      return share.used <= limits.shareBytes
+    }
+
+    const fail = (id, reason, entry = {}) => {
+      post({ t: 'error', id, reason })
+      log({ ...entry, status: 'refused', reason })
+    }
+
+    function finish(id, outcome) {
+      const r = requests.get(id)
+      if (!r) return
+      requests.delete(id)
+      share.active -= 1
+      clearTimeout(r.stall)
+      clearTimeout(r.timer)
+      clearTimeout(r.wait)
+      r.upstream?.destroy()
+      log({ method: r.method, path: r.path.split('?')[0], status: outcome ?? r.status, bytesIn: r.received, bytesOut: r.sent })
+    }
+
+    const abort = (id, reason) => {
+      if (!requests.has(id)) return
+      post({ t: 'error', id, reason })
+      finish(id, reason)
+    }
+
+    function pump(id, r, response) {
+      if (!requests.has(id)) return
+      if (buffered() > limits.bufferedBytes) {
+        r.wait = setTimeout(() => pump(id, r, response), limits.drainMs)
+        return
+      }
+      if (!r.pending?.length) {
+        const chunk = response.read()
+        if (chunk === null) {
+          if (response.readableEnded) {
+            post({ t: 'end', id })
+            return finish(id)
+          }
+          response.once(response.complete ? 'end' : 'readable', () => pump(id, r, response))
+          return
+        }
+        r.pending = chunk
+      }
+      const part = r.pending.subarray(0, CHUNK_BYTES)
+      if (!flow.take(part.length) || !share.bytes.take(part.length)) {
+        r.wait = setTimeout(() => pump(id, r, response), limits.drainMs)
+        return
+      }
+      r.pending = r.pending.subarray(part.length)
+      r.sent += part.length
+      if (r.sent > limits.responseBytes) return abort(id, 'the response is too large')
+      if (!spend(part.length, 'bytesOut')) return abort(id, 'the share has used its byte allowance')
+      post({ t: 'body', id }, part)
+      r.wait = setImmediate(() => pump(id, r, response))
+    }
+
+    function respond(id, r, response) {
+      clearTimeout(r.timer)
+      r.status = response.statusCode
+      jar.store(response.headers['set-cookie'])
+      const out = responseHeaders(response.headers, { frameAncestor })
+      const location = response.headers.location
+      if (location !== undefined) {
+        const rewritten = rewriteLocation(location, port)
+        if (rewritten === null) {
+          log({ method: r.method, path: r.path.split('?')[0], status: 'redirect blocked' })
+          return abort(id, 'the app redirected outside the shared port: ' + String(location).split('?')[0].slice(0, 200))
+        }
+        out.push(['location', rewritten])
+      }
+      post({ t: 'response', id, status: response.statusCode, headers: out })
+      response.on('error', () => abort(id, 'the app closed the response'))
+      response.on('aborted', () => abort(id, 'the app closed the response'))
+      pump(id, r, response)
+    }
+
+    function dispatch(id, r) {
+      clearTimeout(r.stall)
+      const outgoing = { ...r.headers, host: authority, connection: FRESH.connection, 'accept-encoding': 'identity' }
+      const cookie = jar.header(r.path)
+      if (cookie) outgoing.cookie = cookie
+      if (!READ_METHODS.includes(r.method)) outgoing.origin = 'http://' + authority
+      const body = Buffer.concat(r.chunks)
+      if (body.length || !READ_METHODS.includes(r.method)) outgoing['content-length'] = String(body.length)
+      let upstream
+      try {
+        upstream = http.request({ host: address, port, method: r.method, path: r.path, headers: outgoing, agent: FRESH.agent, setHost: false })
+      } catch {
+        return abort(id, 'the request could not be written')
+      }
+      r.upstream = upstream
+      r.chunks = []
+      r.timer = setTimeout(() => abort(id, 'the app did not answer in time'), limits.responseTimeoutMs)
+      upstream.on('response', (response) => respond(id, r, response))
+      upstream.on('upgrade', (_, socket) => {
+        socket.destroy()
+        abort(id, 'the app tried to upgrade the connection')
+      })
+      upstream.on('error', () => abort(id, 'the app is not answering'))
+      upstream.end(body)
+    }
+
+    function open(id, header) {
+      const entry = { method: header.method, path: typeof header.path === 'string' ? header.path.split('?')[0].slice(0, 200) : '' }
+      if (!methodAllowed(header.method, scope)) return fail(id, 'this method is not allowed for you', entry)
+      if (!validPath(header.path)) return fail(id, 'this path is not allowed', entry)
+      const clean = requestHeaders(header.headers, headers)
+      if (!clean) return fail(id, 'these headers are not allowed', entry)
+      if (!Number.isSafeInteger(header.length) || header.length < 0 || header.length > limits.requestBytes) return fail(id, 'the request body is too large', entry)
+      if (requests.size >= limits.guestRequests || share.active >= limits.shareRequests) return fail(id, 'too many requests at once', entry)
+      if (!rate.take(1) || !share.requests.take(1)) return fail(id, 'too many requests', entry)
+      if (share.used >= limits.shareBytes) return fail(id, 'the share has used its byte allowance', entry)
+      counts.requests += 1
+      share.active += 1
+      requests.set(id, {
+        method: header.method, path: header.path, headers: clean, length: header.length, received: 0, sent: 0, chunks: [], status: null,
+        stall: setTimeout(() => abort(id, 'the request body did not arrive in time'), limits.responseTimeoutMs)
+      })
+    }
+
+    function closeSocket(id, code, reason) {
+      const s = sockets.get(id)
+      if (!s) return
+      sockets.delete(id)
+      share.sockets -= 1
+      clearTimeout(s.idle)
+      s.socket.terminate()
+      post({ t: 'socket-close', id, code, reason })
+      log({ method: 'WEBSOCKET', path: s.path, status: reason })
+    }
+
+    function openSocket(id, header) {
+      const refuse = (reason) => {
+        post({ t: 'socket-close', id, code: 1008, reason })
+        log({ method: 'WEBSOCKET', path: '', status: 'refused', reason })
+      }
+      if (!websockets) return refuse('web sockets are not shared')
+      if (scope !== 'full') return refuse('web sockets need full access')
+      if (!validPath(header.path) || header.path.includes('#')) return refuse('this path is not allowed')
+      const protocols = Array.isArray(header.protocols) ? header.protocols : []
+      if (protocols.length > 8 || !protocols.every((p) => typeof p === 'string' && SUBPROTOCOL.test(p))) return refuse('these protocols are not allowed')
+      if (sockets.size >= limits.guestSockets || share.sockets >= limits.shareSockets) return refuse('too many web sockets')
+      const cookie = jar.header(header.path)
+      let socket
+      try {
+        socket = new WebSocket(`ws://${hostname}:${port}${header.path}`, protocols, {
+          perMessageDeflate: false, followRedirects: false, maxPayload: limits.socketMessageBytes, handshakeTimeout: limits.responseTimeoutMs,
+          headers: { host: authority, origin: 'http://' + authority, ...(cookie ? { cookie } : {}) }
+        })
+      } catch {
+        return refuse('the socket could not be opened')
+      }
+      const s = { socket, path: header.path.split('?')[0], parts: [], size: 0, idle: null }
+      const touch = () => {
+        clearTimeout(s.idle)
+        s.idle = setTimeout(() => closeSocket(id, 1001, 'idle'), limits.socketIdleMs)
+        s.idle.unref?.()
+      }
+      s.touch = touch
+      sockets.set(id, s)
+      share.sockets += 1
+      touch()
+      socket.on('open', () => post({ t: 'socket-open', id, protocol: socket.protocol }))
+      socket.on('error', () => closeSocket(id, 1011, 'the app socket failed'))
+      socket.on('close', (code) => closeSocket(id, code === 1005 ? 1000 : code, 'closed by the app'))
+      socket.on('message', (data, binary) => {
+        touch()
+        if (!flow.take(data.length) || !share.bytes.take(data.length)) return closeSocket(id, 1008, 'too much traffic')
+        if (buffered() > limits.bufferedBytes * 4) return closeSocket(id, 1008, 'you are not keeping up')
+        if (!spend(data.length, 'bytesOut')) return closeSocket(id, 1008, 'the share has used its byte allowance')
+        for (let at = 0; at === 0 || at < data.length; at += CHUNK_BYTES) post({ t: 'socket-data', id, binary, more: at + CHUNK_BYTES < data.length }, data.subarray(at, at + CHUNK_BYTES))
+      })
+    }
+
+    function socketData(id, header, bytes) {
+      const s = sockets.get(id)
+      if (!s) return
+      s.touch()
+      s.size += bytes.length
+      if (s.size > limits.socketMessageBytes) return closeSocket(id, 1009, 'the message is too large')
+      if (!flow.take(bytes.length) || !share.bytes.take(bytes.length)) return closeSocket(id, 1008, 'too much traffic')
+      if (!spend(bytes.length, 'bytesIn')) return closeSocket(id, 1008, 'the share has used its byte allowance')
+      s.parts.push(bytes)
+      if (header.more) return
+      if (s.socket.readyState === 1) s.socket.send(Buffer.concat(s.parts), { binary: header.binary === true })
+      s.parts = []
+      s.size = 0
+    }
+
+    const broken = (reason) => {
+      log({ method: '', path: '', status: 'refused', reason })
+      violation(reason)
+    }
+
+    post({ t: 'share', label, scope, limits: { requestBytes: limits.requestBytes, responseBytes: limits.responseBytes, requests: limits.guestRequests }, websockets })
+
+    return {
+      counts: () => ({ ...counts }),
+      receive(payload) {
+        if (closed) return
+        const message = parseGuestMessage(payload)
+        if (!message) return broken('unreadable message')
+        const { header, bytes } = message
+        const { t, id } = header
+        if (t === 'request' || t === 'socket-open') {
+          if (id <= lastId) return broken('reused request id')
+          lastId = id
+          return t === 'request' ? open(id, header) : openSocket(id, header)
+        }
+        if (t === 'socket-data') return socketData(id, header, bytes)
+        if (t === 'socket-close') return closeSocket(id, 1000, 'closed by the guest')
+        const r = requests.get(id)
+        if (!r) return
+        if (t === 'abort') return finish(id, 'aborted by the guest')
+        if (r.upstream) return broken('body after end')
+        if (t === 'body') {
+          r.received += bytes.length
+          if (r.received > r.length) return broken('body longer than announced')
+          if (!flow.take(bytes.length) || !share.bytes.take(bytes.length)) return abort(id, 'too much traffic')
+          if (!spend(bytes.length, 'bytesIn')) return abort(id, 'the share has used its byte allowance')
+          r.chunks.push(Buffer.from(bytes))
+          return
+        }
+        if (r.received !== r.length) return broken('body shorter than announced')
+        dispatch(id, r)
+      },
+      setScope(next) {
+        if (next === scope) return
+        scope = next
+        for (const [id, r] of requests) if (!methodAllowed(r.method, scope)) abort(id, 'your access changed')
+        if (scope !== 'full') for (const id of [...sockets.keys()]) closeSocket(id, 1008, 'your access changed')
+        post({ t: 'share', label, scope, websockets })
+      },
+      close(reason) {
+        for (const id of [...requests.keys()]) abort(id, reason)
+        for (const id of [...sockets.keys()]) closeSocket(id, 1001, reason)
+        post({ t: 'notice', reason })
+        closed = true
+        return counts
+      }
+    }
+  }
+
+  return { guest, usage: () => ({ bytes: share.used, requests: share.active, sockets: share.sockets }) }
+}
