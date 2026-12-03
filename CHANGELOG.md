@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A forwarding share ends when another process takes its port (Linux); relays
+  that silently return short pages are read to the end; grant resolution comes
+  from `wireweave/capabilities`.
 - `--forward <port>` with `--pair`: forward one loopback web app to granted
   members over WebRTC.
 - Forwarded request bodies stream with a 1 MiB window per request, 32 MiB per

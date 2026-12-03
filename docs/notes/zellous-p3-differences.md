@@ -38,22 +38,23 @@ when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
 2. **The sharer's own revocation.** Under the rank rule alone a named admin who
    outranks a non admin sharer overrides the sharer's revocation. Here nothing
    from anyone else overrides it: it is their machine.
-3. **The policy engine has another shape.** `wireweave` is distributed from
-   GitHub only, so sharesies pins commit 785b4c2. `decide`
-   takes a `permission`, has no `session`, `scope` or `needsPrompt`, `filters`
-   ignores the session, and there is no `health`. Grant resolution and `health`
-   are therefore written here and the guest UI would write them again. They
-   should move into `wireweave`.
+3. **Grant resolution lives in wireweave.** `wireweave/capabilities` has
+   `decide` (session through the delegation, optional `scope`), `needsPrompt`,
+   `health`, `quorum`, `filters`, `auditReaders` and `delegationState`. The caller
+   passes `now` in milliseconds and `verify`; the delegation is the parsed object
+   of a delegation event the caller has already checked. sharesies keeps no copy.
 4. **Server kick.** `decide` ignores `srvkick`. The host refuses a guest whose
    guest delegation is not newer than their server kick.
 5. **Consent prompt (T6).** It shows npub, server nickname (else published
    name) and role ids. The join date was dropped: nothing signs one.
 6. **Asking again (T8).** At most one open prompt, three per person per hour; a
    refusal holds until a newer grant. There is no "mute requests" at the host.
-7. **Paging (P6).** A filter that brings 100 or more events is read further back
-   until a page comes short, at most 40 pages; a read that cannot be finished is
-   not a good read. A relay that returns fewer than 100 per request is not
-   detected. A guest is asked only for their own session key events.
+7. **Paging (P6).** Each filter is read back from the newest event until nothing
+   older comes, so a relay that silently returns few events a request is still
+   read to the end, at most 200 requests a filter. This costs about three
+   requests a filter on every probe. A read that cannot be finished is not a good
+   read. More events in one second than a relay returns at once cannot be paged
+   to. A guest is asked only for their own session key events.
 8. **HyperDHT guests.** The delegation carries `dht`, but only WebRTC guests are
    admitted in a paired share; there is no handshake over HyperDHT.
 9. **Relays.** `ws://127.0.0.1` and `ws://[::1]` are accepted besides `wss://`.

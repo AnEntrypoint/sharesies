@@ -125,6 +125,8 @@ not released yet. Details: `docs/notes/zellous-p3-differences.md`.
 `sharesies --pair <code> --forward <port>` shares one app on `127.0.0.1` with
 people your Zellous grants name, read only unless you add `--forward-full`. The
 app sees them as this computer. The Zellous page that shows it is not released.
+Start the app first: on Linux the share ends if another process takes the port,
+which includes restarting the app. Other systems do not detect that.
 Limits and threats: `docs/notes/web-forwarding-host.md`.
 
 ## Browser / GitHub Pages client

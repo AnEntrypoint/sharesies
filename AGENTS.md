@@ -23,6 +23,9 @@
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.
 - `wireweave` is distributed from GitHub, not npm; sharesies pins a commit.
+  Grant resolution is `wireweave/capabilities`; its vectors are
+  `src/capabilities/capabilities.test.mjs` in that repository, and some red checks
+  here edit the installed copy under `node_modules`.
 - Test only helpers are `*.mjs`; `package.json` `files` lists each `src` folder.
 - `src/forward/` follows `docs/notes/web-forwarding-host.md`. The isolated share
   domain is the owner's to choose; nothing public ships before that.

@@ -181,7 +181,7 @@ directly needs a TURN server the owner configured.
 | Grant or share expiry | At the deadline, in flight responses included. |
 | Relay quorum lost | After 60 s `full` falls to `read`; after 120 s everyone is dropped. |
 | App stops listening | Requests fail with an error; the share stays until it ends. |
-| Port taken over by another process | Not detected. The host ends the share when its app stops. |
+| Port taken over by another process | Linux: the share ends. Before each request, web socket and response, and every 2 s, the listening sockets are compared with those at start; a new one is accepted only from a process that held the port then, so restarting the app ends the share. Another user's process cannot be identified, so any new listener ends it. Nothing is detected on other systems, and the share says so. A takeover between the check and the connection is seen only by the next check. |
 
 ## Audit
 
