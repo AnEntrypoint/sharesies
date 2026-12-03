@@ -20,10 +20,12 @@ const CHECKS = [
   ['host-key', 'web/src/host-link.js', 'e.detail.peerPubkey === invite.hostKey', 'Boolean(e.detail.peerPubkey)', 'web/src/host-link.test.mjs', 'host-key'],
   ['host-key', 'src/server.js', 'const keyPair = DHT.keyPair(identity.dhtSeed)', 'const { keyPair } = await deriveKeyPair(access.invites()[0].seed)', 'src/e2e.test.mjs', 'host-key: HyperDHT'],
   ['env-scrub', 'src/sandbox.js', 'if (value !== undefined && (allowed.has(fold(name)) || name.startsWith(PASSED_PREFIX))) env[name] = value', 'env[name] = value', 'src/sandbox.test.mjs', 'env-scrub'],
-  ['host-keyboard', 'src/server.js', "process.stdin.on('data', onKeys)\n    process.stdin.resume()", "process.stdin.on('data', onKeys)", 'src/cli-e2e.test.mjs', 'the CLI host in a real terminal'],
+  ['host-keyboard', 'src/server.js', "process.stdin.on('data', onKeys)", '', 'src/cli-e2e.test.mjs', 'the CLI host in a real terminal'],
   ['end-notice', 'web/src/host-link.js', 'if (fromHost(e) && !state.ended) onTrouble?.()', 'if (fromHost(e)) onTrouble?.()', 'web/src/host-link.test.mjs', 'end-notice'],
   ['jail', 'src/sandbox.js', 'cwd: cwd ? path.resolve(cwd) : home,', 'cwd: os.homedir(),', 'src/sandbox.test.mjs', 'jail:'],
-  ['shell-confirm', 'src/server.js', "if (isShellCommand(opts.command) && grants.some((g) => g.role === ROLES.input) && !opts.dangerShell) {", 'if (false) {', 'src/host-console.test.mjs', 'shell-confirm'],
+  ['shell-confirm', 'src/server.js', 'if (shell && !opts.sandbox && !opts.dangerShell) {', 'if (false) {', 'src/host-console.test.mjs', 'shell-confirm'],
+  ['sandbox-missing', 'src/contain.js', "throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + ')')", 'return null', 'src/contain.test.mjs', 'sandbox: nothing usable'],
+  ['sandbox-probe', 'src/contain.js', 'if (run.status === 0) return', 'return', 'src/contain.test.mjs', 'sandbox: one that cannot start'],
   ['audit', 'src/audit.js', 'if (!rejections.take()) {', 'if (false) {', 'src/audit.test.mjs', 'audit:'],
   ['audit-content', 'src/session.js', 'if (this.audit.includeContent) this.audit.record', 'this.audit.record', 'src/roles.test.mjs', 'audit: joins'],
   ['unknown-flag', 'sharesies.mjs', "else if (a.startsWith('--')) throw new Error(", "else if (a.startsWith('--')) String(", 'src/host-console.test.mjs', 'unknown-flag'],
@@ -44,10 +46,18 @@ for (const [id, file, safeguard, removed, testFile, pattern] of CHECKS) {
     failures += 1
     continue
   }
+  const witness = () => spawnSync(process.execPath, ['--test', '--test-force-exit', '--test-name-pattern=' + pattern, testFile], { cwd: root, encoding: 'utf8', timeout: 60000 })
+  const baseline = witness()
+  if (baseline.status !== 0 || !/^(# |ℹ )pass [1-9]/m.test(baseline.stdout)) {
+    console.log('VACUOUS ' + id + ': ' + pattern + ' does not pass on the unchanged tree')
+    console.log(baseline.stdout.slice(-1500) + baseline.stderr.slice(-500))
+    failures += 1
+    continue
+  }
   restore = () => fs.writeFileSync(target, original)
   try {
     fs.writeFileSync(target, original.replace(safeguard, () => removed))
-    const run = spawnSync(process.execPath, ['--test', '--test-force-exit', '--test-name-pattern=' + pattern, testFile], { cwd: root, encoding: 'utf8', timeout: 60000 })
+    const run = witness()
     const failed = /^# fail [1-9]|^ℹ fail [1-9]/m.test(run.stdout) || run.error?.code === 'ETIMEDOUT'
     console.log((failed ? 'red    ' : 'NOT RED ') + id + ' (' + file + ' -> ' + pattern + ')')
     if (!failed) {

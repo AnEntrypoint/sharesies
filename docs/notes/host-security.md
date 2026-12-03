@@ -68,7 +68,8 @@ safeguard and requires the named test to fail.
 | A9 | An impostor serves a fake terminal and collects keystrokes | HyperDHT: Noise checks the host key in the invite. WebRTC: the guest connects only to, and reads only from, that key | An invite altered before it reaches the guest names the attacker's key. Send invites over a channel you trust | `host-key` |
 | A10 | Another browser guest writes into my terminal | Frames from peers other than the host key are ignored | none known | `host-key` |
 | A11 | The shared program reads host secrets | The child gets an allow list of variables, a fresh empty `HOME` and, unless `--cwd` is given, a fresh empty working directory | **Not a sandbox.** The program runs as the host user: absolute paths, `/proc/<host pid>/environ`, the network and the audit log are all reachable by anyone who can make it run commands | `env-scrub`, `jail` |
-| A12 | A shell is shared with input by accident | Sharing a shell with any input invite needs a typed confirmation, or `--danger-shell` | Detection is by program name. Editors, pagers and REPLs can start shells, so an input invite to them is the same as a shell | `shell-confirm` |
+| A12 | A shell is shared with input by accident | Sharing a shell with any input invite is refused unless `--sandbox` is active or `--danger-shell` is given | Detection is by program name. Editors, pagers and REPLs can start shells, so an input invite to them is the same as a shell | `shell-confirm` |
+| A17 | The host believes the app is contained when it is not | `--sandbox` starts a trial program in bubblewrap, firejail or docker before sharing and refuses to share if none runs it; the banner and audit log name the one used | The trial shows the sandbox starts, not that it holds. Strength is the tool's own | `sandbox-missing`, `sandbox-probe` |
 | A13 | Nobody can say who joined or what was refused | JSON lines audit log, mode 0600: start, invites, joins, leaves with input counts, refusals, role changes, kicks, revokes, end. No terminal content unless `--audit-content` (input only) | The log is not signed, not rotated and can be changed by the host user, so by the shared program too | `audit`, `audit-content` |
 | A14 | A weak `--key` lets a view guest work out the input invite | `--key` must be at least 32 characters | A long but guessable key is still guessable | `weak-key` |
 | A15 | A mistyped safety flag is ignored | Unknown flags are an error | none known | `unknown-flag` |
@@ -76,12 +77,24 @@ safeguard and requires the named test to fail.
 
 ## What an input grant means
 
-Treat an input invite as a login as the host user. The safeguards above limit
-who gets it, for how long and how it is traced. They do not limit what the
-shared program can do. Real containment needs a separate user account or a
-container, started by the host operator around `sharesies`. Unprivileged user
-namespaces are disabled on the build host, so no built in jail was written or
-claimed.
+Without `--sandbox`, **an input guest acts as you, the host user, on this
+machine.** Roles, limits, expiry and the audit log decide who gets input, for how
+long and how it is traced. They do not limit what the shared program can do.
+
+With `--sandbox` the program runs with no network and with only its working
+directory and fresh HOME writable:
+
+| Tool | Reads it can still make |
+| --- | --- |
+| bubblewrap | `/usr`, `/etc` and the system library directories, read only |
+| firejail | every world readable file outside your home, read only |
+| docker | only the image and the working directory, mounted at `/work` |
+
+A sandbox is not a guarantee against a kernel or sandbox escape. `--cwd` makes
+that directory writable inside it. The build host has no working sandbox
+(bubblewrap lacks user namespaces, firejail is absent, no docker daemon), so the
+three command lines are tested with stand-ins and **have not been witnessed
+against the real tools**.
 
 ## Revocation timing
 

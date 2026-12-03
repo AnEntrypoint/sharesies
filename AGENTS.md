@@ -4,7 +4,11 @@
   HyperDHT testnet and a local nostr relay, and needs the node-datachannel
   binary (fetched on first use).
 - `node scripts/red-checks.mjs [id ...]` removes one safeguard at a time and
-  requires its test to fail. It edits source files in place and restores them.
+  requires its test to pass first and fail without it. It edits source files in
+  place and restores them.
+- The build host has no working sandbox: `bwrap` lacks user namespaces,
+  firejail is absent and no docker daemon runs. `src/contain.test.mjs` uses
+  stand-ins.
 - Separate processes on a local HyperDHT testnet often fail to connect on the
   build host (plain hyperdht shows it too). Tests keep guests in the process
   that owns the testnet.

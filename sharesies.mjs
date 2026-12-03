@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { createInterface } from 'node:readline/promises'
-import { runServer, defaultShell, RUN_COMMAND, SHELL_WARNING } from './src/server.js'
+import { runServer, defaultShell, RUN_COMMAND } from './src/server.js'
 import { runClient } from './src/client.js'
 import { parseGrant } from './src/access.js'
 import { parseDuration } from './src/limits.js'
-import { isShellCommand } from './src/sandbox.js'
+import { SANDBOX_KINDS } from './src/contain.js'
 import { VERSION } from './src/version.js'
-
-const CONFIRM_PHRASE = 'share my shell'
 
 const HELP = `sharesies — realtime shared TUI over HyperDHT
 
@@ -26,13 +23,19 @@ WHO MAY DO WHAT:
   --expires <time>         Stop sharing after 30m, 2h, 1d ... (default 4h, max 7d)
   --key <32+ characters>   Same invites and host key on every run
   --identity <file>        Keep the host key in this file (created if missing)
-  --danger-shell           Skip the confirmation for sharing a shell with input
+  --danger-shell           Share a shell with input without a sandbox
+
+CONTAINMENT (without it an input guest acts as you on this machine):
+  --sandbox                Run the app in bubblewrap, firejail or docker,
+                           whichever works here; refuse to share if none does
+  --sandbox-kind <name>    Require one of ${SANDBOX_KINDS.join(', ')}
+  --sandbox-image <image>  Docker image, already pulled (default debian:stable-slim)
 
 WHAT THE APP SEES:
   --cwd <dir>              Run in this directory (default: a new empty one)
   --pass-env <NAME>        Let one more environment variable through (repeatable)
-                           HOME is always a new empty directory. This is not a
-                           sandbox: the app still runs as your user.
+                           HOME is always a new empty directory. These two are
+                           not a sandbox: the app still runs as your user.
 
 AUDIT:
   --audit-log <file>       Default ~/.sharesies/audit.log
@@ -109,6 +112,7 @@ const SWITCHES = {
   '--web': 'web',
   '--input': 'input',
   '--danger-shell': 'dangerShell',
+  '--sandbox': 'sandbox',
   '--audit-content': 'auditContent',
   '--rtc-udp-mux': 'rtcUdpMux'
 }
@@ -122,6 +126,8 @@ const VALUES = {
   '--invite': (out, v) => out.invites.push(parseGrant(v)),
   '--expires': (out, v) => { out.expiresMs = parseDuration(v) },
   '--cwd': (out, v) => { out.cwd = v },
+  '--sandbox-kind': (out, v) => { out.sandbox = v },
+  '--sandbox-image': (out, v) => { out.sandboxImage = v },
   '--pass-env': (out, v) => out.passEnv.push(v),
   '--audit-log': (out, v) => { out.auditLog = v },
   '--web-base': (out, v) => { out.webBase = v },
@@ -144,15 +150,6 @@ export function parseArgs(argv) {
     else out.positionals.push(a)
   }
   return out
-}
-
-async function confirmShell() {
-  if (!process.stdin.isTTY) throw new Error(SHELL_WARNING + '; add --danger-shell to accept this without a prompt')
-  const prompt = createInterface({ input: process.stdin, output: process.stderr })
-  const answer = await prompt.question(`WARNING: ${SHELL_WARNING}.\nType "${CONFIRM_PHRASE}" to continue: `)
-  prompt.close()
-  if (answer.trim() !== CONFIRM_PHRASE) throw new Error('not confirmed, nothing was shared')
-  return true
 }
 
 async function main() {
@@ -195,11 +192,9 @@ async function main() {
   }
 
   const [command, ...appArgs] = appParts
-  const typing = args.input || args.invites.some((i) => i.role === 'input')
-  const dangerShell = args.dangerShell || (typing && isShellCommand(command) ? await confirmShell() : false)
   const { connect, positionals, app, shell, help, version, ...options } = args
 
-  return await runServer({ ...options, command, args: appArgs, dangerShell })
+  return await runServer({ ...options, command, args: appArgs })
 }
 
 // npx/bunx launch this file through a symlink in node_modules/.bin, while

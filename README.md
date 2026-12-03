@@ -55,7 +55,8 @@ npx github:AnEntrypoint/sharesies --input --cwd . vim       # one invite can typ
 npx github:AnEntrypoint/sharesies --invite ana --invite bo:input htop   # one invite per person
 npx github:AnEntrypoint/sharesies --expires 30m htop        # default 4h, at most 7d
 npx github:AnEntrypoint/sharesies --key <32+ random chars> htop   # same invites every run
-npx github:AnEntrypoint/sharesies --input --shell           # asks you to confirm
+npx github:AnEntrypoint/sharesies --input --sandbox --shell # a shell, contained
+npx github:AnEntrypoint/sharesies --input --danger-shell --shell   # a shell as you
 ```
 
 | Flag | Meaning |
@@ -65,7 +66,8 @@ npx github:AnEntrypoint/sharesies --input --shell           # asks you to confir
 | `--cwd dir`, `--pass-env NAME` | what the app can see by default |
 | `--audit-log file`, `--audit-content` | log of joins, leaves, input counts and refusals; typed content only on request |
 | `--identity file` | keep the host key (automatic with `--key`) |
-| `--danger-shell` | share a shell with input without the prompt |
+| `--sandbox`, `--sandbox-kind name`, `--sandbox-image ref` | run the app in bubblewrap, firejail or docker |
+| `--danger-shell` | share a shell with input without a sandbox |
 | `--bootstrap host:port` | use a private DHT (host and guests) |
 
 While sharing, press `Ctrl+]` in the host terminal: `l` list guests, `k N` kick,
@@ -156,7 +158,7 @@ npm run dev:web    # rebuild web/bundle.js on change
 npm run build:web  # one-off production build
 ```
 
-Then serve `web/` with any static file server and open it with `#<seed>`
+Then serve `web/` with any static file server and open it with `#<invite>`
 from a locally running `npx github:AnEntrypoint/sharesies --web <app>`.
 
 ### NAT traversal tuning
@@ -220,9 +222,13 @@ relay (still works, just extra latency/bandwidth cost on the relay operator).
 ## Security
 
 Read [the host threat model](docs/notes/host-security.md). In short: an invite is
-a bearer secret; a read-only guest sees everything on screen; an input guest acts
-as your user inside the app; the scrubbed environment and empty directory are not
-a sandbox. Use a separate account or a container for people you do not trust.
+a bearer secret, and a read-only guest sees everything on screen.
+
+**Without a sandbox, an input guest acts as you on your machine.** The scrubbed
+environment and empty directory are not a sandbox. `--sandbox` uses bubblewrap,
+firejail or docker if one of them works, says which, and refuses to share if none
+does. A shell with an input invite is refused unless `--sandbox` is active or you
+type `--danger-shell`.
 
 ---
 
@@ -240,7 +246,7 @@ host.panic()
 ```
 
 `runServer` also takes `input`, `key`, `identity`, `expiresMs`, `cwd`, `passEnv`,
-`auditLog`, `auditContent`, `dangerShell` and `web`.
+`auditLog`, `auditContent`, `sandbox`, `sandboxImage`, `dangerShell` and `web`.
 
 ---
 

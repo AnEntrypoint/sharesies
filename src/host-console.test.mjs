@@ -50,8 +50,9 @@ test('weak-key: a short key is refused and invites cannot be derived from one an
   assert.notDeepEqual(createHostIdentity().dhtSeed, createHostIdentity().dhtSeed)
 })
 
-test('shell-confirm: a shell with an input invite needs an explicit yes', async () => {
+test('shell-confirm: a shell with an input invite needs a sandbox or --danger-shell', async () => {
   await assert.rejects(runServer({ command: 'bash', input: true, expiresMs: -1 }), /run any command as you/)
   await assert.rejects(runServer({ command: 'sh', invites: ['bob:input'], expiresMs: -1 }), /run any command as you/)
   await assert.rejects(runServer({ command: 'bash', input: true, dangerShell: true, expiresMs: -1 }), /expire/)
+  await assert.rejects(runServer({ command: 'bash', input: true, sandbox: true, expiresMs: -1 }), /expire/)
 })

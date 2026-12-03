@@ -18,13 +18,14 @@ import { createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandb
 import { createHostConsole } from './host-console.js'
 import { formatInvite } from './invite.js'
 import { VERSION } from './version.js'
+import { findSandbox } from './contain.js'
 import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
 // unrelated package named `sharesies` is), so invites must name the GitHub repo.
 export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'
 
-export const SHELL_WARNING = 'sharing a shell with input lets every holder of an input invite run any command as you'
+export const SHELL_WARNING = 'without a sandbox, sharing a shell with input lets every holder of an input invite run any command as you'
 
 export function defaultShell() {
   if (process.platform === 'win32') return process.env.COMSPEC || 'cmd.exe'
@@ -37,10 +38,12 @@ export async function runServer(opts = {}) {
   }
   const extra = (opts.invites || []).map((g) => (typeof g === 'string' ? parseGrant(g) : g))
   const grants = defaultGrants({ input: opts.input, extra })
-  if (isShellCommand(opts.command) && grants.some((g) => g.role === ROLES.input) && !opts.dangerShell) {
-    throw new Error(SHELL_WARNING + '; confirm with --danger-shell (SDK: dangerShell: true)')
+  const shell = isShellCommand(opts.command) && grants.some((g) => g.role === ROLES.input)
+  if (shell && !opts.sandbox && !opts.dangerShell) {
+    throw new Error(SHELL_WARNING + '; use --sandbox, or accept this with --danger-shell (SDK: sandbox or dangerShell)')
   }
   const expiresMs = checkExpiry(opts.expiresMs ?? DEFAULT_EXPIRY_MS)
+  const sandbox = opts.sandbox ? findSandbox(opts.sandbox === true ? 'auto' : opts.sandbox, { image: opts.sandboxImage }) : null
   const key = opts.key ?? opts.seed
   const master = masterKey(key)
   const identity = createHostIdentity({ file: opts.identity ?? (key ? path.join(stateDir(), 'identity') : null) })
@@ -76,11 +79,15 @@ export async function runServer(opts = {}) {
   const width = process.stdout.columns || 80
   const height = process.stdout.rows || 24
 
+  const env = scrubbedEnv(process.env, { home: jail.home, cwd: jail.cwd, pass: opts.passEnv })
+  const run = sandbox ? sandbox.wrap({ command, args, home: jail.home, cwd: jail.cwd, env }) : { command, args }
+
   const session = createSharedSession({
-    command,
-    args,
+    command: run.command,
+    args: run.args,
+    reap: run.reap,
     cwd: jail.cwd,
-    env: scrubbedEnv(process.env, { home: jail.home, cwd: jail.cwd, pass: opts.passEnv }),
+    env,
     width,
     height,
     localTTY,
@@ -201,6 +208,7 @@ export async function runServer(opts = {}) {
 
   audit.record('session-start', {
     version: VERSION,
+    sandbox: sandbox?.kind ?? null,
     app: path.basename(command),
     host: hostKey,
     webHost: rtc?.hostKey ?? null,
@@ -213,6 +221,7 @@ export async function runServer(opts = {}) {
   console.log('------------------------------------------------------')
   console.log('App:       ' + (args.length ? `${command} ${args.join(' ')}` : command))
   console.log('Directory: ' + jail.cwd)
+  console.log('Sandbox:   ' + (sandbox ? sandbox.title : 'none (guests with input act as you on this machine)'))
   console.log('Host key:  ' + hostKey)
   console.log('Expires:   ' + new Date(expiresAt).toISOString())
   console.log('Audit log: ' + audit.file)
@@ -227,7 +236,7 @@ export async function runServer(opts = {}) {
     console.log('Browser access is unavailable: ' + rtcError)
   }
   console.log('')
-  if (access.allowsInput) console.log('Warning: whoever holds an input invite acts as you inside this app.')
+  if (access.allowsInput && !sandbox) console.log('Warning: whoever holds an input invite acts as you inside this app.')
   console.log('The session ends when the app exits. Ctrl+C closes sharesies.')
   if (localTTY) console.log('Ctrl+] manages guests (list, kick, revoke, panic).')
   console.log('')
@@ -331,7 +340,6 @@ export async function runServer(opts = {}) {
     // terminal line-buffering it until Enter.
     process.stdin.setRawMode(true)
     process.stdin.on('data', onKeys)
-    process.stdin.resume()
     process.stdout.on('resize', onSize)
     restoreTerminal = () => {
       process.stdin.setRawMode(false)

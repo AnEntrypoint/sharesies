@@ -12,7 +12,7 @@ import { connectSession } from './client.js'
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const nap = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-test('the CLI host in a real terminal: confirm a shell, then list, revoke and panic from its keyboard', { skip: process.platform === 'win32', timeout: 80000 }, async (t) => {
+test('the CLI host in a real terminal: refuse a bare shell, then list, revoke and panic from its keyboard', { skip: process.platform === 'win32', timeout: 80000 }, async (t) => {
   const testnet = await createTestnet(3)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-cli-'))
   const env = { ...process.env, SHARESIES_HOME: dir, SHARESIES_TEST_MARKER: 'inherited' }
@@ -54,13 +54,9 @@ test('the CLI host in a real terminal: confirm a shell, then list, revoke and pa
   }
 
   const refused = open(['--shell', '--input'])
-  await until(() => refused.out.includes('to continue'), 'shell prompt')
-  refused.pty.write('yes\r')
-  await until(() => refused.exited && refused.out.includes('nothing was shared'), 'refusal')
+  await until(() => refused.exited && refused.out.includes('use --sandbox'), 'refusal')
 
-  const host = open(['--shell', '--input'])
-  await until(() => host.out.includes('to continue'), 'shell prompt')
-  host.pty.write('share my shell\r')
+  const host = open(['--shell', '--input', '--danger-shell'])
   await until(() => [...host.out.matchAll(/--connect [0-9a-f]{64}\.[0-9a-f]{64}/g)].length === 2, 'invites')
   const [view, input] = [...host.out.matchAll(/--connect ([0-9a-f]{64}\.[0-9a-f]{64})/g)].map((m) => m[1])
 

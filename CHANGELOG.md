@@ -25,9 +25,12 @@ browser accepted terminal data from any peer in the room.
   short list of environment variables (`--cwd`, `--pass-env`).
 - `--key` needs at least 32 characters.
 - Unknown flags are errors.
+- A shell with an input invite is refused unless `--sandbox` is active or
+  `--danger-shell` is given. There is no confirmation prompt.
 
 ### Added
 
 - Roles, kick, revoke and panic (`Ctrl+]` in the host terminal), an audit log,
   resize clamps, rate, size and client limits.
 - `--version`.
+- `--sandbox` (bubblewrap, firejail or docker).
