@@ -8,6 +8,9 @@
 - Separate processes on a local HyperDHT testnet often fail to connect on the
   build host (plain hyperdht shows it too). Tests keep guests in the process
   that owns the testnet.
+- `tt-native` does not close PTY masters on exec. A force-killed host leaves its
+  app running (find strays by a cwd under `sharesies-jail-*`), and a host spawned
+  under `tt-native` never sees its terminal hang up.
 - CI only builds the web client; checks run on the build host.
 - The threat model is `docs/notes/host-security.md`.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies
