@@ -1,0 +1,128 @@
+# Host side threat model
+
+Scope: the machine that runs `sharesies` and shares a program. Guests,
+relays, DHT nodes and the shared program itself are treated as able to
+misbehave. "v1.0.6" below means commit 2463795, the tree this work started
+from.
+
+## Assets
+
+- The host user's files, secrets, shell, network position and SSH agent.
+- The running program and everything it can reach.
+- What is on screen, and every keystroke typed into it.
+- The host's identity: a guest must reach this host and no impostor.
+
+## Who could do what in v1.0.6
+
+| Actor | Could do |
+| --- | --- |
+| Anyone given the seed | See everything, type anything, resize to any size, for as long as the host ran. |
+| Anyone watching public Nostr relays, `--web` only, **without the seed** | Read the room id from the host's presence event, join the room, see everything and type. |
+| Any peer in a `--web` room | Crash the host with a two byte resize frame. Send terminal output to other browser guests. Claim to be the host by naming itself `host`. |
+| Any seed holder, HyperDHT | Listen on the same key pair as the host and impersonate it, because host and guests derived one key pair from the seed. |
+| The shared program | Read the host's whole environment (tokens, `SSH_AUTH_SOCK`), start in the home directory. |
+| The host operator | Nothing short of killing the process: no list of guests, no kick, no revoke, no expiry, no log. |
+
+The relay case was the worst one. wireweave publishes the room name in a clear
+`room` tag and in the content of kind 30078 presence events, and the v1.0.6
+host added every peer that opened a data channel to the shared session. The
+seed was never needed.
+
+## Roles and capabilities now
+
+| Role | See output | Type | Resize the shared terminal |
+| --- | --- | --- | --- |
+| host (local keyboard) | yes | yes | yes |
+| input | yes | yes | yes, clamped |
+| view (default) | yes | no, dropped at the host | no |
+
+A role comes from an invite. The host holds a master secret; each invite seed
+is a one way hash of it, the role and a name, so a view invite cannot be turned
+into an input invite. An invite reads `<seed>.<host public key>`.
+
+- HyperDHT: the host listens on its own identity key pair. A guest connects
+  with the key pair derived from its invite seed, Noise authenticates both
+  ends, and the firewall refuses any key that is not a live invite.
+- WebRTC: the room is derived from the host's public key and is assumed public.
+  A peer receives nothing until it sends an HMAC, keyed by an invite seed, over
+  the host key and its own signalling key. The browser accepts frames only
+  from the host key named in the invite.
+
+## Abuse cases
+
+Each row has a red check in `scripts/red-checks.mjs`: it removes the named
+safeguard and requires the named test to fail.
+
+| # | Abuse | What stops it | What is left | Red check |
+| --- | --- | --- | --- | --- |
+| A1 | A stranger who saw the room on a relay joins and types | No client exists until the HMAC proof matches a live invite; wrong or missing proof drops and bans that peer | Presence metadata (that a host is online, its key, its relays, guest IP addresses in ICE candidates) stays public | `rtc-auth` |
+| A2 | A view guest types | `SharedSession.input` drops stdin from any client without the input role; clients also do not send it | A view guest still sees everything on screen | `viewer-input` |
+| A3 | A view guest, or a flood of sizes, resizes the terminal | Only input clients may resize; sizes are clamped to 10-500 by 4-200 and rate limited | An input guest can still shrink the view for everyone within the clamp | `viewer-resize`, `resize-clamp` |
+| A4 | Input flood or huge message | 8 KiB per message, token buckets for bytes and messages, disconnect after 100 refusals | HyperDHT and the data channel have already buffered a frame before it is measured. Output to a slow guest is buffered without a cap | `input-size`, `input-rate` |
+| A5 | Short or malformed frame crashes the host | Frames are length checked before they are read | Parsers inside hyperdht, protomux, wireweave and node-datachannel are trusted | `short-frame` |
+| A6 | Too many guests | 16 clients; 32 WebRTC peers; an unauthenticated peer is dropped after 10 s | Someone who knows the host key can keep the 32 peer slots busy with fresh keys and block new browser joins. HyperDHT guests are unaffected | `client-cap` |
+| A7 | A guest keeps access after the host wants them gone | Kick drops one connection; revoking its invite drops everyone on it and refuses it afterwards | A kicked guest who still holds the invite can come back; revoke the invite. Guests sharing one invite cannot be told apart, so give each person their own with `--invite name` | `kick`, `revoke` |
+| A8 | A forgotten session stays open for days | Sharing ends after 4 h by default, 7 days at most; input is refused after the deadline even if the timer is late | A host clock that is moved backwards moves the deadline | `expiry` |
+| A9 | An impostor serves a fake terminal and collects keystrokes | HyperDHT: Noise checks the host key in the invite. WebRTC: the guest connects only to, and reads only from, that key | An invite altered before it reaches the guest names the attacker's key. Send invites over a channel you trust | `host-key` |
+| A10 | Another browser guest writes into my terminal | Frames from peers other than the host key are ignored | none known | `host-key` |
+| A11 | The shared program reads host secrets | The child gets an allow list of variables, a fresh empty `HOME` and, unless `--cwd` is given, a fresh empty working directory | **Not a sandbox.** The program runs as the host user: absolute paths, `/proc/<host pid>/environ`, the network and the audit log are all reachable by anyone who can make it run commands | `env-scrub`, `jail` |
+| A12 | A shell is shared with input by accident | Sharing a shell with any input invite needs a typed confirmation, or `--danger-shell` | Detection is by program name. Editors, pagers and REPLs can start shells, so an input invite to them is the same as a shell | `shell-confirm` |
+| A13 | Nobody can say who joined or what was refused | JSON lines audit log, mode 0600: start, invites, joins, leaves with input counts, refusals, role changes, kicks, revokes, end. No terminal content unless `--audit-content` (input only) | The log is not signed, not rotated and can be changed by the host user, so by the shared program too | `audit`, `audit-content` |
+| A14 | A weak `--key` lets a view guest work out the input invite | `--key` must be at least 32 characters | A long but guessable key is still guessable | `weak-key` |
+| A15 | A mistyped safety flag is ignored | Unknown flags are an error | none known | `unknown-flag` |
+| A16 | Input from one guest attacks the others' terminals: output can carry escape sequences such as clipboard writes | Only input guests can cause output, and they are chosen by the host | Output is passed through unfiltered to the host terminal and every guest | not defended |
+
+## What an input grant means
+
+Treat an input invite as a login as the host user. The safeguards above limit
+who gets it, for how long and how it is traced. They do not limit what the
+shared program can do. Real containment needs a separate user account or a
+container, started by the host operator around `sharesies`. Unprivileged user
+namespaces are disabled on the build host, so no built in jail was written or
+claimed.
+
+## Revocation timing
+
+| Event | Effect |
+| --- | --- |
+| Kick, revoke, panic, role change | Immediate in the host process: the next input from that client is refused before it reaches the PTY. The transport is closed within a second. |
+| Expiry | At the deadline; input is also checked against the clock on every message. |
+| Host process killed | Every connection dies with it; guests notice by keepalive, about 5 to 15 s. |
+
+All revocation is local to the host process. It needs no relay. With `--key`,
+invites are the same after a restart, so a revoked invite works again then;
+change the key to retire it for good.
+
+## Relay and DHT failure
+
+- Relays down: new browser guests cannot find the host; connected data channels
+  keep working; kick, revoke and expiry keep working.
+- A hostile relay can withhold or replay signalling. It cannot forge it
+  (signatures are checked) or pass the invite proof.
+- DHT down: new CLI guests cannot connect.
+- TURN relays are third party (public demo credentials from wireweave). They see
+  encrypted traffic, addresses and volume.
+
+## Host controls
+
+In the host terminal, `Ctrl+]` then:
+
+| Keys | Action |
+| --- | --- |
+| `l` | list guests |
+| `k` number Enter | kick that guest |
+| `x` number Enter | revoke that guest's invite |
+| `r` number Enter | make that guest read-only |
+| `g` number Enter | give that guest input (only if the session was started with an input invite) |
+| `p` | panic: drop everyone, revoke everything, stop sharing |
+
+Only the local keyboard reaches this menu; guest bytes go straight to the PTY.
+The SDK exposes the same actions on the object `runServer` returns.
+
+## Not covered
+
+- Identity of people. An invite is a bearer secret. Binding a grant to a
+  person's key is the Zellous work in `zellous-host-contract.md`.
+- Per person consent prompts before first input.
+- Output recording (there is none).
+- A compromised host machine.
