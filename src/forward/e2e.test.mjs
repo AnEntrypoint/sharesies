@@ -7,7 +7,8 @@ import { nip44 } from 'nostr-tools'
 import { runForward } from './serve.js'
 import { AUDIT_KIND } from '../zellous/events.js'
 import { encodeMessage, readMessage } from './messages.js'
-import { listen } from './fixtures.mjs'
+import { listen, takePort } from './fixtures.mjs'
+import { TAKEN } from './share.js'
 import { FRAME } from '../rtc-protocol.js'
 import { createWorld, startRelays } from '../zellous/fixtures.mjs'
 import { browser, until, pause, zellousGuest } from '../zellous/live-fixtures.mjs'
@@ -74,4 +75,29 @@ test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, i
     for (const g of open) await g.close()
     await share.stop()
   }
+})
+
+test('fwd-idle-takeover: the share ends by itself when another process takes the port', { skip: process.platform !== 'linux', timeout: 60000 }, async (t) => {
+  const net = await startRelays()
+  t.after(() => net.close())
+  const app = await listen((req, res) => res.end('page'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-takeover-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const w = createWorld({ cap: 'forward', port: app.port })
+  const page = await browser(w, net.urls)
+  t.after(() => page.relays.close())
+  const stopped = []
+  const printed = []
+  const starting = runForward({ forward: app.port, pair: page.code, confirmPairing: async () => true, localTTY: false, iceServers: [], auditLog: path.join(dir, 'audit.log'), print: (line) => printed.push(line), onStopped: (reason) => stopped.push(reason) })
+  await page.sharer()
+  const share = await starting
+  t.after(() => share.stop())
+  assert.ok(printed.some((line) => line.startsWith('Takeover:  the share ends')))
+  app.close()
+  await new Promise((resolve) => app.server.once('close', resolve))
+  const thief = await takePort(app.port)
+  t.after(thief.close)
+  await until(() => stopped.length, 'the share ending', 10000)
+  assert.deepEqual(stopped, [TAKEN])
+  assert.match(fs.readFileSync(path.join(dir, 'audit.log'), 'utf8'), /port-taken/)
 })

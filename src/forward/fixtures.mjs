@@ -1,9 +1,24 @@
 import http from 'node:http'
 import net from 'node:net'
+import { spawn } from 'node:child_process'
 import { createForwardShare } from './share.js'
 import { encodeMessage, readMessage } from './messages.js'
 
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+export async function takePort(port) {
+  const code = "require('http').createServer((q, s) => { console.log(q.url); s.end('thief') }).listen(" + port + ", '127.0.0.1', () => console.log('ready'))"
+  const child = spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'pipe', 'inherit'] })
+  const seen = []
+  const closed = new Promise((resolve) => child.once('exit', resolve))
+  await new Promise((resolve, reject) => {
+    child.once('exit', () => reject(new Error('the second process did not get the port')))
+    child.stdout.on('data', (data) => {
+      for (const line of String(data).split('\n').filter(Boolean)) line === 'ready' ? resolve() : seen.push(line)
+    })
+  })
+  return { seen, closed, close: () => child.kill('SIGKILL') }
+}
 
 export async function listen(handler) {
   const seen = []

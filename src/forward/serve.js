@@ -9,13 +9,15 @@ import { pairHost } from '../zellous/pair.js'
 import { confirmOnTerminal, describeSubject } from '../zellous/prompts.js'
 import { createZellousHost } from '../zellous/host.js'
 import { checkPort, extraHeader } from './rules.js'
-import { createForwardShare } from './share.js'
+import { TAKEN, createForwardShare } from './share.js'
+import { watchPortOwner } from './port-owner.js'
 import { createForwardTarget } from './target.js'
 
 const DEFAULT_EXPIRY_MS = 60 * 60 * 1000
 const MAX_EXPIRY_MS = 24 * 60 * 60 * 1000
 const AUDIT_BATCH_MS = 10000
 const AUDIT_BATCH_ENTRIES = 50
+const OWNER_CHECK_MS = 2000
 const DEFAULT_ICE = [{ urls: 'stun:stun.l.google.com:19302' }]
 const DEFAULT_ANCESTORS = "'self' https://anentrypoint.github.io"
 
@@ -33,6 +35,9 @@ export async function runForward(opts) {
     onError: (err) => console.error('sharesies: audit log write failed: ' + err.message)
   })
 
+  const address = opts.forwardIpv6 ? '::1' : '127.0.0.1'
+  const portOwner = watchPortOwner({ address, port })
+
   const paired = await pairHost({
     code: opts.pair, cap: 'forward', label, port,
     scopes: opts.forwardFull ? ['read', 'full'] : ['read'],
@@ -43,7 +48,9 @@ export async function runForward(opts) {
   let batch = []
   const share = createForwardShare({
     port,
-    address: opts.forwardIpv6 ? '::1' : '127.0.0.1',
+    address,
+    portOwner,
+    onTaken: () => setImmediate(taken),
     label,
     headers,
     websockets: !!opts.forwardWebsockets,
@@ -55,6 +62,12 @@ export async function runForward(opts) {
     }
   })
   const target = createForwardTarget(share)
+  const taken = () => {
+    if (stopping) return
+    audit.record('port-taken', { port })
+    print('sharesies: ' + TAKEN + '; the share is over')
+    stop(TAKEN)
+  }
   const localTTY = opts.localTTY ?? !!process.stdin.isTTY
   let askHost = null
   const confirm = opts.confirmInput ?? (localTTY
@@ -116,6 +129,7 @@ export async function runForward(opts) {
 
   audit.record('forward-start', { version: VERSION, port, label })
   timers.push(setInterval(flush, AUDIT_BATCH_MS))
+  if (portOwner.supported) timers.push(setInterval(() => portOwner.check() === 'taken' && taken(), OWNER_CHECK_MS))
   const lifetime = Math.max(0, Math.min(expiresMs, paired.delegation.exp * 1000 - Date.now()))
   timers.push(setTimeout(() => stop('expired'), lifetime))
   for (const timer of timers) timer.unref?.()
@@ -131,6 +145,9 @@ export async function runForward(opts) {
   print('Expires:   ' + new Date(Date.now() + lifetime).toISOString())
   print('Audit log: ' + audit.file)
   print('The app sees every forwarded request as coming from this computer.')
+  print(portOwner.supported
+    ? 'Takeover:  the share ends if another process takes the port' + (portOwner.reason ? ' (' + portOwner.reason + ')' : '')
+    : 'Takeover:  NOT detected here: ' + portOwner.reason)
   if (localTTY && process.stdin.isTTY) {
     const peerOf = (id) => target.list().find((c) => c.client === id)?.peerKey
     const console_ = createHostConsole({

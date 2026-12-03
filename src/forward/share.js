@@ -7,9 +7,10 @@ import { createCookieJar } from './cookies.js'
 import { CHUNK_BYTES, encodeMessage, parseGuestMessage } from './messages.js'
 
 const FRESH = Object.freeze({ agent: false, connection: 'close' })
+export const TAKEN = 'the forwarded port was taken over by another process'
 const SUBPROTOCOL = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/
 
-export function createForwardShare({ port, address = '127.0.0.1', label = '', headers = [], websockets = false, frameAncestor = "'none'", limits = FORWARD_LIMITS, now = Date.now, audit = () => {} }) {
+export function createForwardShare({ port, address = '127.0.0.1', label = '', headers = [], websockets = false, frameAncestor = "'none'", limits = FORWARD_LIMITS, now = Date.now, audit = () => {}, portOwner = null, onTaken = () => {} }) {
   checkAddress(address)
   const bucket = (rate, burst) => new TokenBucket(rate, burst, now)
   const share = {
@@ -23,6 +24,11 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
   const hostname = address === '::1' ? '[::1]' : address
   const authority = 'localhost:' + port
   const window = Math.min(limits.bodyWindowBytes, Math.floor(limits.shareBodyBytes / limits.shareRequests))
+  const takenOver = () => {
+    if (portOwner?.check() !== 'taken') return false
+    onTaken()
+    return true
+  }
 
   function guest({ subject, scope: initial, send, buffered = () => 0, violation = () => {} }) {
     const requests = new Map()
@@ -108,6 +114,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     }
 
     function respond(id, r, response) {
+      if (takenOver()) return abort(id, TAKEN)
       clearTimeout(r.timer)
       settleBody(r)
       r.status = response.statusCode
@@ -195,6 +202,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       if (!rate.take(1)) return fail(id, 'too many requests', entry)
       if (!share.requests.take(1)) return fail(id, 'too many requests to this share', entry)
       if (share.used >= limits.shareBytes) return fail(id, 'the share has used its byte allowance', entry)
+      if (takenOver()) return fail(id, TAKEN, entry)
       counts.requests += 1
       share.active += 1
       const r = { method: header.method, path: header.path, length: header.length, received: 0, held: 0, sent: 0, status: null, ended: false }
@@ -224,6 +232,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       const protocols = Array.isArray(header.protocols) ? header.protocols : []
       if (protocols.length > 8 || !protocols.every((p) => typeof p === 'string' && SUBPROTOCOL.test(p))) return refuse('these protocols are not allowed')
       if (sockets.size >= limits.guestSockets || share.sockets >= limits.shareSockets) return refuse('too many web sockets')
+      if (takenOver()) return refuse(TAKEN)
       const cookie = jar.header(header.path)
       let socket
       try {
