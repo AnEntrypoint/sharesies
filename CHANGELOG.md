@@ -1,0 +1,33 @@
+# Changelog
+
+## 2.0.0
+
+### Security: 1.0.6 and earlier with `--web`
+
+With `--web`, anyone watching public Nostr relays could join a session and type
+in it without the seed. The room name was published in clear in the presence
+events, and the host admitted every peer that opened a data channel. With
+`--shell` that is a shell as the host user. Stop every 1.0.6 `--web` host and
+treat what it could reach as exposed.
+
+Also fixed from 1.0.6: any seed holder could impersonate the host (host and
+guests shared one key pair), a short resize frame could crash the host, and the
+browser accepted terminal data from any peer in the room.
+
+### Breaking
+
+- Invites are `<seed>.<host key>`. Bare 1.0.6 seeds no longer work, and a
+  1.0.6 host cannot be joined from the current web page.
+- Guests are read-only unless the invite allows input (`--input`,
+  `--invite name:input`).
+- Sessions expire after 4 hours by default, 7 days at most.
+- The app starts in a new empty directory with a new empty HOME and only a
+  short list of environment variables (`--cwd`, `--pass-env`).
+- `--key` needs at least 32 characters.
+- Unknown flags are errors.
+
+### Added
+
+- Roles, kick, revoke and panic (`Ctrl+]` in the host terminal), an audit log,
+  resize clamps, rate, size and client limits.
+- `--version`.

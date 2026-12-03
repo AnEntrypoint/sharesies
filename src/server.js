@@ -17,6 +17,7 @@ import { createHostIdentity, masterKey, stateDir } from './identity.js'
 import { createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandbox.js'
 import { createHostConsole } from './host-console.js'
 import { formatInvite } from './invite.js'
+import { VERSION } from './version.js'
 import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
@@ -199,6 +200,7 @@ export async function runServer(opts = {}) {
   }))
 
   audit.record('session-start', {
+    version: VERSION,
     app: path.basename(command),
     host: hostKey,
     webHost: rtc?.hostKey ?? null,
@@ -207,7 +209,7 @@ export async function runServer(opts = {}) {
   })
 
   console.log('')
-  console.log('sharesies — sharing a terminal session over HyperDHT')
+  console.log(`sharesies ${VERSION} — sharing a terminal session over HyperDHT`)
   console.log('------------------------------------------------------')
   console.log('App:       ' + (args.length ? `${command} ${args.join(' ')}` : command))
   console.log('Directory: ' + jail.cwd)

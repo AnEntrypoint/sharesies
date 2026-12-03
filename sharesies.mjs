@@ -7,6 +7,7 @@ import { runClient } from './src/client.js'
 import { parseGrant } from './src/access.js'
 import { parseDuration } from './src/limits.js'
 import { isShellCommand } from './src/sandbox.js'
+import { VERSION } from './src/version.js'
 
 const CONFIRM_PHRASE = 'share my shell'
 
@@ -103,6 +104,7 @@ function parsePortRange(input) {
 const SWITCHES = {
   '--help': 'help',
   '-h': 'help',
+  '--version': 'version',
   '--shell': 'shell',
   '--web': 'web',
   '--input': 'input',
@@ -161,6 +163,11 @@ async function main() {
     return
   }
 
+  if (args.version) {
+    process.stdout.write(VERSION + '\n')
+    return
+  }
+
   const join = (invites) => runClient(invites, { bootstrap: args.bootstrap })
   if (args.connect.length) return await join(args.connect)
 
@@ -190,7 +197,7 @@ async function main() {
   const [command, ...appArgs] = appParts
   const typing = args.input || args.invites.some((i) => i.role === 'input')
   const dangerShell = args.dangerShell || (typing && isShellCommand(command) ? await confirmShell() : false)
-  const { connect, positionals, app, shell, help, ...options } = args
+  const { connect, positionals, app, shell, help, version, ...options } = args
 
   return await runServer({ ...options, command, args: appArgs, dangerShell })
 }
