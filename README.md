@@ -66,6 +66,7 @@ npx github:AnEntrypoint/sharesies --input --shell           # asks you to confir
 | `--audit-log file`, `--audit-content` | log of joins, leaves, input counts and refusals; typed content only on request |
 | `--identity file` | keep the host key (automatic with `--key`) |
 | `--danger-shell` | share a shell with input without the prompt |
+| `--bootstrap host:port` | use a private DHT (host and guests) |
 
 While sharing, press `Ctrl+]` in the host terminal: `l` list guests, `k N` kick,
 `x N` revoke that guest's invite, `r N` read-only, `g N` give input, `p` panic

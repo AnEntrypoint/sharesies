@@ -36,6 +36,7 @@ WHAT THE APP SEES:
 AUDIT:
   --audit-log <file>       Default ~/.sharesies/audit.log
   --audit-content          Also record what guests type (off by default)
+  --bootstrap <host:port>  Use a private DHT (host and guests, repeatable)
 
 WHILE SHARING, in the host terminal, Ctrl+] then:
   l list   k<n> kick   x<n> revoke invite   r<n> read-only   g<n> input
@@ -112,6 +113,7 @@ const SWITCHES = {
 
 const VALUES = {
   '--connect': (out, v) => out.connect.push(v),
+  '--bootstrap': (out, v) => { (out.bootstrap ??= []).push(v) },
   '--key': (out, v) => { out.key = v },
   '--identity': (out, v) => { out.identity = v },
   '--app': (out, v) => { out.app = v },
@@ -159,12 +161,13 @@ async function main() {
     return
   }
 
-  if (args.connect.length) return await runClient(args.connect)
+  const join = (invites) => runClient(invites, { bootstrap: args.bootstrap })
+  if (args.connect.length) return await join(args.connect)
 
   // Positionals that all look like invites are a connect request (one or more).
   const looksLikeInvite = (s) => /^[\da-f]{32,}(\.[\da-f]{64})?$/i.test(s)
   if (args.positionals.length && args.positionals.every(looksLikeInvite)) {
-    return await runClient(args.positionals)
+    return await join(args.positionals)
   }
 
   const appParts = args.shell

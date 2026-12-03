@@ -5,6 +5,9 @@
   binary (fetched on first use).
 - `node scripts/red-checks.mjs [id ...]` removes one safeguard at a time and
   requires its test to fail. It edits source files in place and restores them.
+- Separate processes on a local HyperDHT testnet often fail to connect on the
+  build host (plain hyperdht shows it too). Tests keep guests in the process
+  that owns the testnet.
 - CI only builds the web client; checks run on the build host.
 - The threat model is `docs/notes/host-security.md`.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies

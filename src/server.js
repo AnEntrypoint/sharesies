@@ -109,7 +109,10 @@ export async function runServer(opts = {}) {
     socket.on('error', (err) => {
       if (err.code !== 'ECONNRESET' && err.code !== 'ETIMEDOUT') console.error('connection error:', err.message)
     })
-    if (!invite || sockets.size >= limits.maxClients * 2) return socket.destroy()
+    if (!invite || sockets.size >= limits.maxClients * 2) {
+      audit.rejected({ transport: 'hyperdht', remote: shortKey(socket.remotePublicKey), reason: invite ? 'too many connections' : 'no live invite' })
+      return socket.destroy()
+    }
     sockets.set(socket, invite.name)
     socket.on('close', () => sockets.delete(socket))
     socket.setKeepAlive(5000)
@@ -326,6 +329,7 @@ export async function runServer(opts = {}) {
     // terminal line-buffering it until Enter.
     process.stdin.setRawMode(true)
     process.stdin.on('data', onKeys)
+    process.stdin.resume()
     process.stdout.on('resize', onSize)
     restoreTerminal = () => {
       process.stdin.setRawMode(false)
