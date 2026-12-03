@@ -35,4 +35,5 @@ browser accepted terminal data from any peer in the room.
 - `--version`.
 - `--sandbox` (bubblewrap, firejail or docker).
 - A supervisor kills the app when the host is force-killed or crashes.
+- Guest clients strip clipboard, link, title and query escape sequences.
 - Browser peers that do not connect and prove an invite in time lose their slot.

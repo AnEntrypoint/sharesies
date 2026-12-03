@@ -57,6 +57,18 @@ test('end-notice: the reason the host gave is not overwritten by the closing con
   assert.deepEqual(status, ['revoked'])
 })
 
+test('escape-filter-web: the page never writes a clipboard or query sequence to the terminal', () => {
+  const session = new EventTarget()
+  session.send = () => {}
+  let written = ''
+  createHostLink({ session, invite: { seed: 's'.repeat(64), hostKey: HOST }, guestKey: 'c'.repeat(64), onOutput: (bytes) => { written += new TextDecoder().decode(bytes) } })
+  const emit = (data) => session.dispatchEvent(new CustomEvent('data', { detail: { peerPubkey: HOST, data } }))
+  emit(encodeFrame(FRAME.STDOUT, 'a\x1b]52;c;'))
+  emit(encodeFrame(FRAME.STDERR, 'e\x1b[6n'))
+  emit(encodeFrame(FRAME.STDOUT, 'Zm9v\x07b'))
+  assert.equal(written, 'aeb')
+})
+
 test('a browser viewer sends its proof but never input or resizes', async () => {
   const { session, link, emit } = setup()
   emit('peer-open', { peerPubkey: HOST })

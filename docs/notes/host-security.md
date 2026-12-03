@@ -73,7 +73,7 @@ safeguard and requires the named test to fail.
 | A13 | Nobody can say who joined or what was refused | JSON lines audit log, mode 0600: start, invites, joins, leaves with input counts, refusals, role changes, kicks, revokes, end. No terminal content unless `--audit-content` (input only) | The log is not signed, not rotated and can be changed by the host user, so by the shared program too | `audit`, `audit-content` |
 | A14 | A weak `--key` lets a view guest work out the input invite | `--key` must be at least 32 characters | A long but guessable key is still guessable | `weak-key` |
 | A15 | A mistyped safety flag is ignored | Unknown flags are an error | none known | `unknown-flag` |
-| A16 | Input from one guest attacks the others' terminals: output can carry escape sequences such as clipboard writes | Only input guests can cause output, and they are chosen by the host | Output is passed through unfiltered to the host terminal and every guest | not defended |
+| A16 | Output attacks the terminals that show it: clipboard writes, disguised links, titles, queries whose replies are typed back | Both guest clients remove every OSC, DCS and string sequence and every query before the terminal sees it (`src/terminal-filter.js`) | The host's own terminal gets the app's output unfiltered. An SDK user who builds another client must filter, unless it uses `connectSession`. Screen drawing can still show misleading text | `escape-filter` |
 
 ## What an input grant means
 

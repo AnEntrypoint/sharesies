@@ -5,4 +5,5 @@
 | sandbox | src/contain.js, src/server.js, sharesies.mjs | node --test src/contain.test.mjs src/host-console.test.mjs src/cli-e2e.test.mjs | shell-confirm, sandbox-missing, sandbox-probe, host-keyboard |
 | supervisor | src/supervisor.js, src/guard.js, src/session.js | node --test src/supervisor.test.mjs | killed-host |
 | rtc-slots | src/rtc-server.js, src/rtc-peers.js, src/limits.js | node --test src/rtc-server.test.mjs src/e2e.test.mjs | rtc-slots |
+| escape-filter | src/terminal-filter.js, src/client.js, web/src/host-link.js | node --test src/terminal-filter.test.mjs web/src/host-link.test.mjs src/e2e.test.mjs | escape-filter |
 | version | package.json, CHANGELOG.md, src/version.js | node --test src/cli.test.mjs | none |

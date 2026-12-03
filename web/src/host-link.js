@@ -1,17 +1,22 @@
 import { FRAME, encodeFrame, decodeFrame, decodeText, chunkInput } from '../../src/rtc-protocol.js'
 import { proveInvite } from '../../src/invite.js'
+import { createTerminalFilter, plainText } from '../../src/terminal-filter.js'
 
 export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble }) {
   const state = { open: false, ended: false, role: 'view' }
   const fromHost = (e) => !e.detail.unreliable && e.detail.peerPubkey === invite.hostKey
   const send = (type, payload) => session.send(invite.hostKey, encodeFrame(type, payload))
   const canType = () => state.open && state.role === 'input'
+  let filters
+  const reset = () => { filters = { [FRAME.STDOUT]: createTerminalFilter(), [FRAME.STDERR]: createTerminalFilter() } }
+  reset()
 
   session.addEventListener('peer-open', async (e) => {
     if (!fromHost(e)) return
     state.open = true
     state.ended = false
     state.role = 'view'
+    reset()
     onOpen?.()
     send(FRAME.AUTH, await proveInvite(invite.seed, invite.hostKey, guestKey))
   })
@@ -30,7 +35,7 @@ export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOu
     if (!fromHost(e)) return
     const frame = decodeFrame(e.detail.data)
     if (!frame) return
-    if (frame.type === FRAME.STDOUT || frame.type === FRAME.STDERR) onOutput(frame.payload)
+    if (frame.type === FRAME.STDOUT || frame.type === FRAME.STDERR) onOutput(filters[frame.type](frame.payload))
     else if (frame.type === FRAME.RESIZE) onResize(frame.payload)
     else if (frame.type === FRAME.ROLE) {
       state.role = decodeText(frame.payload)
@@ -38,7 +43,7 @@ export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOu
     } else if (frame.type === FRAME.NOTICE) {
       state.open = false
       state.ended = true
-      onNotice(decodeText(frame.payload))
+      onNotice(plainText(decodeText(frame.payload)))
     } else if (frame.type === FRAME.EXIT) {
       state.open = false
       state.ended = true

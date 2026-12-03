@@ -252,3 +252,23 @@ test('rtc-slots: squatters on a real relay lose their slots and a guest with an 
     files.remove()
   }
 })
+
+test('escape-filter-cli: a guest receives output without clipboard, title or query sequences', posix, async (t) => {
+  const testnet = await createTestnet(3)
+  t.after(() => testnet.destroy())
+  const files = scratch()
+  const host = await runServer({ command: 'sh', input: true, dangerShell: true, localTTY: false, bootstrap: testnet.bootstrap, auditLog: files.auditLog })
+  const node = new DHT({ bootstrap: testnet.bootstrap })
+  try {
+    const typist = await guest(node, host.invites[1].invite)
+    await until(() => typist.seen.roles[0] === 'input', 'typist admitted')
+    typist.session.send(Buffer.from("printf '\\033]52;c;Zm9v\\007\\033]0;owned\\007\\033[6n\\033[31mPAINT_%s\\033[0m\\n' END\n"))
+    await until(() => typist.seen.output.includes('PAINT_END'), 'the output')
+    assert.ok(typist.seen.output.includes('\x1b[31mPAINT_END'))
+    assert.doesNotMatch(typist.seen.output, /\x1b\]|\x1b\[6n/)
+  } finally {
+    await node.destroy()
+    await host.stop()
+    files.remove()
+  }
+})

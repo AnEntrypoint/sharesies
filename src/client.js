@@ -14,6 +14,7 @@ import { deriveKeyPair } from './keys.js'
 import { getProtocol } from './protocol.js'
 import { parseInvite } from './invite.js'
 import { chunkInput } from './rtc-protocol.js'
+import { createTerminalFilter, plainText } from './terminal-filter.js'
 
 const SWITCH_KEY = 0x1d
 const BACKLOG_LIMIT = 256 * 1024
@@ -101,6 +102,14 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
   let exitCode = null
   let closed = false
 
+  const filtered = (deliver) => {
+    const filter = createTerminalFilter()
+    return (data) => {
+      const safe = filter(data)
+      if (safe.length) deliver(Buffer.from(safe))
+    }
+  }
+
   const finish = () => {
     if (closed) return
     closed = true
@@ -116,12 +125,12 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
     onclose: finish,
     messages: [
       { encoding: buffer },
-      { encoding: buffer, onmessage: onStdout },
-      { encoding: buffer, onmessage: onStderr },
+      { encoding: buffer, onmessage: filtered(onStdout) },
+      { encoding: buffer, onmessage: filtered(onStderr) },
       { encoding: uint, onmessage: (code) => { exitCode = code } },
       { encoding: resize },
-      { encoding: string, onmessage: (r) => { role = r; onRole(r) } },
-      { encoding: string, onmessage: onNotice }
+      { encoding: string, onmessage: (r) => { role = r === 'input' ? 'input' : 'view'; onRole(role) } },
+      { encoding: string, onmessage: (reason) => onNotice(plainText(reason)) }
     ]
   })
 
