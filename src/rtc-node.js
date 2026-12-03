@@ -62,10 +62,17 @@ export function createMemoryStorage() {
 // when fielding many remote peers). It stays opt-in rather than default
 // because sharesies's own local dev/testing routinely spins up same-process
 // peer pairs, which would silently break if this defaulted on.
+export function nativeIceServers(servers = []) {
+  return servers.flatMap(({ urls, username, credential }) => [].concat(urls).map((url) => {
+    if (!username || !/^turns?:/.test(url)) return url
+    return url.replace(/^(turns?:)(\/\/)?/, (_, scheme) => scheme + encodeURIComponent(username) + ':' + encodeURIComponent(credential ?? '') + '@')
+  }))
+}
+
 export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, proxy, udpMux = false, PeerConnection, PolyfillRTCPeerConnection }) {
   return (config) => {
     const nativeConfig = {
-      iceServers: (config.iceServers || []).map((s) => s.urls)
+      iceServers: nativeIceServers(config.iceServers)
     }
     if (udpMux) nativeConfig.enableIceUdpMux = true
     if (portRangeBegin != null) nativeConfig.portRangeBegin = portRangeBegin

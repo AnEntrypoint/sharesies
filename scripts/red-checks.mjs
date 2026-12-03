@@ -182,6 +182,7 @@ const CHECKS = [
   ['native-platform', 'src/native.js', 'if (!pin) throw new Error(\'no pinned node-datachannel binary for \' + platform)', 'if (!pin) return', 'src/native.test.mjs', 'native-platform:'],
   ['native-before-load', 'src/rtc-node.js', 'await ensureNodeDatachannelBinary(verification)', '', 'src/native.test.mjs', 'native-before-load:'],
   ['wire-vectors', 'src/protocol.js', '    c.uint.encode(state, s.width)\n    c.uint.encode(state, s.height)', '    c.uint.encode(state, s.height)\n    c.uint.encode(state, s.width)', 'src/protocol.test.mjs', 'wire-vectors'],
+  ['turn-credentials', 'src/rtc-node.js', 'iceServers: nativeIceServers(config.iceServers)', 'iceServers: (config.iceServers || []).map((s) => s.urls)', 'src/turn.test.mjs', 'turn-credentials:'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 
