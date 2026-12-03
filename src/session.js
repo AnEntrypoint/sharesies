@@ -8,6 +8,7 @@
 
 import { createMachine, createActor } from 'xstate'
 import { LIMITS, TokenBucket, clampSize } from './limits.js'
+import { spawnDrainable } from './pty-drain.js'
 import { silentAudit } from './audit.js'
 import { startGuard } from './guard.js'
 import { createScreen } from './screen.js'
@@ -56,12 +57,12 @@ function ptyCommand({ command, args }) {
 async function defaultPtyFactory(opts) {
   const PTY = (await import('tt-native')).default ?? (await import('tt-native'))
   const { file, args } = ptyCommand(opts)
-  return PTY.spawn(file, args, {
+  return spawnDrainable(() => PTY.spawn(file, args, {
     cwd: opts.cwd,
     env: opts.env,
     width: opts.width,
     height: opts.height
-  })
+  }))
 }
 
 export class SharedSession {
@@ -118,11 +119,16 @@ export class SharedSession {
       return
     }
 
-    this.pty.on('data', (data) => {
+    const show = (data) => {
       if (this.localTTY) process.stdout.write(data)
       this._broadcastStdout(data)
+    }
+    this.pty.on('data', show)
+    this.pty.once('exit', (code) => {
+      const left = this.pty.drain?.()
+      if (left?.length) show(left)
+      this._handleExit(code)
     })
-    this.pty.once('exit', (code) => this._handleExit(code))
     this.pty.once('close', () => {})
 
     this._guard?.watch(this.pty.pid, this.reap)

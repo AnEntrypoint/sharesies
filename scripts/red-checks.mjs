@@ -163,6 +163,9 @@ const CHECKS = [
   ['atk-host-size', 'web/src/host-link.js', 'if (size) onResize(size)', 'onResize(frame.payload)', 'src/hostile-host.test.mjs', 'atk-host-size:'],
   ['atk-fragments-node', 'src/rtc-node.js', ', maxReassemblyBytes: 0', '', 'src/hostile-host.test.mjs', 'atk-fragments-node:'],
   ['atk-fragments-web', 'web/src/rtc-browser.js', ', maxReassemblyBytes: 0', '', 'src/hostile-host.test.mjs', 'atk-fragments-web:'],
+  ['pty-drain', 'src/pty-drain.js', 'stdio: [fd, \'pipe\', \'ignore\']', 'stdio: [\'ignore\', \'pipe\', \'ignore\']', 'src/pty-drain.test.mjs', 'pty-drain:'],
+  ['pty-drain-found', 'src/pty-drain.js', 'if (opened.length === 1) pty.drain', 'if (opened.length === 2) pty.drain', 'src/pty-drain.test.mjs', 'pty-drain-once:'],
+  ['pty-drain-exit', 'src/session.js', '      if (left?.length) show(left)\n', '', 'src/pty-drain.test.mjs', 'pty-drain-exit:'],
   ['weak-key', 'src/identity.js', 'if (String(key).length < MIN_KEY_LENGTH) {', 'if (false) {', 'src/host-console.test.mjs', 'weak-key']
 ]
 

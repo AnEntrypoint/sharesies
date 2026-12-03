@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Linux, the last output of an app that prints and exits at once is no longer
+  sometimes lost; the host spends 0.2 s collecting it when the app ends.
 - A hostile host can no longer loop or crash a guest's terminal with huge
   repeat counts or sizes, draw over the session in front from a background one,
   or leave terminal modes on. Guests and hosts keep no fragments from the
