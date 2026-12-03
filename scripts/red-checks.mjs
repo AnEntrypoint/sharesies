@@ -28,6 +28,9 @@ const CHECKS = [
   ['escape-filter', 'src/terminal-filter.js', 'if (!isQuery(held, char)) out +=', 'out +=', 'src/terminal-filter.test.mjs', 'escape-filter: clipboard'],
   ['escape-filter', 'src/client.js', '{ encoding: buffer, onmessage: filtered(onStdout) },', '{ encoding: buffer, onmessage: onStdout },', 'src/e2e.test.mjs', 'escape-filter-cli'],
   ['escape-filter', 'web/src/host-link.js', 'onOutput(filters[frame.type](frame.payload))', 'onOutput(frame.payload)', 'web/src/host-link.test.mjs', 'escape-filter-web'],
+  ['guest-timeout', 'src/client.js', "onLost(admitted ? 'the connection to the host was lost' : 'the host never answered (timed out or closed before letting you in)')", '', 'src/client-lost.test.mjs', 'guest-timeout: a guest whose connection drops'],
+  ['guest-timeout', 'src/client.js', `  silence = setTimeout(() => {
+    finish()`, `  silence = setTimeout(() => {`, 'src/client-lost.test.mjs', 'guest-timeout: a guest the host never'],
   ['jail', 'src/sandbox.js', 'cwd: cwd ? path.resolve(cwd) : home,', 'cwd: os.homedir(),', 'src/sandbox.test.mjs', 'jail:'],
   ['shell-confirm', 'src/server.js', 'if (shell && !opts.sandbox && !opts.dangerShell) {', 'if (false) {', 'src/host-console.test.mjs', 'shell-confirm'],
   ['sandbox-missing', 'src/contain.js', "throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + ')')", 'return null', 'src/contain.test.mjs', 'sandbox: nothing usable'],

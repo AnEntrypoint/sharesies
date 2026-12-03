@@ -66,19 +66,19 @@ class Backlog {
   }
 }
 
-function opened(socket) {
+function opened(socket, timeoutMs) {
   let timer
   const failure = (why) => new Error(why + ' (is the host running, and the invite still valid?)')
   return Promise.race([
     once(socket, 'open'),
     new Promise((_, reject) => {
       socket.once('close', () => reject(failure('the host refused or closed the connection')))
-      timer = setTimeout(() => reject(failure('timed out connecting')), CONNECT_TIMEOUT_MS)
+      timer = setTimeout(() => reject(failure('timed out connecting')), timeoutMs)
     })
   ]).finally(() => clearTimeout(timer))
 }
 
-export async function connectSession(node, text, { onStdout, onStderr, onExit, onRole = () => {}, onNotice = () => {} }) {
+export async function connectSession(node, text, { onStdout, onStderr, onExit, onRole = () => {}, onNotice = () => {}, onLost = () => {}, connectTimeoutMs = CONNECT_TIMEOUT_MS }) {
   const invite = parseInvite(text)
   if (!invite) throw new Error('not a sharesies invite: expected <seed>.<host key> as printed by the host')
   const { handshakeSpawn, resize } = await getProtocol()
@@ -89,7 +89,7 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
   const socket = node.connect(Buffer.from(invite.hostKey, 'hex'), { keyPair })
 
   try {
-    await opened(socket)
+    await opened(socket, connectTimeoutMs)
   } catch (err) {
     socket.destroy()
     throw err
@@ -101,6 +101,10 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
   const mux = new Protomux(socket)
   let exitCode = null
   let closed = false
+  let admitted = false
+  let told = false
+  let left = false
+  let silence = null
 
   const filtered = (deliver) => {
     const filter = createTerminalFilter()
@@ -113,7 +117,11 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
   const finish = () => {
     if (closed) return
     closed = true
+    clearTimeout(silence)
     try { socket.end() } catch {}
+    if (exitCode === null && !told && !left) {
+      onLost(admitted ? 'the connection to the host was lost' : 'the host never answered (timed out or closed before letting you in)')
+    }
     onExit(exitCode)
   }
 
@@ -129,14 +137,18 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
       { encoding: buffer, onmessage: filtered(onStderr) },
       { encoding: uint, onmessage: (code) => { exitCode = code } },
       { encoding: resize },
-      { encoding: string, onmessage: (r) => { role = r === 'input' ? 'input' : 'view'; onRole(role) } },
-      { encoding: string, onmessage: (reason) => onNotice(plainText(reason)) }
+      { encoding: string, onmessage: (r) => { admitted = true; clearTimeout(silence); role = r === 'input' ? 'input' : 'view'; onRole(role) } },
+      { encoding: string, onmessage: (reason) => { told = true; onNotice(plainText(reason)) } }
     ]
   })
 
   channel.open({ command: '', args: [], ...termSize() })
 
   socket.once('close', finish)
+  silence = setTimeout(() => {
+    finish()
+    socket.destroy()
+  }, connectTimeoutMs)
 
   return {
     seed: text,
@@ -153,6 +165,7 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
       try { channel.messages[4].send({ width, height }) } catch {}
     },
     close() {
+      left = true
       try { channel.close() } catch {}
       finish()
     }
@@ -167,7 +180,7 @@ function nudgeRedraw(session) {
   session.resize(width, height)
 }
 
-export async function runClient(seeds, { bootstrap } = {}) {
+export async function runClient(seeds, { bootstrap, connectTimeoutMs } = {}) {
   const list = Array.isArray(seeds) ? seeds : [seeds]
   const multi = list.length > 1
 
@@ -180,6 +193,7 @@ export async function runClient(seeds, { bootstrap } = {}) {
   let foreground = null
   let exiting = false
   let lastExitCode = 0
+  let cutOff = false
   let armed = false
   let restoreStdin = () => {}
 
@@ -198,7 +212,7 @@ export async function runClient(seeds, { bootstrap } = {}) {
   }
 
   const shouldExitWhenEmpty = () => {
-    if (sessions.length === 0) teardown(lastExitCode)
+    if (sessions.length === 0) teardown(cutOff ? 1 : lastExitCode)
   }
 
   const removeSession = (entry, code) => {
@@ -245,6 +259,11 @@ export async function runClient(seeds, { bootstrap } = {}) {
   const attach = async (seed) => {
     const entry = makeEntry(seed)
     const session = await connectSession(node, seed, {
+      connectTimeoutMs,
+      onLost: (why) => {
+        cutOff = true
+        say(why)
+      },
       onStdout: onOutput(entry),
       onStderr: (d) => process.stderr.write(d),
       onExit: (code) => removeSession(entry, code),
@@ -252,7 +271,10 @@ export async function runClient(seeds, { bootstrap } = {}) {
         say(role === 'input' ? 'you can type in this session' : 'read-only: you can watch, not type. Ctrl+C leaves')
         if (role === 'input') entry.session?.resize(termSize().width, termSize().height)
       },
-      onNotice: (reason) => say('the host ended your access: ' + reason)
+      onNotice: (reason) => {
+        cutOff = true
+        say('the host ended your access: ' + reason)
+      }
     })
     entry.session = session
     // Sessions connect in whatever order the network answers, but Ctrl+] 1..9
@@ -330,6 +352,7 @@ export async function runClient(seeds, { bootstrap } = {}) {
     throw failed[0].reason
   }
   for (const f of failed) {
+    cutOff = true
     process.stderr.write(`sharesies: could not join a session: ${f.reason && f.reason.message ? f.reason.message : f.reason}\n`)
   }
 
