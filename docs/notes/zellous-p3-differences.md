@@ -19,6 +19,15 @@ Zellous has to match these, or say what it wants instead.
 | Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}` |
 | Prompt at the host | `Ctrl+]` then `y` or `n`, so typing into the app cannot answer it. Without a terminal on the host nobody is given input |
 
+## Sandbox report
+
+The host puts `sandbox: {active, kind, witnessed, shell, dangerConfirmed}` in
+its pairing answer (outside the MAC input, covered by the event signature) and in
+every `WATCHERS` frame of a terminal share. `witnessed` is false for every kind
+until one has run against the real tool; `dangerConfirmed` means `--danger-shell`
+was given and nothing contains the app. Zellous should offer shell input only
+when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
+
 ## Where the code differs from the notes
 
 1. **Admin kick of a grant from a higher rank.** The capabilities note says any
@@ -37,8 +46,8 @@ Zellous has to match these, or say what it wants instead.
    should move into `wireweave`.
 4. **Server kick.** `decide` ignores `srvkick`. The host refuses a guest whose
    guest delegation is not newer than their server kick.
-5. **Consent prompt (T6).** It shows npub, published name and role ids. There is
-   no signed source for a join date.
+5. **Consent prompt (T6).** It shows npub, server nickname (else published
+   name) and role ids. The join date was dropped: nothing signs one.
 6. **Asking again (T8).** At most one open prompt, three per person per hour; a
    refusal holds until a newer grant. There is no "mute requests" at the host.
 7. **Paging (P6).** The host asks with `limit` 500 and does not page.

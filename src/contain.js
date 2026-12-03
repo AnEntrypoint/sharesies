@@ -5,6 +5,12 @@ import { randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 
 export const DEFAULT_IMAGE = 'debian:stable-slim'
+export const WITNESSED_SANDBOXES = Object.freeze([])
+
+export function sandboxReport(sandbox, { shell, dangerShell }) {
+  const kind = sandbox?.kind ?? null
+  return { active: !!kind, kind, witnessed: WITNESSED_SANDBOXES.includes(kind), shell: !!shell, dangerConfirmed: !kind && !!dangerShell }
+}
 const PROBE_TIMEOUT_MS = 15000
 const SYSTEM_DIRS = ['/bin', '/sbin', '/lib', '/lib32', '/lib64']
 const CONTAINER_VARIABLES = ['TERM', 'LANG', 'LC_ALL', 'TZ']

@@ -21,7 +21,7 @@ import { VERSION } from './version.js'
 import { pairHost } from './zellous/pair.js'
 import { confirmOnTerminal, describeSubject } from './zellous/prompts.js'
 import { createZellousHost } from './zellous/host.js'
-import { findSandbox } from './contain.js'
+import { findSandbox, sandboxReport } from './contain.js'
 import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
@@ -88,6 +88,7 @@ export async function runServer(opts = {}) {
   const jail = createJail({ cwd: opts.cwd })
   const keyPair = DHT.keyPair(identity.dhtSeed)
   const hostKey = keyPair.publicKey.toString('hex')
+  const reported = sandboxReport(sandbox, { shell: isShellCommand(opts.command), dangerShell: opts.dangerShell })
   const paired = pairing
     ? await pairHost({
       code: pairing,
@@ -95,6 +96,7 @@ export async function runServer(opts = {}) {
       label: path.basename(command),
       scopes: opts.input ? ['view', 'input'] : ['view'],
       dht: hostKey,
+      sandbox: reported,
       confirm: opts.confirmPairing ?? confirmOnTerminal,
       print: (line) => console.log(line)
     })
@@ -212,6 +214,7 @@ export async function runServer(opts = {}) {
       delegation: paired.delegation,
       sessionKey: paired.sessionKey,
       relays: paired.relays,
+      sandbox: reported,
       surface,
       confirm: confirmInput,
       localAudit: audit,

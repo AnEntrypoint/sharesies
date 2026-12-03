@@ -65,13 +65,13 @@ export function fingerprint(offer, user, expiry) {
 
 export const randomSessionId = () => randomBytes(32).toString('hex')
 
-export function createAnswer({ code, sessionKey, session, dht = '', cap, label, scopes, port, now = Date.now }) {
+export function createAnswer({ code, sessionKey, session, dht = '', cap, label, scopes, port, sandbox, now = Date.now }) {
   if (!CAPS[cap]) throw new Error('unknown capability ' + cap)
   const offer = { host: publicKeyOf(sessionKey), dht, session, cap, label, scopes, ...(port ? { port } : {}) }
   const event = sign(sessionKey, {
     createdAt: Math.floor(now() / 1000),
     tags: [['d', dTag.pair(pairId(code.nonce))], ['r', session], ['p', code.user], ['expiration', String(code.expiry)]],
-    content: { v: 1, ...offer, mac: pairMac(code.nonce, offer, code.user, code.expiry) }
+    content: { v: 1, ...offer, ...(sandbox ? { sandbox } : {}), mac: pairMac(code.nonce, offer, code.user, code.expiry) }
   })
   return { event, offer, fingerprint: fingerprint(offer, code.user, code.expiry) }
 }

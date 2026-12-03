@@ -9,7 +9,7 @@ export const EVALUATE_MS = 5000
 const MAX_PROMPTS_PER_SUBJECT = 3
 const PROMPT_WINDOW_MS = 3600000
 
-export function createZellousHost({ delegation, sessionKey, relays, surface, confirm = null, localAudit = silentAudit, now = Date.now, evaluateMs = EVALUATE_MS, probeMs = PROBE_MS, probeTimeoutMs = 5000, onEnd = () => {} }) {
+export function createZellousHost({ delegation, sessionKey, relays, surface, sandbox = null, confirm = null, localAudit = silentAudit, now = Date.now, evaluateMs = EVALUATE_MS, probeMs = PROBE_MS, probeTimeoutMs = 5000, onEnd = () => {} }) {
   const cap = CAPS[delegation.cap]
   const challenges = new Map()
   const guests = new Map()
@@ -64,7 +64,7 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, con
     const list = watchers()
     for (const [peerKey, g] of guests) {
       if (!g.scope) continue
-      const view = { watchers: list, you: { scope: g.scope, until: g.until }, state, reason: g.note || '' }
+      const view = { watchers: list, you: { scope: g.scope, until: g.until }, state, reason: g.note || '', ...(sandbox ? { sandbox } : {}) }
       const text = JSON.stringify(view)
       if (text === g.told) continue
       g.told = text

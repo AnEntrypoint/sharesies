@@ -15,7 +15,7 @@ export async function profileName(relays, pubkey) {
   return typeof name === 'string' ? plainText(name).slice(0, 40) : ''
 }
 
-export async function pairHost({ code: text, cap, label, scopes, port, dht = '', confirm, print = () => {}, now = Date.now, retryMs = RETRY_MS, WebSocketImpl }) {
+export async function pairHost({ code: text, cap, label, scopes, port, dht = '', sandbox, confirm, print = () => {}, now = Date.now, retryMs = RETRY_MS, WebSocketImpl }) {
   const code = parsePairCode(text, { now })
   if (typeof confirm !== 'function') throw new Error('pairing needs a confirmation at this machine')
   const found = createRelaySet(code.relays, { WebSocketImpl })
@@ -24,7 +24,7 @@ export async function pairHost({ code: text, cap, label, scopes, port, dht = '',
     if ((await confirm(who)) !== true) throw new Error('pairing refused at this machine')
     const sessionKey = generateSecretKey()
     const session = randomSessionId()
-    const answer = createAnswer({ code, sessionKey, session, dht, cap, label, scopes, port, now })
+    const answer = createAnswer({ code, sessionKey, session, dht, cap, label, scopes, port, sandbox, now })
     found.publish(answer.event)
     print('Fingerprint: ' + answer.fingerprint.join(' '))
     print('Confirm in Zellous only if it shows the same six words.')

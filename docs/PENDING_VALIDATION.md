@@ -1,6 +1,9 @@
 # Pending validation
 
-Nothing pending. Last green window, on tree de1fcbad34: npm test 158/158,
+- Sandbox report and nickname prompt: `src/zellous/announce.test.mjs`; red
+  checks `term-sandbox-report`, `term-sandbox-announce`, `term-nickname`.
+
+Before this pass: Last green window, on tree de1fcbad34: npm test 158/158,
 node scripts/red-checks.mjs 90 red, web/e2e-browser-check.mjs 4/4,
 web/forward-browser.mjs 1/1 and its 3 browser red checks.
 

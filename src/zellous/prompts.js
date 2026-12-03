@@ -3,6 +3,7 @@ import { nip19 } from 'nostr-tools'
 import { policyState } from './resolve.js'
 import { profileName } from './pair.js'
 import { policy } from 'wireweave'
+import { plainText } from '../terminal-filter.js'
 import { sensitiveService } from '../forward/rules.js'
 
 export function pairingSummary(who) {
@@ -33,6 +34,8 @@ export async function confirmOnTerminal(who, { input = process.stdin, output = p
 
 export async function describeSubject(relays, delegation, subject) {
   const name = await profileName(relays, subject)
-  const roles = policy.rolesOf(policyState(relays.events(), delegation), subject).map((r) => r.id)
-  return nip19.npubEncode(subject) + ' (name: ' + (name || 'none') + ', roles: ' + (roles.join(', ') || 'none') + ')'
+  const state = policyState(relays.events(), delegation)
+  const nickname = plainText(state.nicks.get(subject) ?? '') || name
+  const roles = policy.rolesOf(state, subject).map((r) => r.id)
+  return nip19.npubEncode(subject) + ' (nickname: ' + (nickname || 'none') + ', roles: ' + (roles.join(', ') || 'none') + ')'
 }
