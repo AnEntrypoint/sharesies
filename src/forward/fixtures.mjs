@@ -6,6 +6,16 @@ import { encodeMessage, readMessage } from './messages.js'
 
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+export function rng(seed) {
+  let state = seed >>> 0 || 1
+  return (below) => {
+    state ^= state << 13
+    state ^= state >>> 17
+    state ^= state << 5
+    return (state >>> 0) % Math.max(1, below)
+  }
+}
+
 export async function takePort(port) {
   const code = "require('http').createServer((q, s) => { console.log(q.url); s.end('thief') }).listen(" + port + ", '127.0.0.1', () => console.log('ready'))"
   const child = spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'pipe', 'inherit'] })

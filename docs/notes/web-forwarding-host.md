@@ -233,7 +233,17 @@ be reached, and for guest rows a real browser from the first screen.
   past the window ends the connection. With 32 requests a share holds at most
   32 MiB. A body that stalls for 30 s, or is not finished in 120 s, is dropped,
   and the app may by then have seen part of it.
-- A web socket whose app stops reading is closed once 1 MiB waits for it.
+- A web socket whose app stops reading is closed once 1 MiB waits for it, and
+  one message may arrive in at most 256 `socket-data` frames.
+- A guest may send 2000 messages a second (burst 8000). An empty `body` frame,
+  more messages than that, or more than 100 refused requests and socket openings
+  (then one a second) ends the connection, and nothing more from it is read.
+- Socket openings count against the request rates.
+- `report-uri` and `report-to` are removed from the app's own policy, and a
+  response with a status outside 200 to 599 is replaced by an error.
+- Navigation of the frame itself, by redirect to another site or by meta
+  refresh to another local port, happens in the guest's browser without passing
+  the host. Only the `frame-src` policy of the framing page can stop it.
 - Over the throughput rate, responses wait and request bodies are refused.
 - Signed audit carries requests as `requests` records, at most one each 10 s,
   50 entries and a count of those left out. The local log has every one.

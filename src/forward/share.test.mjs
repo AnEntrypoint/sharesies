@@ -429,12 +429,20 @@ test('fwd-audit: requests and refusals are recorded without query strings or bod
 })
 
 test('fwd-strict: unknown messages, fields and reused ids end the connection', async (t) => {
-  const { g, app } = await setup(t)
-  g.send({ t: 'connect', id: 1 })
-  g.send({ t: 'request', id: 2, method: 'GET', path: '/', headers: [], length: 0, host: 'evil.example' })
+  const { share, app } = await setup(t)
+  const ends = (header, reason) => {
+    const g = connect(share)
+    g.send(header)
+    g.begin()
+    assert.deepEqual(g.violations, [reason])
+  }
+  ends({ t: 'connect', id: 1 }, 'unreadable message')
+  ends({ t: 'request', id: 2, method: 'GET', path: '/', headers: [], length: 0, host: 'evil.example' }, 'unreadable message')
+  const g = connect(share)
   await g.request()
   g.send({ t: 'request', id: 1, method: 'GET', path: '/', headers: [], length: 0 })
-  assert.deepEqual(g.violations, ['unreadable message', 'unreadable message', 'reused request id'])
+  assert.deepEqual(g.violations, ['reused request id'])
+  await pause(200)
   assert.equal(app.seen.length, 1)
 })
 

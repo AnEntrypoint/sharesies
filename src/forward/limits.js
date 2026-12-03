@@ -23,5 +23,10 @@ export const FORWARD_LIMITS = Object.freeze({
   socketIdleMs: 10 * 60 * 1000,
   bufferedBytes: 1024 * 1024,
   drainMs: 50,
-  violationsBeforeDrop: 1
+  violationsBeforeDrop: 1,
+  guestFramesPerSecond: 2000,
+  guestFrameBurst: 8000,
+  guestRefusalsPerSecond: 1,
+  guestRefusalBurst: 100,
+  socketFragments: 256
 })

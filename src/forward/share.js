@@ -7,6 +7,8 @@ import { createCookieJar } from './cookies.js'
 import { CHUNK_BYTES, encodeMessage, parseGuestMessage } from './messages.js'
 
 const FRESH = Object.freeze({ agent: false, connection: 'close' })
+const EMPTY = Buffer.alloc(0)
+const METHOD_NAME = /^[A-Z]{1,16}$/
 export const TAKEN = 'the forwarded port was taken over by another process'
 const SUBPROTOCOL = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/
 
@@ -36,7 +38,10 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     const jar = createCookieJar({ now })
     const rate = bucket(limits.guestPerSecond, limits.guestBurst)
     const flow = bucket(limits.guestBytesPerSecond, limits.guestByteBurst)
+    const frames = bucket(limits.guestFramesPerSecond, limits.guestFrameBurst)
+    const refusals = bucket(limits.guestRefusalsPerSecond, limits.guestRefusalBurst)
     const counts = { requests: 0, bytesIn: 0, bytesOut: 0 }
+    let dropped = false
     let scope = initial
     let lastId = 0
     let closed = false
@@ -52,10 +57,13 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       return share.used <= limits.shareBytes
     }
 
-    const fail = (id, reason, entry = {}) => {
-      post({ t: 'error', id, reason })
+    const refused = (answer, reason, entry = {}) => {
+      if (!refusals.take(1)) return broken('too many refused requests')
+      post({ ...answer, reason })
       log({ ...entry, status: 'refused', reason })
     }
+
+    const fail = (id, reason, entry) => refused({ t: 'error', id }, reason, entry)
 
     function finish(id, outcome) {
       const r = requests.get(id)
@@ -115,6 +123,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
 
     function respond(id, r, response) {
       if (takenOver()) return abort(id, TAKEN)
+      if (response.statusCode < 200 || response.statusCode > 599) return abort(id, 'the app answered with an impossible status')
       clearTimeout(r.timer)
       settleBody(r)
       r.status = response.statusCode
@@ -147,7 +156,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       if (!READ_METHODS.includes(r.method)) outgoing.origin = 'http://' + authority
       if (r.length || !READ_METHODS.includes(r.method)) outgoing['content-length'] = String(r.length)
       try {
-        r.upstream = http.request({ host: address, port, method: r.method, path: r.path, headers: outgoing, agent: FRESH.agent, setHost: false })
+        r.upstream = http.request({ host: address, port, method: r.method, path: r.path, headers: outgoing, agent: FRESH.agent, setHost: false, insecureHTTPParser: false })
       } catch {
         return abort(id, 'the request could not be written')
       }
@@ -162,6 +171,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     }
 
     function takeBody(id, r, bytes) {
+      if (!bytes.length) return broken('empty body frame')
       r.received += bytes.length
       if (r.received > r.length) return broken('body longer than announced')
       if (r.held + bytes.length > window) return broken('body sent past the window')
@@ -170,7 +180,37 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       r.held += bytes.length
       share.held += bytes.length
       awaitBody(id, r)
-      r.upstream.write(Buffer.from(bytes), () => release(id, r, bytes.length))
+      gather(r, bytes)
+      flush(id, r)
+    }
+
+    function gather(r, bytes) {
+      const need = r.fill + bytes.length
+      if (need > r.store.length) {
+        const grown = Buffer.allocUnsafe(Math.min(window - (r.held - need), Math.max(need, r.store.length * 2)))
+        r.store.copy(grown, 0, 0, r.fill)
+        r.store = grown
+      }
+      bytes.copy(r.store, r.fill)
+      r.fill = need
+    }
+
+    function gathered(r) {
+      const chunk = r.fill === r.store.length ? r.store : Buffer.from(r.store.subarray(0, r.fill))
+      r.store = EMPTY
+      r.fill = 0
+      return chunk
+    }
+
+    function flush(id, r) {
+      if (r.writing || !r.fill || r.ended) return
+      const chunk = gathered(r)
+      r.writing = true
+      r.upstream.write(chunk, () => {
+        r.writing = false
+        release(id, r, chunk.length)
+        if (requests.get(id) === r) flush(id, r)
+      })
     }
 
     function release(id, r, amount) {
@@ -184,6 +224,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
 
     function endBody(id, r) {
       if (r.received !== r.length) return broken('body shorter than announced')
+      if (r.fill) r.upstream.write(gathered(r))
       r.ended = true
       settleBody(r)
       if (r.status === null) r.timer = setTimeout(() => abort(id, 'the app did not answer in time'), limits.responseTimeoutMs)
@@ -191,7 +232,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     }
 
     function open(id, header) {
-      const entry = { method: header.method, path: typeof header.path === 'string' ? header.path.split('?')[0].slice(0, 200) : '' }
+      const entry = { method: METHOD_NAME.test(header.method) ? header.method : 'other', path: typeof header.path === 'string' ? header.path.split('?')[0].slice(0, 200) : '' }
       if (!methodAllowed(header.method, scope)) return fail(id, 'this method is not allowed for you', entry)
       if (!validPath(header.path)) return fail(id, 'this path is not allowed', entry)
       const clean = requestHeaders(header.headers, headers)
@@ -199,13 +240,12 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       if (!Number.isSafeInteger(header.length) || header.length < 0 || header.length > limits.requestBytes) return fail(id, 'the request body is too large', entry)
       if (requests.size >= limits.guestRequests) return fail(id, 'too many requests at once', entry)
       if (share.active >= limits.shareRequests) return fail(id, 'the share is busy', entry)
-      if (!rate.take(1)) return fail(id, 'too many requests', entry)
       if (!share.requests.take(1)) return fail(id, 'too many requests to this share', entry)
       if (share.used >= limits.shareBytes) return fail(id, 'the share has used its byte allowance', entry)
       if (takenOver()) return fail(id, TAKEN, entry)
       counts.requests += 1
       share.active += 1
-      const r = { method: header.method, path: header.path, length: header.length, received: 0, held: 0, sent: 0, status: null, ended: false }
+      const r = { method: header.method, path: header.path, length: header.length, received: 0, held: 0, sent: 0, status: null, ended: false, writing: false, store: EMPTY, fill: 0 }
       requests.set(id, r)
       connectApp(id, r, clean)
     }
@@ -222,16 +262,15 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     }
 
     function openSocket(id, header) {
-      const refuse = (reason) => {
-        post({ t: 'socket-close', id, code: 1008, reason })
-        log({ method: 'WEBSOCKET', path: '', status: 'refused', reason })
-      }
+      const refuse = (reason) => refused({ t: 'socket-close', id, code: 1008 }, reason, { method: 'WEBSOCKET', path: '' })
+      if (!rate.take(1)) return refuse('too many requests')
       if (!websockets) return refuse('web sockets are not shared')
       if (scope !== 'full') return refuse('web sockets need full access')
       if (!validPath(header.path) || header.path.includes('#')) return refuse('this path is not allowed')
       const protocols = Array.isArray(header.protocols) ? header.protocols : []
       if (protocols.length > 8 || !protocols.every((p) => typeof p === 'string' && SUBPROTOCOL.test(p))) return refuse('these protocols are not allowed')
       if (sockets.size >= limits.guestSockets || share.sockets >= limits.shareSockets) return refuse('too many web sockets')
+      if (!share.requests.take(1)) return refuse('too many requests to this share')
       if (takenOver()) return refuse(TAKEN)
       const cookie = jar.header(header.path)
       let socket
@@ -243,7 +282,7 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       } catch {
         return refuse('the socket could not be opened')
       }
-      const s = { socket, path: header.path.split('?')[0], parts: [], size: 0, idle: null }
+      const s = { socket, path: header.path.split('?')[0], parts: [], size: 0, fragments: 0, idle: null }
       const touch = () => {
         clearTimeout(s.idle)
         s.idle = setTimeout(() => closeSocket(id, 1001, 'idle'), limits.socketIdleMs)
@@ -270,18 +309,22 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
       if (!s) return
       s.touch()
       s.size += bytes.length
+      s.fragments += 1
+      if (s.fragments > limits.socketFragments) return closeSocket(id, 1009, 'too many fragments')
       if (s.size > limits.socketMessageBytes) return closeSocket(id, 1009, 'the message is too large')
       if (!flow.take(bytes.length) || !share.bytes.take(bytes.length)) return closeSocket(id, 1008, 'too much traffic')
       if (!spend(bytes.length, 'bytesIn')) return closeSocket(id, 1008, 'the share has used its byte allowance')
-      s.parts.push(bytes)
+      if (bytes.length) s.parts.push(bytes)
       if (header.more) return
       if (s.socket.bufferedAmount > limits.socketBacklogBytes) return closeSocket(id, 1008, 'the app is not keeping up')
       if (s.socket.readyState === 1) s.socket.send(Buffer.concat(s.parts), { binary: header.binary === true })
       s.parts = []
       s.size = 0
+      s.fragments = 0
     }
 
     const broken = (reason) => {
+      dropped = true
       log({ method: '', path: '', status: 'refused', reason })
       violation(reason)
     }
@@ -291,7 +334,8 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
     return {
       counts: () => ({ ...counts }),
       receive(payload) {
-        if (closed) return
+        if (closed || dropped) return
+        if (!frames.take(1)) return broken('too many messages')
         const message = parseGuestMessage(payload)
         if (!message) return broken('unreadable message')
         const { header, bytes } = message
@@ -299,7 +343,9 @@ export function createForwardShare({ port, address = '127.0.0.1', label = '', he
         if (t === 'request' || t === 'socket-open') {
           if (id <= lastId) return broken('reused request id')
           lastId = id
-          return t === 'request' ? open(id, header) : openSocket(id, header)
+          if (t === 'socket-open') return openSocket(id, header)
+          if (!rate.take(1)) return fail(id, 'too many requests')
+          return open(id, header)
         }
         if (t === 'socket-data') return socketData(id, header, bytes)
         if (t === 'socket-close') return closeSocket(id, 1000, 'closed by the guest')

@@ -1,6 +1,9 @@
 # Pending validation
 
-Nothing pending. Last green window, on tree 82340bf675: npm test 180/180,
+- Forwarding attack pass: `src/forward/attack.test.mjs`; red checks `atk-*`,
+  `fwd-stream`, `fwd-credit`, `fwd-rate`.
+
+Before this pass: Last green window, on tree 82340bf675: npm test 180/180,
 node scripts/red-checks.mjs 115 red, web/e2e-browser-check.mjs 4/4,
 web/forward-browser.mjs 1/1 and its 3 browser red checks.
 

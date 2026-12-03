@@ -43,7 +43,7 @@ export function extraHeader(name) {
 
 export function requestHeaders(list, extra = []) {
   if (!Array.isArray(list) || list.length > MAX_HEADERS) return null
-  const out = {}
+  const out = Object.create(null)
   let size = 0
   for (const pair of list) {
     if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') return null
@@ -80,6 +80,9 @@ export const contentPolicy = (frameAncestor) => [
   'frame-ancestors ' + frameAncestor
 ].join('; ')
 
+const HOST_DIRECTIVES = /^\s*(frame-ancestors|report-uri|report-to)(\s|$)/i
+const ownDirectives = (value) => value.split(',').map((policy) => policy.split(';').filter((part) => !HOST_DIRECTIVES.test(part)).join(';')).join(',')
+
 const RESPONSE_HEADERS = ['content-type', 'content-range', 'content-disposition', 'accept-ranges', 'etag', 'last-modified', 'cache-control', 'content-security-policy']
 
 export function responseHeaders(headers, { frameAncestor }) {
@@ -87,7 +90,7 @@ export function responseHeaders(headers, { frameAncestor }) {
   for (const name of RESPONSE_HEADERS) {
     let value = headers[name]
     if (value === undefined) continue
-    if (name === 'content-security-policy') value = value.split(';').filter((part) => !/^\s*frame-ancestors\b/i.test(part)).join(';')
+    if (name === 'content-security-policy') value = ownDirectives(value)
     if (name === 'cache-control' && /\bpublic\b|s-maxage/i.test(value)) value = 'no-store'
     out.push([name, value])
   }
