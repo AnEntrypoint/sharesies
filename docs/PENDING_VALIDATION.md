@@ -1,6 +1,9 @@
 # Pending validation
 
-Nothing is pending. `web/zellous-live-check.mjs` passed on 4832c4f against the
+Nothing is pending. The 2.0.3 window on 6535f1c ran npm test 274/274 and the
+`guide-tag`, `supply-*` and `cap-live-lookup` red checks, and
+`npx github:AnEntrypoint/sharesies#v2.0.3 --version` answered 2.0.3.
+`web/zellous-live-check.mjs` passed on 4832c4f against the
 deployed Zellous page: pairing, view, ask to type, two removals closing the screen
 in under 0.4 s, and a forwarded port. Last full window, on
 tree 883e8e2: npm test 272/272, node scripts/red-checks.mjs 204 red,
