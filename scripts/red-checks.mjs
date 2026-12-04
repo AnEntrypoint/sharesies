@@ -385,7 +385,7 @@ const CHECKS = [
   ["idle-renew","src/zellous/relays.js"," && now() - watch.since < renewMs","","src/zellous/relays.test.mjs","idle-renew:"],
   ["idle-filters","src/zellous/relays.js","watch.asked === asked && ","","src/zellous/relays.test.mjs","idle-filters:"],
   ["idle-unanswered","src/zellous/relays.js","    if (!answered) watch.lost = true\n","","src/zellous/relays.test.mjs","idle-unanswered:"],
-  ["stun-host","src/rtc-node.js","signalingSeed, relays, iceServers = STUN_SERVERS } = {}) {","signalingSeed, relays, iceServers } = {}) {","src/stun.test.mjs","stun-host:"],
+  ["stun-host","src/rtc-node.js","iceServers = STUN_SERVERS, sockets } = {}) {","iceServers, sockets } = {}) {","src/stun.test.mjs","stun-host:"],
   ["stun-web","web/src/rtc-browser.js","iceServers: STUN_SERVERS, ","","src/stun.test.mjs","stun-web:"],
   ["term-pair-danger","src/zellous/prompts.js","    ...withoutSandbox(who),\n","","src/zellous/pairing.test.mjs","term-pair-danger:"],
   ["term-pair-danger-asked","src/zellous/pair.js","scopes, port, sandbox }","scopes, port }","src/zellous/pairing.test.mjs","term-pair-danger-asked:"],
