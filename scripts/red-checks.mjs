@@ -364,7 +364,9 @@ const CHECKS = [
   ["guide-unit","docs/guide.md","sharesies.mjs store service) &&","sharesies.mjs store service);","src/guide.test.mjs","guide-unit:"],
   ["guide-unit-system","docs/guide.md","store system-service) &&","store system-service);","src/guide.test.mjs","guide-unit:"],
   ["sandbox-own-terminal","src/session.js","this.ownTerminal = contained ? createTerminalFilter() : (data) => data","this.ownTerminal = (data) => data","src/contain.test.mjs","sandbox-own-terminal:"],
-  ["sandbox-own-terminal-wired","src/server.js","    contained: !!sandbox,\n","","src/contain.test.mjs","sandbox-own-terminal:"]
+  ["sandbox-own-terminal-wired","src/server.js","    contained: !!sandbox,\n","","src/contain.test.mjs","sandbox-own-terminal:"],
+  ["pin-sandbox-verdict","scripts/release/sandbox-attempts.mjs","const ok = succeeded !== contained","const ok = true","scripts/release/release.test.mjs","pin-sandbox-verdict:"],
+  ["pin-sandbox-untried","scripts/release/sandbox-attempts.mjs","if (typeof succeeded !== 'boolean') return","if (false) return","scripts/release/release.test.mjs","pin-sandbox-verdict:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2))

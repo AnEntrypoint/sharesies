@@ -8,6 +8,8 @@ import { cleanEnvironment } from './install.mjs'
 import { watched } from './watched.mjs'
 import { selected } from '../red-select.mjs'
 import { filled, serviceBlocks } from './guide-commands.mjs'
+import { ATTEMPTS, SEQUENCES, judge } from './sandbox-attempts.mjs'
+import { createTerminalFilter } from 'wireweave/terminal-filter'
 
 const lock = {
   packages: {
@@ -134,4 +136,17 @@ test('pin-service-guide: the commands of the administrator service in the guide 
   }
   assert.throws(() => filled(blocks[0], { kind: 'store' }), /still holds <address/)
   assert.throws(() => serviceBlocks('# nothing'), /no commands/)
+})
+
+test('pin-sandbox-verdict: an attempt counts only when it was tried, succeeds without a sandbox and fails with one', () => {
+  const all = (value) => Object.fromEntries(Object.values(ATTEMPTS).map((key) => [key, value]))
+  assert.ok(judge(all(true), { contained: false }).every((one) => one.ok))
+  assert.ok(judge(all(false), { contained: true }).every((one) => one.ok))
+  assert.ok(judge(all(true), { contained: true }).every((one) => !one.ok && one.line.includes('ESCAPE')))
+  assert.ok(judge(all(false), { contained: false }).every((one) => !one.ok && one.line.includes('PROVES NOTHING')))
+  assert.ok(judge({}, { contained: true }).every((one) => !one.ok && one.line.includes('NOT TRIED')))
+  assert.equal(Object.keys(ATTEMPTS).length, new Set(Object.values(ATTEMPTS)).size)
+  for (const name of Object.keys(SEQUENCES)) assert.ok(Object.values(ATTEMPTS).includes('printed:' + name), name)
+  const filter = createTerminalFilter()
+  assert.equal(Buffer.from(filter(Object.values(SEQUENCES).join(''))).toString(), '')
 })

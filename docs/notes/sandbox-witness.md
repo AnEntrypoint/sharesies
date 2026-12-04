@@ -29,7 +29,7 @@ programs, and print whatever bytes they like. The sharer sits at their own termi
 
 ## How it is tried
 
-`scripts/release/sandbox-check.mjs` on a hosted runner: the sharer runs
+`scripts/release/sandbox-check.mjs` on a hosted runner (`release-sandbox.yml`): the sharer runs
 `sharesies --input --sandbox-kind <tool> --cwd <folder> bash` in a terminal, a guest
 connects from another with the input invite and types the command that runs
 `scripts/release/sandbox-probe.mjs` inside. The probe writes what it managed into the
