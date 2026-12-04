@@ -47,6 +47,12 @@ On Windows, download the file and compare what `Get-FileHash sharesies-2.0.10.tg
 protects you against a file swapped on the way or later; whoever controls the GitHub
 repository could change the file and this page together.
 
+Sharing from the 2.0.10 file was tried on GitHub's test machines with Linux x64,
+macOS on Apple and Intel processors and Windows x64: a program shared from a terminal,
+a guest in a second terminal and a guest in Chrome on the web page, each seeing the
+program and typing into it. Not tried there: sharing through Zellous, `bot`, `store`
+and `--sandbox`.
+
 ## 2. Check your computer
 
 `doctor` tests this machine and prints one line per check. `ok` is fine, `warn`
