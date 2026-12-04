@@ -71,3 +71,10 @@ thing the key.
 `release-unit.yml` on hosted runners, with the restriction left as the runner has it:
 both services started from the printed units, confined, restarted after a kill, 75
 retried, 78 stopped.
+
+Passed on 2026-12-04 (run 47399023648, on 74b6401): Ubuntu 22.04 (systemd 249) and a
+newer Ubuntu (systemd 259) with user namespaces restricted, both services, every step;
+the user service passed on both in the same run, with no failed store round trip. The
+witness copies a built program under `/srv` and a `node` beside it; it does not run
+the guide's `npm install --prefix /opt/sharesies`, which needs a release that has the
+command.

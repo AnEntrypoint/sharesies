@@ -310,7 +310,8 @@ webhooks, then stop it with Ctrl+C.
 This needs a home folder under `/home` or `/root`, and a system that lets a user's
 service confine itself. Ubuntu 22.04 does. Recent Ubuntu releases restrict this by
 default: there the service ends with status 218 and stays stopped, and it is never run
-unconfined. There, run the program in a terminal.
+unconfined. There, run the program in a terminal, or have an administrator set up
+[a service for the whole machine](#a-service-set-up-by-an-administrator).
 
 Put a copy of the release file in a folder of its own. Keep `--prefix`: without it
 npm may install into a folder further up and remove what is there. (Check the file's
@@ -349,6 +350,45 @@ on a newer Ubuntu test machine set up to allow them: each came back after being
 killed, tried again while its port or its relays were unavailable, and stayed stopped
 once its grant was revoked. If one does not start, `journalctl` shows the reason. The program checks that the
 system really did confine it and stops if not.
+
+### A service set up by an administrator
+
+This arrives with the first release after 2.0.11. It works where a user's service
+cannot, and changes no protection of the system. It needs `sudo`, and a `node`
+installed for the whole machine, not one inside a home folder. The service runs as an
+account of its own that cannot log in. For a store (for a bot write `bot` everywhere,
+and keep the webhook addresses it shows you):
+
+```bash
+sudo useradd --system --shell /usr/sbin/nologin --home-dir /var/lib/sharesies-store sharesies-store
+sudo install -d -m 700 -o sharesies-store -g sharesies-store /var/lib/sharesies-store
+sudo npm install --prefix /opt/sharesies --ignore-scripts <address of the release file>
+sudo node /opt/sharesies/node_modules/sharesies/sharesies.mjs webrtc-binary
+cd /
+```
+
+Check the file's sum first, as above. Then pair at a terminal, as that account; when it
+says what it serves, stop it with Ctrl+C:
+
+```bash
+sudo -u sharesies-store env SHARESIES_HOME=/var/lib/sharesies-store node /opt/sharesies/node_modules/sharesies/sharesies.mjs store --pair <code> --name "Shelf"
+```
+
+Let it write its service file, and start it:
+
+```bash
+sudo -u sharesies-store env SHARESIES_HOME=/var/lib/sharesies-store node /opt/sharesies/node_modules/sharesies/sharesies.mjs store system-service | sudo tee /etc/systemd/system/sharesies-store.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now sharesies-store.service
+sudo journalctl -u sharesies-store.service
+```
+
+The service sees empty home folders, can write only in `/var/lib/sharesies-store` and
+cannot change its own program. Anyone who may act as that account, and any
+administrator, can read its key and its files. It is restarted and stays stopped as
+the user's service does. Such service files were started on GitHub's test machines
+with Ubuntu 22.04 and a newer Ubuntu with its restriction in force; the installation
+commands above have not yet been run as written.
 
 ### macOS and Windows
 

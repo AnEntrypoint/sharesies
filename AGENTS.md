@@ -67,6 +67,8 @@
   `PrivateUsers=yes`, and some systems ignore it even then: the program checks
   `/proc/self` itself (`src/confined.js`). Only a real user manager shows this
   (`release-unit.yml`).
+- `release-unit.yml` starts the user and the system units on Ubuntu 22.04 and the
+  current Ubuntu. Its system jobs install under `/srv`.
 - A `bot` or `store` failure that a restart cannot repair carries exit status 78
   (`src/exit-status.js`); a supervisor restarts every other status.
 - The threat model is `docs/notes/host-security.md`.

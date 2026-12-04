@@ -1,20 +1,23 @@
 # Pending validation
 
 Pending, 2.0.11 (tag on a1bf794, release file SHA-256 2d789b7f31ca73d925fb644d3c62d061c2d7076b9aac1a91b9ba732b3e086285):
-the hosted install check (Actions run 47393804385; Linux x64 had passed) and sharing
-check (47393810936) of that file, and the service witness (47393678285) with room for
-every retry and each failed attempt printed. Only after the first two pass: print the
-2.0.11 file address and sum in the guide and README, add the sum to the changelog, and
-have Zellous move `SHARESIES_TAG` and `SHARESIES_SHA256`. Until then both name 2.0.10.
+install check run 47393804385 and sharing check run 47393810936. At the one read on
+2026-12-04 Linux x64, macOS x64 and Windows x64 had passed in both and macOS arm64 was
+still queued. Only after it passes: print the 2.0.11 file address and sum in the guide
+and README, add the sum to the changelog, and have Zellous move `SHARESIES_TAG` and
+`SHARESIES_SHA256`. Until then both name 2.0.10.
 
-- Release window on a1bf794: npm test 373/373, `node --test` 373/373, 331 red and 3
-  browser red, browser check pass, forward 1/1, installed from the commit, `npm audit`
-  clean, no stray process. The file, downloaded again from the release, has the packed sum.
-- Sharing from the 2.0.10 file passed on hosted Linux x64, macOS arm64 and x64 and
-  Windows x64 (run 47384048877); on Windows the checker then had to be stopped while
-  removing its folder, changed since.
-- The service files on real user managers: see `docs/notes/service-hardening.md`. A store
-  round trip on systemd 249 failed intermittently; open.
+Not released: no goodbye from a stopping host, `system-service`, `webrtc-binary`. The
+guide's installation commands for the system service have not been run as written.
+
+- Windows on 74b6401: `window.sh checks` (npm test 384/384, `node --test` 384/384,
+  browser check pass, forward 1/1, 3 browser red, installed from the commit, `npm audit`
+  clean), `red 1/2` 173 and `red 2/2` 172 rows red, no stray process in any.
+- Service units on real user and system managers: run 47399023648, four jobs passed.
+- A guest of a stopped and restarted host: wireweave's data session still acts on an
+  older `leave` after a newer `join`; other wireweave hosts are exposed until it orders
+  them.
+
 - web/zellous-live-check.mjs against the deployed page on aa2dfd6, running the program
   installed from the 2.0.10 release file: 78 ok, pass (terminal, forwarded share, bot);
   the page prints the release file command.
