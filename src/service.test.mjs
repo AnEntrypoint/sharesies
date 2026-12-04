@@ -14,6 +14,7 @@ import { runStore } from './store/run.js'
 import { saveStore } from './store/settings.js'
 import { RETRY, STOP } from './exit-status.js'
 import { programRoot, serviceCommand, serviceUnit } from './service.js'
+import { missingConfinement, requireConfinement } from './confined.js'
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const slow = { timeout: 60000 }
@@ -47,7 +48,7 @@ test('service-home: the service sees an empty home with only its own folders bou
 
 test('service-sandbox: the unit takes away what the program does not need', () => {
   const unit = serviceUnit(plan())
-  for (const line of ['NoNewPrivileges=yes', 'ProtectSystem=strict', 'PrivateTmp=yes', 'PrivateDevices=yes', 'ProtectKernelTunables=yes', 'ProtectKernelModules=yes', 'ProtectKernelLogs=yes', 'ProtectControlGroups=yes', 'RestrictNamespaces=yes', 'RestrictRealtime=yes', 'RestrictSUIDSGID=yes', 'LockPersonality=yes', 'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK', 'SystemCallFilter=@system-service', 'CapabilityBoundingSet=', 'AmbientCapabilities=', 'UMask=0077', 'MemoryMax=512M', 'TasksMax=256']) {
+  for (const line of ['PrivateUsers=yes', 'Environment=SHARESIES_CONFINED=1', 'NoNewPrivileges=yes', 'ProtectSystem=strict', 'PrivateTmp=yes', 'PrivateDevices=yes', 'ProtectKernelTunables=yes', 'ProtectKernelModules=yes', 'ProtectKernelLogs=yes', 'ProtectControlGroups=yes', 'RestrictNamespaces=yes', 'RestrictRealtime=yes', 'RestrictSUIDSGID=yes', 'LockPersonality=yes', 'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK', 'SystemCallFilter=@system-service', 'CapabilityBoundingSet=', 'AmbientCapabilities=', 'UMask=0077', 'MemoryMax=512M', 'TasksMax=256']) {
     assert.ok(unit.split('\n').includes(line), line)
   }
   assert.ok(!unit.includes('MemoryDenyWriteExecute'))
@@ -68,7 +69,7 @@ test('service-npx: a copy in the npx cache is not made into a service', () => {
 test('service-restart: a program that cannot be helped by restarting is left stopped, any other failure is retried slowly', () => {
   const unit = serviceUnit(plan())
   assert.deepEqual(lines(unit, 'Restart'), ['on-failure'])
-  assert.deepEqual(lines(unit, 'RestartPreventExitStatus'), [String(STOP)])
+  assert.deepEqual(lines(unit, 'RestartPreventExitStatus'), [STOP + ' 218 226'])
   assert.deepEqual(lines(unit, 'RestartSec'), ['60'])
   assert.deepEqual(lines(unit, 'RestartMaxDelaySec'), ['900'])
   assert.deepEqual(lines(unit, 'StartLimitIntervalSec'), ['0'])
@@ -78,7 +79,7 @@ test('service-verify: systemd reads the unit without complaint', { skip: spawnSy
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-unit-'))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   const file = path.join(dir, 'sharesies-bot.service')
-  fs.writeFileSync(file, serviceUnit(plan({ node: process.execPath, script: entry, home: '/nowhere/home', state: dir, writable: [], args: ['bot'] })))
+  fs.writeFileSync(file, serviceUnit(plan({ node: process.execPath, script: entry, home: '/home/nobody', state: dir, writable: [], args: ['bot'] })))
   const read = spawnSync('systemd-analyze', ['verify', '--man=no', file], { encoding: 'utf8', timeout: 30000 })
   assert.equal(read.status, 0, read.stderr)
   assert.doesNotMatch(read.stderr, /sharesies-bot\.service:\d/)
@@ -96,7 +97,7 @@ function installed(t) {
   const out = []
   const make = (kind, args = {}, over = {}) => {
     out.length = 0
-    serviceCommand(kind, args, { env: { SHARESIES_HOME: state }, platform: 'linux', home, script, write: (text) => out.push(text), tell: () => {}, ...over })
+    serviceCommand(kind, args, { env: { SHARESIES_HOME: state }, platform: 'linux', home, roots: [dir], script, write: (text) => out.push(text), tell: () => {}, ...over })
     return out.join('')
   }
   return { dir, home, state, script, make }
@@ -185,4 +186,33 @@ test('service-exit-store-relays: a store that cannot read the relays asks to be 
   const { w, options } = await stored(t)
   w.net.close()
   await assert.rejects(runStore(options), retries)
+})
+
+const mountinfo = (root, home) => '30 1 8:1 / / ' + root + ',relatime shared:1 - ext4 /dev/sda1 rw\n' + (home ? '90 30 0:50 / /home ro,nosuid - ' + home + ' tmpfs ro\n' : '')
+const status = (privileges, bound) => 'Name:\tnode\nCapBnd:\t' + bound + '\nNoNewPrivs:\t' + privileges + '\n'
+
+test('service-confined: a service whose sandbox the system did not apply does not run', () => {
+  const good = { status: status('1', '0000000000000000'), mountinfo: mountinfo('ro', 'tmpfs'), home: '/home/ann' }
+  assert.deepEqual(missingConfinement(good), [])
+  for (const [over, why] of [[{ mountinfo: mountinfo('rw', 'tmpfs') }, /written to/], [{ mountinfo: mountinfo('ro', null) }, /not hidden/], [{ mountinfo: mountinfo('ro', 'ext4') }, /not hidden/], [{ status: status('0', '0000000000000000') }, /new privileges/], [{ status: status('1', '000001ffffffffff') }, /capabilities/], [{ home: '/srv/ann' }, /not hidden/]]) {
+    assert.match(missingConfinement({ ...good, ...over }).join(), why)
+  }
+  const read = (file) => (file.endsWith('status') ? status('0', '000001ffffffffff') : mountinfo('rw', null))
+  assert.throws(() => requireConfinement({ env: { SHARESIES_CONFINED: '1' }, home: '/home/ann', read }), stops)
+  requireConfinement({ env: {}, read: () => { throw new Error('never read') } })
+})
+
+test('service-confined-start: bot and store started as a service without their sandbox stop for good', (t) => {
+  const at = installed(t)
+  for (const kind of ['bot', 'store']) {
+    const ran = spawnSync(process.execPath, [entry, kind], { encoding: 'utf8', timeout: 30000, env: { ...process.env, SHARESIES_HOME: at.state, SHARESIES_CONFINED: '1' } })
+    assert.equal(ran.status, STOP, ran.stderr)
+    assert.match(ran.stderr, /did not confine/)
+  }
+})
+
+test('service-home-elsewhere: a home the sandbox cannot hide gets no service file', () => {
+  for (const home of ['/srv/ann', '/var/home/ann', '/homes/ann']) {
+    assert.throws(() => serviceUnit(plan({ home, state: home + '/.sharesies', writable: [] })), /can hide a home folder/)
+  }
 })

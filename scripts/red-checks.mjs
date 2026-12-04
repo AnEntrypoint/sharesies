@@ -328,7 +328,7 @@ const CHECKS = [
   ["service-path","src/service.js","if (!PLAIN.test(text)) throw","if (false) throw","src/service.test.mjs","service-path:"],
   ["service-secret","src/service.js","if (args[name] !== undefined) throw","if (false) throw","src/service.test.mjs","service-secret:"],
   ["service-npx","src/service.js","if (script.split('/').includes('_npx')) throw","if (false) throw","src/service.test.mjs","service-npx:"],
-  ["service-restart","src/service.js","    'RestartPreventExitStatus=' + STOP,\n","","src/service.test.mjs","service-restart:"],
+  ["service-restart","src/service.js","    'RestartPreventExitStatus=' + [STOP, ...CANNOT_CONFINE].join(' '),\n","","src/service.test.mjs","service-restart:"],
   ["service-token","src/bot/prompts.js","throw forGood('a webhook token","throw new Error('a webhook token","src/service.test.mjs","service-token:"],
   ["service-token","sharesies.mjs","process.exit(err?.exitStatus ?? 1)","process.exit(1)","src/service.test.mjs","service-token:"],
   ["service-exit-files","src/private-file.js","throw forGood(holds","throw new Error(holds","src/service.test.mjs","service-exit-files:"],
@@ -336,7 +336,14 @@ const CHECKS = [
   ["service-exit-relays","src/bot/run.js","const refused = rules.readable() && !rules.channels().length","const refused = true","src/service.test.mjs","service-exit-relays:"],
   ["service-exit-listen","src/bot/run.js","PASSING_LISTEN.has(err.code) ? RETRY : STOP","STOP","src/service.test.mjs","service-exit-listen:"],
   ["service-exit-store-revoked","src/store/run.js","if (refused) throw forGood(","if (false) throw forGood(","src/service.test.mjs","service-exit-store-revoked:"],
-  ["service-exit-store-relays","src/store/run.js","const refused = rules.health() === 'full'","const refused = true","src/service.test.mjs","service-exit-store-relays:"]
+  ["service-exit-store-relays","src/store/run.js","const refused = rules.health() === 'full'","const refused = true","src/service.test.mjs","service-exit-store-relays:"],
+  ["service-sandbox","src/service.js","    'PrivateUsers=yes',\n","","src/service.test.mjs","service-sandbox:"],
+  ["service-restart","src/service.js","[STOP, ...CANNOT_CONFINE]","[STOP]","src/service.test.mjs","service-restart:"],
+  ["service-confined","src/confined.js","top('/')?.options.includes('ro') ? null :","true ? null :","src/service.test.mjs","service-confined:"],
+  ["service-confined","src/confined.js","root && top(root)?.type === 'tmpfs' ? null :","true ? null :","src/service.test.mjs","service-confined:"],
+  ["service-confined-start","src/bot/command.js","  requireConfinement()\n","","src/service.test.mjs","service-confined-start:"],
+  ["service-confined-start","src/store/command.js","  requireConfinement()\n","","src/service.test.mjs","service-confined-start:"],
+  ["service-home-elsewhere","src/service.js","if (!homeRoot(home, roots)) throw","if (false) throw","src/service.test.mjs","service-home-elsewhere:"]
 ]
 
 const wanted = process.argv.slice(2)

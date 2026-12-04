@@ -3,7 +3,9 @@
 ## Unreleased
 
 - `sharesies bot service` and `sharesies store service` print a systemd user unit that
-  keeps the program running with an empty home and a read only system.
+  keeps the program running with an empty home and a read only system. Started that
+  way, the program stops if the system did not apply the confinement; recent Ubuntu
+  releases do not by default.
 - `bot` and `store` exit with status 78 when starting again cannot help, a revoked
   grant among the reasons, and 75 when the relays or the port may come back.
 

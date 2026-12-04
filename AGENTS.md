@@ -60,6 +60,10 @@
 - `npm install` in a folder without a `package.json` installs into the nearest parent
   that has a `node_modules` and prunes what it did not list there. Always pass
   `--prefix`, in scratch and in anything printed for users.
+- A systemd user unit ignores mount sandboxing without a word unless it sets
+  `PrivateUsers=yes`, and some systems ignore it even then: the program checks
+  `/proc/self` itself (`src/confined.js`). Only a real user manager shows this
+  (`release-unit.yml`).
 - A `bot` or `store` failure that a restart cannot repair carries exit status 78
   (`src/exit-status.js`); a supervisor restarts every other status.
 - The threat model is `docs/notes/host-security.md`.

@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadBot, botFile } from './bot/store.js'
+import { CONFINED, HOME_ROOTS, homeRoot } from './confined.js'
 import { STOP, forGood } from './exit-status.js'
 import { stateDir } from './identity.js'
 import { loadStore, storeFile } from './store/settings.js'
@@ -10,6 +11,7 @@ import { loadStore, storeFile } from './store/settings.js'
 const PLAIN = /^[A-Za-z0-9._@+,=/-]+$/
 const ENTRY = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const MEMORY = { bot: '512M', store: '1G' }
+const CANNOT_CONFINE = [218, 226]
 
 const within = (child, parent) => child === parent || child.startsWith(parent.replace(/\/?$/, '/'))
 
@@ -21,7 +23,8 @@ export function programRoot(script) {
 
 const outermost = (paths) => [...new Set(paths)].filter((one, _, all) => !all.some((other) => other !== one && within(one, other)))
 
-export function serviceUnit({ kind, node, script, home, state, writable, readable = [], args }) {
+export function serviceUnit({ kind, node, script, home, state, writable, readable = [], args, roots = HOME_ROOTS }) {
+  if (!homeRoot(home, roots)) throw forGood('the service can hide a home folder under ' + roots.join(' or ') + ' only, and yours is ' + home)
   for (const text of [node, script, home, state, ...writable, ...readable, ...args]) {
     if (!PLAIN.test(text)) throw forGood('a service file cannot carry ' + JSON.stringify(text) + ': use paths of letters, digits and . _ @ + , = / - only')
   }
@@ -43,12 +46,14 @@ export function serviceUnit({ kind, node, script, home, state, writable, readabl
     'Type=exec',
     'ExecStart=' + [node, script, ...args].join(' '),
     'Environment=SHARESIES_HOME=' + state,
+    'Environment=' + CONFINED + '=1',
     'WorkingDirectory=' + state,
     'Restart=on-failure',
     'RestartSec=60',
     'RestartSteps=4',
     'RestartMaxDelaySec=900',
-    'RestartPreventExitStatus=' + STOP,
+    'RestartPreventExitStatus=' + [STOP, ...CANNOT_CONFINE].join(' '),
+    'PrivateUsers=yes',
     'ProtectHome=tmpfs',
     'BindPaths=' + write.join(' '),
     'BindReadOnlyPaths=' + read.join(' '),
@@ -117,7 +122,7 @@ const NOT_IN_A_UNIT = {
   turn: '--turn: put the TURN server in its settings file'
 }
 
-export function serviceCommand(kind, args, { env = process.env, platform = process.platform, home = os.homedir(), node = process.execPath, script = ENTRY, write = (text) => process.stdout.write(text), tell = (text) => process.stderr.write(text) } = {}) {
+export function serviceCommand(kind, args, { env = process.env, platform = process.platform, home = os.homedir(), node = process.execPath, script = ENTRY, roots, write = (text) => process.stdout.write(text), tell = (text) => process.stderr.write(text) } = {}) {
   if (platform !== 'linux') throw forGood('a service file is written for Linux only; the guide says what to do on this system')
   for (const [name, why] of Object.entries(NOT_IN_A_UNIT)) {
     if (args[name] !== undefined) throw forGood('a service file does not take ' + why)
@@ -132,6 +137,7 @@ export function serviceCommand(kind, args, { env = process.env, platform = proce
     state: real(stateDir(env)),
     writable: [...own.writable, ...(audit ? [path.dirname(audit)] : [])],
     readable: own.readable,
+    roots,
     args: [...own.args, ...(audit ? ['--audit-log', audit] : [])]
   })
   write(unit)

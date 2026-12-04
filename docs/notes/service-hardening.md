@@ -30,7 +30,7 @@ program again every few seconds for ever, each time asking the relays.
    - starts the `node` and the `sharesies.mjs` that printed it; refuses when that is
      inside an `npx` cache, which npm may empty or replace;
    - `Restart=on-failure`, `RestartSec=60` growing to `RestartMaxDelaySec=900`,
-     `RestartPreventExitStatus=78`, and no start limit: with one, a relay outage of a
+     `RestartPreventExitStatus=78 218 226`, and no start limit: with one, a relay outage of a
      few minutes would leave the program stopped for good, which H5 forbids;
    - the home directory replaced by an empty one, with the state directory (and the
      store's files) bound back writable and the program and `node` read only;
@@ -77,6 +77,29 @@ launchd (a LaunchAgent with `KeepAlive` on unsuccessful exit and `ThrottleInterv
 program is retried once a minute until the agent is unloaded. Windows Task Scheduler
 (at log on, restart on failure) is the same. On both, run the program under an account
 of its own that holds nothing else.
+
+## What a real user manager showed (2026-12-04, hosted runners)
+
+- Without `PrivateUsers=yes` a user unit **silently ignores** `ProtectHome`,
+  `ProtectSystem` and `BindPaths`: it starts with the whole home visible and the
+  system writable. On systemd 249 and 259.
+- The first printed unit did not start at all (status 218): dropping capabilities,
+  which `PrivateDevices`, `ProtectClock`, `ProtectKernelModules`, `ProtectKernelLogs`
+  and `CapabilityBoundingSet` ask for, is not allowed to a user manager by itself.
+- With `PrivateUsers=yes`, Ubuntu 22.04 (systemd 249) applies everything.
+- With `kernel.apparmor_restrict_unprivileged_userns=1`, the default of recent Ubuntu,
+  the full unit ends with 218, and a unit asking for less starts unconfined.
+
+So the unit sets `PrivateUsers=yes`; the program, started with
+`SHARESIES_CONFINED=1`, reads `/proc/self` and refuses (78) unless the system is read
+only, the home folders are an empty file system, no new privileges can be gained and no
+capability is left (`service-confined`, `service-confined-start`); 218 and 226 are not
+restarted; a home outside `/home` and `/root`, which `ProtectHome` does not cover,
+gets no unit (`service-home-elsewhere`). `scripts/release/unit-check.mjs`
+(`release-unit.yml`, run by hand) starts both units for real.
+
+Not covered: a system that restricts user namespaces. A system unit installed by an
+administrator with `User=` would confine the program there; not built.
 
 ## What this host can check
 

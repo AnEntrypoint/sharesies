@@ -30,6 +30,7 @@ const folder = path.join(base, 'program')
 const units = path.join(home, '.config', 'systemd', 'user')
 const canary = path.join(home, 'sharesies-unit-canary')
 const PORT = 18787
+const CANNOT = 218
 const afterwards = []
 const world = { after: (task) => afterwards.push(task) }
 const masked = (text) => String(text).replace(/[0-9a-f]{64}/gi, '<64 hex>')
@@ -110,6 +111,36 @@ async function printUnit(script, kind) {
   return name
 }
 
+const restricted = (() => {
+  try {
+    return readFileSync('/proc/sys/kernel/apparmor_restrict_unprivileged_userns', 'utf8').trim() === '1'
+  } catch {
+    return false
+  }
+})()
+let stillRefusing = 2
+let lift
+const lifted = new Promise((resolve) => { lift = resolve })
+
+async function firstStart(unit, kind) {
+  await systemctl('daemon-reload')
+  if (!restricted) return systemctl('enable', '--now', unit)
+  await sh('systemctl', ['--user', 'enable', '--now', unit])
+  await until('on a system that restricts user namespaces the ' + kind + ' is not run: status ' + CANNOT, exitedWith(unit, CANNOT), 90000)
+  await pause(100000)
+  const s = await shown(unit)
+  if (s.ActiveState !== 'failed' || s.NRestarts !== '0') throw new Error(kind + ' did not stay stopped: ' + JSON.stringify(s))
+  console.log('ok    ' + kind + ' is still stopped 100 s later, never restarted')
+  if ((stillRefusing -= 1) === 0) {
+    await must('lifting the restriction on this throwaway machine', 'sudo', ['sysctl', '-w', 'kernel.apparmor_restrict_unprivileged_userns=0'])
+    console.log('note  the restriction is now off on this machine')
+    lift()
+  }
+  await lifted
+  await systemctl('reset-failed', unit)
+  return systemctl('start', unit)
+}
+
 async function confined(unit, kind) {
   const { MainPID: pid } = await shown(unit)
   const root = (...args) => must('looking into the service', 'sudo', args)
@@ -159,8 +190,7 @@ async function bot(script) {
     const text = 'call ' + (said += 1)
     return (await call(url, { body: { text } })).status === 200 && w.posts(paired.pubkey).some((p) => p.content === text)
   })
-  await systemctl('daemon-reload')
-  await systemctl('enable', '--now', unit)
+  await firstStart(unit, 'bot')
   await until('the bot runs under the user service manager', running(unit))
   await posts()
   await confined(unit, 'bot')
@@ -216,8 +246,7 @@ async function store(script) {
       for (const guest of guests) await guest.leave()
     }
   }, 120000)
-  await systemctl('daemon-reload')
-  await systemctl('enable', '--now', unit)
+  await firstStart(unit, 'store')
   await until('the store runs under the user service manager', running(unit))
   await deposits()
   await confined(unit, 'store')
@@ -279,7 +308,7 @@ async function failed(err) {
   await finish(1)
 }
 
-setTimeout(() => failed(new Error('the check ran out of time')), 840000).unref()
+setTimeout(() => failed(new Error('the check ran out of time')), 1020000).unref()
 
 try {
   mkdirSync(base, { recursive: true, mode: 0o700 })

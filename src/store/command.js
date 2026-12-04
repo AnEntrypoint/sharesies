@@ -1,4 +1,5 @@
 import { nip19 } from 'nostr-tools'
+import { requireConfinement } from '../confined.js'
 import { serviceCommand } from '../service.js'
 import { runStore } from './run.js'
 import { loadStore, storeFile } from './settings.js'
@@ -55,6 +56,7 @@ export async function storeCommand(args, { print = (line) => console.log(line) }
     run(openDisk(saved.dir), subject, print)
     return null
   }
+  requireConfinement()
   const running = await runStore(args)
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => running.stop().then(() => process.exit(0)))
   setInterval(() => {}, 60000)

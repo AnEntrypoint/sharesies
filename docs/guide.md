@@ -307,6 +307,13 @@ webhooks, then stop it with Ctrl+C.
 
 ### Linux with systemd
 
+This needs a home folder under `/home` or `/root`, and a system that lets a user's
+service confine itself. Ubuntu 22.04 does. Recent Ubuntu releases restrict this by
+default: there the service ends with status 218 and stays stopped, and it is never run
+unconfined. You can run the program in a terminal instead. Lifting the restriction
+(`sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`) lets the service
+start and removes a protection from the whole system; that is your decision.
+
 Put a copy of the release file in a folder of its own. Keep `--prefix`: without it
 npm may install into a folder further up and remove what is there. (Check the file's
 sum first, as under [the release file](#the-release-file-the-versions-that-were-tested).)
@@ -339,9 +346,8 @@ paired, a file of its own is wrong, or the server no longer grants it anything.
 `systemctl --user restart sharesies-store.service`. After a new release, install it
 into the same folder and write the service file again.
 
-This service file has been read by systemd's checker but not yet started on a real
-system. If it does not start, `journalctl` shows the reason; some systems do not let
-a user's service restrict itself this way.
+If it does not start, `journalctl` shows the reason. The program checks that the
+system really did confine it and stops if not.
 
 ### macOS and Windows
 

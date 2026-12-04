@@ -1,3 +1,4 @@
+import { requireConfinement } from '../confined.js'
 import { serviceCommand } from '../service.js'
 import { runBot } from './run.js'
 import { botFile, loadBot, rotateHook } from './store.js'
@@ -18,6 +19,7 @@ export async function botCommand(args) {
     return null
   }
   if (action !== undefined) throw new Error('bot takes options only, or: rotate <label> | service; to share a program named bot use --app bot')
+  requireConfinement()
   const saved = loadBot(botFile(args.botFile))
   const adds = !saved || !Object.keys(saved.hooks).length || (args.hooks ?? []).some((h) => !Object.hasOwn(saved.hooks, h.split('=')[0]))
   if (adds) requireTerminal()
