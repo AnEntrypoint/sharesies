@@ -35,6 +35,14 @@ export function restrictPeers(session, allow, onConnecting) {
   }
 }
 
+export function leaveUnannounced(session) {
+  if (typeof session._publishPresence !== 'function') {
+    throw new Error('this wireweave version cannot leave without announcing it')
+  }
+  const publish = session._publishPresence.bind(session)
+  session._publishPresence = async (action) => (action === 'leave' ? undefined : publish(action))
+}
+
 export function dropPeer(session, peerKey) {
   session._closePeer?.(peerKey)
 }

@@ -1,7 +1,7 @@
 import { createRtcTransport, describeSelectedCandidatePair } from './rtc-node.js'
 import { FRAME, encodeFrame, decodeFrame, decodeText } from './rtc-protocol.js'
 import { roomForHost } from './invite.js'
-import { boundedMap, boundedSet, dropPeer, restrictPeers } from './rtc-peers.js'
+import { boundedMap, boundedSet, dropPeer, leaveUnannounced, restrictPeers } from './rtc-peers.js'
 import { LIMITS } from './limits.js'
 import { silentAudit } from './audit.js'
 import { createTerminalSurface } from './zellous/terminal-surface.js'
@@ -197,6 +197,7 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
     }
   })
   restrictPeers(session, wired.allows, wired.connecting)
+  leaveUnannounced(session)
   if (zellous) {
     const createSurface = zellous.createSurface ?? createTerminalSurface
     host = zellous.createHost(createSurface({ shared: sharedSession, dataSession: session, wired }))

@@ -108,6 +108,10 @@
   uses only the reliable one.
 - Refusing and dropping WebRTC peers relies on the wireweave methods
   `_maybeConnect` and `_closePeer`; a test fails if an upgrade removes them.
+- wireweave's data session acts on an older `leave` after a newer `join`, so a
+  relay that still holds a host's goodbye ends guests of the restarted host; hosts
+  publish none (`leaveUnannounced`). The `startRelays` relays keep every version of a
+  replaceable event, which a real relay does not.
 - WebRTC room ids are public on relays. Never treat knowing one as authority.
 - The PTY command is wrapped in `sh -c` that reopens the terminal, otherwise
   Ctrl+C never becomes SIGINT in shared shells.

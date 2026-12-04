@@ -4,7 +4,7 @@ import { forNow, forGood, stoppingOnError } from '../exit-status.js'
 import { stateDir } from '../identity.js'
 import { roomForHost } from '../invite.js'
 import { LIMITS } from '../limits.js'
-import { restrictPeers } from '../rtc-peers.js'
+import { leaveUnannounced, restrictPeers } from '../rtc-peers.js'
 import { FRAME, encodeFrame } from '../rtc-protocol.js'
 import { createRtcTransport } from '../rtc-node.js'
 import { wireRtcTransport } from '../rtc-server.js'
@@ -134,6 +134,7 @@ export async function runStore(opts = {}) {
   }
   wired = wireRtcTransport(session, rtc.session, { gate, audit: local, limits: LIMITS })
   restrictPeers(rtc.session, wired.allows, wired.connecting)
+  leaveUnannounced(rtc.session)
   await rtc.session.connect(await roomForHost(store), { displayName: 'store' })
 
   const clean = async () => {

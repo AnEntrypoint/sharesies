@@ -343,7 +343,9 @@ const CHECKS = [
   ["service-confined","src/confined.js","root && top(root)?.type === 'tmpfs' ? null :","true ? null :","src/service.test.mjs","service-confined:"],
   ["service-confined-start","src/bot/command.js","  requireConfinement()\n","","src/service.test.mjs","service-confined-start:"],
   ["service-confined-start","src/store/command.js","  requireConfinement()\n","","src/service.test.mjs","service-confined-start:"],
-  ["service-home-elsewhere","src/service.js","if (!homeRoot(home, roots)) throw","if (false) throw","src/service.test.mjs","service-home-elsewhere:"]
+  ["service-home-elsewhere","src/service.js","if (!homeRoot(home, roots)) throw","if (false) throw","src/service.test.mjs","service-home-elsewhere:"],
+  ["store-restart","src/store/run.js","  leaveUnannounced(rtc.session)\n","","src/store/e2e.test.mjs","store-restart:"],
+  ["share-restart","src/rtc-server.js","  leaveUnannounced(session)\n","","src/forward/e2e.test.mjs","fwd-webrtc:"]
 ]
 
 const wanted = process.argv.slice(2)

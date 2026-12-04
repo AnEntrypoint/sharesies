@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A shared program or store that is stopped and started again can be reached at once:
+  it no longer leaves a goodbye on the relays that closed the connection of a later
+  guest.
+
 ## 2.0.11
 
 - `sharesies bot service` and `sharesies store service` print a systemd user unit that

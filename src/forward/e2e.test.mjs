@@ -75,6 +75,9 @@ test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, i
     for (const g of open) await g.close()
     await share.stop()
   }
+  const said = net.relays.flatMap((relay) => relay.events).filter((e) => e.tags.some((tag) => tag[0] === 'd' && tag[1].startsWith('wireweave-data:'))).map((e) => JSON.parse(e.content)).filter((c) => c.name === 'host').map((c) => c.action)
+  assert.ok(said.includes('join'), 'the sharing host announced itself')
+  assert.ok(!said.includes('leave'), 'a goodbye left on a relay ends a later guest of the same host')
 })
 
 test('fwd-idle-takeover: the share ends by itself when another process takes the port', { skip: process.platform !== 'linux', timeout: 60000 }, async (t) => {

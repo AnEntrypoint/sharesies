@@ -51,3 +51,33 @@ test('store-live: the guest of wireweave deposits at a paired store and another 
   await assert.rejects(() => other.guest.fetch(wanted), /your access ended/)
   await started.stop()
 })
+
+test('store-restart: a store stopped and started again is reached at once, also past a relay that still holds what it said before', { timeout: 55000 }, async (t) => {
+  const w = await storeWorld(t)
+  const pairing = await w.pairing()
+  const options = { print: () => {}, storeFile: path.join(w.dir, 'store.json'), auditLog: path.join(w.dir, 'audit.log'), floor: 0, probeMs: 500, grantWaitMs: 10000 }
+  const running = runStore({ ...options, pair: pairing.code, name: 'Shelf', confirmPairing: () => true, storeDir: path.join(w.dir, 'kept'), retryMs: 200 })
+  running.catch(() => {})
+  const toAdmin = () => w.everything().find((e) => e.kind === 30078 && tagOf(e, 'p') === w.admin.pubkey)
+  await until(toAdmin, 'the pairing answer')
+  const store = toAdmin().pubkey
+  await w.publish(w.admin, w.grantTemplate(store))
+  const first = await running
+  w.closing.push(() => first.stop())
+  const before = await join(w, store, w.member)
+  await before.guest.leave()
+  const connected = await join(w, store, w.other)
+  await first.stop()
+  await until(() => connected.guest.state === 'ended', 'the connected guest to see the store go', 10000)
+  const announced = w.everything().filter((e) => e.pubkey === store && tagOf(e, 'd')?.startsWith('wireweave-data:')).map((e) => tagOf(e, 'action'))
+  assert.ok(announced.includes('join'), 'the store announced itself')
+  assert.ok(!announced.includes('leave'), 'a goodbye left on a relay ends a later guest of the restarted store')
+
+  const second = await runStore(options)
+  w.closing.push(() => second.stop())
+  for (const who of [w.member, w.other]) {
+    const after = await join(w, store, who)
+    assert.equal(after.guest.state, 'live')
+    await after.guest.leave()
+  }
+})
