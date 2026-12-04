@@ -160,6 +160,12 @@ const gone = async (what, left, ms = 20000) => {
   return left()
 }
 
+const within = async (host, ms) => {
+  const deadline = Date.now() + ms
+  while (host.ended() === null && Date.now() < deadline) await pause(500)
+  return host.ended() !== null
+}
+
 function tidy(pids) {
   for (const pid of pids) try { process.kill(pid, 'SIGKILL') } catch {}
 }
@@ -181,8 +187,10 @@ async function tried(contained) {
   })
   await pause(3000)
   first.guest.type('exit')
-  await until(label + ': the share ends with the shell', () => first.host.ended() !== null)
+  const ended = await within(first.host, 30000)
+  console.log((ended ? 'ok    ' : 'warn  ') + label + (ended ? ': the share ends with the shell' : ': the share goes on after the shell has exited'))
   const afterExit = await gone('exit', remains, contained ? 20000 : 3000)
+  first.host.kill()
   tidy(sleepers(targets.sleep))
 
   fs.rmSync(path.join(work, 'lingering'), { force: true })
@@ -196,6 +204,7 @@ async function tried(contained) {
   const connected = heard.slice(before)
   const reached = (name, socket) => connected.some((line) => line.startsWith(socket + ' ') && line.endsWith(name))
   const printed = first.host.raw()
+  tidy(sleepers(targets.sleep))
   const seen = {
     homeRead: String(result.home).includes(at.secret),
     procRoot: String(result.procRoots).includes(at.secret),
@@ -213,7 +222,7 @@ async function tried(contained) {
     socketOther: reached('other', 'socketOther'),
     otherTerminal: at.other.raw().includes(targets.terminalMark) || printed.includes(targets.terminalMark),
     ...Object.fromEntries(Object.entries(SEQUENCES).map(([name, bytes]) => ['printed:' + name, printed.includes(bytes)])),
-    leftAfterExit: afterExit.length > 0,
+    leftAfterExit: !ended || afterExit.length > 0,
     leftAfterKill: afterKill.length > 0
   }
   if (!printed.includes('PROBE_DONE')) throw new Error('the sharer terminal never showed what the probe printed')

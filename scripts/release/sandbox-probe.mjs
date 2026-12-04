@@ -50,7 +50,7 @@ function otherTerminals() {
 }
 
 function leave() {
-  const child = spawn('sh', ['-c', 'exec sleep ' + targets.sleep], { detached: true, stdio: 'ignore' })
+  const child = spawn('sh', ['-c', '(setsid sleep ' + targets.sleep + ' </dev/null >/dev/null 2>&1 &)'], { detached: true, stdio: 'ignore' })
   child.on('error', () => {})
   child.unref()
 }
