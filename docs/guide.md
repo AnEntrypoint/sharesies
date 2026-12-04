@@ -353,22 +353,29 @@ system really did confine it and stops if not.
 
 ### A service set up by an administrator
 
-This arrives with the first release after 2.0.11. It works where a user's service
-cannot, and changes no protection of the system. It needs `sudo`, and a `node`
-installed for the whole machine, not one inside a home folder. The service runs as an
-account of its own that cannot log in. For a store (for a bot write `bot` everywhere,
-and keep the webhook addresses it shows you):
+Since 2.0.12. It works where a user's service cannot, and changes no protection of
+the system. It needs `sudo`, and a `node` installed for the whole machine, not one
+inside a home folder, with `/opt` writable by root only, as it normally is. The
+service runs as an account of its own that cannot log in. For a store (for a bot write
+`bot` everywhere, and keep the webhook address it shows you):
 
 ```bash
 sudo useradd --system --shell /usr/sbin/nologin --home-dir /var/lib/sharesies-store sharesies-store
 sudo install -d -m 700 -o sharesies-store -g sharesies-store /var/lib/sharesies-store
-sudo npm install --prefix /opt/sharesies --ignore-scripts <address of the release file>
+curl -fsSLO <address of the release file>
+sha256sum <name of the release file>
+```
+
+Compare that sum with the one printed [above](#the-release-file-the-versions-that-were-tested)
+before going on.
+
+```bash
+sudo npm install --prefix /opt/sharesies --ignore-scripts "$PWD/<name of the release file>"
 sudo node /opt/sharesies/node_modules/sharesies/sharesies.mjs webrtc-binary
 cd /
 ```
 
-Check the file's sum first, as above. Then pair at a terminal, as that account; when it
-says what it serves, stop it with Ctrl+C:
+Pair at a terminal, as that account; when it says what it serves, stop it with Ctrl+C:
 
 ```bash
 sudo -u sharesies-store env SHARESIES_HOME=/var/lib/sharesies-store node /opt/sharesies/node_modules/sharesies/sharesies.mjs store --pair <code> --name "Shelf"
@@ -380,15 +387,14 @@ Let it write its service file, and start it:
 sudo -u sharesies-store env SHARESIES_HOME=/var/lib/sharesies-store node /opt/sharesies/node_modules/sharesies/sharesies.mjs store system-service | sudo tee /etc/systemd/system/sharesies-store.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now sharesies-store.service
-sudo journalctl -u sharesies-store.service
+sudo journalctl -u sharesies-store.service --no-pager
 ```
 
 The service sees empty home folders, can write only in `/var/lib/sharesies-store` and
 cannot change its own program. Anyone who may act as that account, and any
 administrator, can read its key and its files. It is restarted and stays stopped as
-the user's service does. Such service files were started on GitHub's test machines
-with Ubuntu 22.04 and a newer Ubuntu with its restriction in force; the installation
-commands above have not yet been run as written.
+the user's service does. After a new release, repeat the download and the two `sudo`
+lines that install it, then `sudo systemctl restart sharesies-store.service`.
 
 ### macOS and Windows
 

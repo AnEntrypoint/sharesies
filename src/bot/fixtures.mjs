@@ -89,7 +89,7 @@ export async function botWorld(t) {
   const auditBodies = (bot) => [...new Map(everything().filter((e) => e.kind === 4400 && e.pubkey === bot).map((e) => [e.id, e])).values()]
     .map((e) => JSON.parse(nip44.decrypt(JSON.parse(e.content).to[owner.pubkey], nip44.getConversationKey(owner.secret, bot))))
 
-  return { net, dir, owner, admin, server, publish, grantTemplate, everything, state, options, pair, restart, revoke, posts, auditBodies, lines, revealed }
+  return { net, dir, owner, admin, server, publish, grantTemplate, everything, state, options, answerFor, pair, restart, revoke, posts, auditBodies, lines, revealed }
 }
 
 export async function call(url, { body = { text: 'hello' }, headers = {}, method = 'POST', secret } = {}) {

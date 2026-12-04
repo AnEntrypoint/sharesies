@@ -358,7 +358,8 @@ const CHECKS = [
   ["system-path","src/service.js","portable([user, node,","portable([node,","src/service.test.mjs","system-path:"],
   ["system-confined","src/confined.js","hidden.every(","hidden.some(","src/service.test.mjs","system-confined:"],
   ["system-confined","src/confined.js","system && !/^[1-9]/.test(field('Uid')) ? 'it runs as root' : null","null","src/service.test.mjs","system-confined:"],
-  ["system-binary","src/native.js","    ...options,\n    fetchImpl: () => {","    ...options,\n    unused: () => {","src/service.test.mjs","system-binary:"]
+  ["system-binary","src/native.js","    ...options,\n    fetchImpl: () => {","    ...options,\n    unused: () => {","src/service.test.mjs","system-binary:"],
+  ["pin-service-guide","scripts/release/guide-commands.mjs","if (left) throw","if (false) throw","scripts/release/release.test.mjs","pin-service-guide:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2))

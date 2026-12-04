@@ -1,20 +1,18 @@
-import { execFile, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as nostrTools from 'nostr-tools'
-import * as xstate from 'xstate'
-import { createFSM, createStoreGuest } from 'wireweave'
 import { botWorld, call } from '../../src/bot/fixtures.mjs'
-import { contentFor, storeWorld } from '../../src/store/fixtures.mjs'
+import { storeWorld } from '../../src/store/fixtures.mjs'
 import { loadStore, saveStore } from '../../src/store/settings.js'
-import { sign } from '../../src/zellous/events.js'
 import { installRtcGlobals } from '../../src/rtc-node.js'
 import { STOP, RETRY } from '../../src/exit-status.js'
 import { digestProblems } from './checks.mjs'
 import { download } from './install.mjs'
+import { asRoot, confinementGaps, masked, must, pause, sh, storeRoundTrips, until } from './runner.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 const [source, expected] = process.argv.slice(2)
@@ -38,38 +36,6 @@ const PORT = 18787
 const CANNOT = 218
 const afterwards = []
 const world = { after: (task) => afterwards.push(task) }
-const masked = (text) => String(text).replace(/[0-9a-f]{64}/gi, '<64 hex>')
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-const sh = (command, args, { timeoutMs = 120000, ...options } = {}) => new Promise((resolve) => {
-  execFile(command, args, { timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1 << 24, ...options }, (error, stdout, stderr) => resolve({ status: error ? error.code ?? 1 : 0, stdout, output: stdout + stderr }))
-})
-
-async function must(what, command, args, options) {
-  const result = await sh(command, args, options)
-  if (result.status !== 0) throw new Error(what + ' failed: ' + result.output.slice(-1500))
-  return result.stdout
-}
-
-async function until(what, ready, ms = 90000) {
-  const deadline = Date.now() + ms
-  let last = ''
-  for (;;) {
-    try {
-      const found = await ready()
-      if (found) {
-        console.log('ok    ' + what)
-        return found
-      }
-    } catch (err) {
-      last = ': ' + err.message
-    }
-    if (Date.now() > deadline) throw new Error('timed out waiting until ' + what + last)
-    await pause(1000)
-  }
-}
-
-const asRoot = (...args) => must('as root: ' + args.join(' '), 'sudo', args, { cwd: '/' })
 const control = (...args) => (system ? ['sudo', ['systemctl', ...args]] : ['systemctl', ['--user', ...args]])
 const systemctl = (...args) => must('systemctl ' + args.join(' '), ...control(...args))
 const asAccount = (kind, args) => ['sudo', ['-u', account(kind), 'env', 'SHARESIES_HOME=' + stateOf(kind), node, ...args]]
@@ -189,21 +155,7 @@ async function firstStart(unit, kind) {
 
 async function confined(unit, kind) {
   const { MainPID: pid } = await shown(unit)
-  const root = (...args) => must('looking into the service', 'sudo', args)
-  const status = await root('cat', '/proc/' + pid + '/status')
-  const field = (name) => status.match(new RegExp('^' + name + ':\\s+(\\S+)', 'm'))?.[1]
-  const folders = system ? ['/home', '/root'] : [home]
-  const seen = (await Promise.all(folders.map((one) => root('ls', '-A', '/proc/' + pid + '/root' + one)))).join('').split('\n').filter(Boolean)
-  const mounts = (await root('cat', '/proc/' + pid + '/mountinfo')).split('\n').map((line) => line.split(' '))
-  const topmost = mounts.filter((m) => m[4] === '/').at(-1)
-  const wrong = [
-    field('NoNewPrivs') === '1' ? null : 'NoNewPrivs ' + field('NoNewPrivs'),
-    field('Seccomp') === '2' ? null : 'Seccomp ' + field('Seccomp'),
-    /^0+$/.test(field('CapEff')) ? null : 'CapEff ' + field('CapEff'),
-    seen.join(' ') === (system ? '' : path.basename(base)) ? null : 'the home folders hold: ' + seen.join(' '),
-    !system || /^[1-9]/.test(field('Uid')) ? null : 'Uid ' + field('Uid'),
-    topmost?.[5].split(',').includes('ro') ? null : 'its root is ' + topmost?.[5]
-  ].filter(Boolean)
+  const wrong = await confinementGaps(pid, { folders: system ? ['/home', '/root'] : [home], holds: system ? '' : path.basename(base), root: system })
   if (wrong.length) throw new Error(kind + ' is not confined: ' + wrong.join('; '))
   console.log('ok    the running ' + kind + (system ? ' is not root, sees empty home folders' : ' sees only its own folders in the home') + ', a read only system, no capability, a syscall filter')
 }
@@ -272,37 +224,7 @@ async function store(script) {
   saveStore(path.join(stagingOf('store'), 'store.json'), { v: 1, key: Buffer.from(key).toString('hex'), name: 'Shelf', admin: w.admin.pubkey, server: w.server, relays: w.net.urls, dir: path.join(state, 'store-files') })
   await adopt('store', 'store.json')
   if (!prepareOnly) await installRtcGlobals()
-  let n = 0
-  let stage = 'start'
-  const deposits = (what = 'a member deposits at the running store and another fetches the file') => until(what, async () => {
-    const content = contentFor('file ' + (n += 1) + ' ' + 'x'.repeat(40000))
-    const record = await w.record(w.member, content, { stores: [pubkey], urls: [] })
-    const guests = []
-    const join = async (who) => {
-      const guest = createStoreGuest({
-        store: pubkey, server: w.server, relays: w.net.urls, exp: Math.floor(Date.now() / 1000) + 3600, nostrTools, xstate, fsm: createFSM(xstate), joinMs: 20000,
-        sign: async (t) => sign(who.secret, { kind: t.kind, createdAt: t.created_at, tags: t.tags, content: t.content })
-      })
-      guests.push(guest)
-      await guest.join()
-      return guest
-    }
-    try {
-      stage = 'the first member joins'
-      const member = await join(w.member)
-      stage = 'it deposits'
-      await member.deposit({ channel: 'general', file: record.id, sha256: content.sha256, bytes: new Uint8Array(content.bytes) })
-      stage = 'the other joins'
-      const other = await join(w.other)
-      stage = 'it fetches'
-      return Buffer.from(await other.fetch({ channel: 'general', sha256: content.sha256, size: content.size })).equals(content.bytes)
-    } catch (err) {
-      console.log('      attempt ' + n + ' failed: ' + masked(stage + ': ' + err.message))
-      throw new Error(stage + ': ' + err.message + ' (guest states ' + guests.map((g) => g.state + ' ' + g.reason).join(', ') + ')')
-    } finally {
-      for (const guest of guests) await guest.leave()
-    }
-  }, 120000)
+  const deposits = storeRoundTrips(w, pubkey)
   await atATerminal(script, state, prepareOnly ? async () => {} : () => deposits('outside the service, on this machine, a member deposits and another fetches'))
   const unit = await printUnit(script, 'store')
   if (prepareOnly) return

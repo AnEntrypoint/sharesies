@@ -7,6 +7,7 @@ import { contentProblems, digestProblems, driftProblems, runProblems, sha256 } f
 import { cleanEnvironment } from './install.mjs'
 import { watched } from './watched.mjs'
 import { selected } from '../red-select.mjs'
+import { filled, serviceBlocks } from './guide-commands.mjs'
 
 const lock = {
   packages: {
@@ -120,4 +121,17 @@ test('pin-red-parts: the parts of the red checks hold every row once, and a name
   assert.deepEqual(selected(rows, ['browser']).map((row) => row[0]), ['f'])
   assert.deepEqual(selected(rows, ['b', 'f']).map((row) => row[0]), ['b', 'f'])
   for (const wanted of [['3/2'], ['nothing'], ['a', 'nothing']]) assert.throws(() => selected(rows, wanted), /there is no part|no red check is named/)
+})
+
+test('pin-service-guide: the commands of the administrator service in the guide can be filled in for a store and for a bot, and nothing is left to guess', () => {
+  const blocks = serviceBlocks(fs.readFileSync(new URL('../../docs/guide.md', import.meta.url), 'utf8'))
+  assert.equal(blocks.length, 4)
+  const values = { url: 'https://example.org/x.tgz', name: 'x.tgz', code: 'CODE' }
+  for (const kind of ['store', 'bot']) {
+    const all = blocks.map((block) => filled(block, { kind, ...values })).join('\n')
+    assert.ok(all.includes(' ' + kind + ' --pair CODE') && all.includes(' ' + kind + ' system-service '), kind)
+    assert.ok(!all.includes('sharesies-' + (kind === 'bot' ? 'store' : 'bot')), kind)
+  }
+  assert.throws(() => filled(blocks[0], { kind: 'store' }), /still holds <address/)
+  assert.throws(() => serviceBlocks('# nothing'), /no commands/)
 })

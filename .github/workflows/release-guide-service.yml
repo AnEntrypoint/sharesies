@@ -1,0 +1,48 @@
+name: The guide's service commands run as written
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release to install; empty to pack the checkout
+        required: false
+        type: string
+      sha256:
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: A node installed for the whole machine, and /opt as a stock system has it
+        shell: bash
+        run: |
+          sudo mkdir -p /usr/lib/node-for-all
+          sudo cp -r "$(dirname "$(dirname "$(command -v node)")")/." /usr/lib/node-for-all/
+          sudo chown -R root:root /usr/lib/node-for-all
+          sudo chmod -R a+rX,go-w /usr/lib/node-for-all
+          for tool in node npm npx; do sudo ln -sfn "/usr/lib/node-for-all/bin/$tool" "/usr/local/bin/$tool"; done
+          ls -ld / /opt /usr /usr/lib /usr/local /usr/local/bin
+          sudo chmod 755 /opt
+      - shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          source=checkout
+          if [ -n "$TAG" ]; then source="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/sharesies-${TAG#v}.tgz"; fi
+          node scripts/release/guide-service-check.mjs "$source" "$SHA256"
