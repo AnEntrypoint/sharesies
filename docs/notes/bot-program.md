@@ -10,11 +10,11 @@ In Zellous: server menu, Bots, choose channels, Get a pairing code. On the machi
 that runs the bot:
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.7 bot --pair zpair1... --name "Build robot"
+npx github:AnEntrypoint/sharesies#v2.0.8 bot --pair zpair1... --name "Build robot"
 ```
 
 Type `yes`, compare the six words, confirm in Zellous. The program prints each new
-webhook address once, then listens. Later runs: `npx github:AnEntrypoint/sharesies#v2.0.7 bot`. A new
+webhook address once, then listens. Later runs: `npx github:AnEntrypoint/sharesies#v2.0.8 bot`. A new
 token: the same with `bot rotate main`, while it runs or not.
 
 ```bash
@@ -50,8 +50,8 @@ terminal none is made or replaced.
 - Five wrong tokens or signatures in a minute and the program answers that address
   nothing at all, right token included. Behind a tunnel or proxy every caller has
   one address, so anyone who can reach it can silence all callers for a minute.
-  `--trust-proxy-header <name>` (off unless given, not kept in the bot file; after
-  2.0.7) takes the caller's address from that header instead: the last entry, which
+  `--trust-proxy-header <name>` (off unless given, not kept in the bot file; from
+  2.0.8) takes the caller's address from that header instead: the last entry, which
   is the one your proxy adds, and the connection's own address if that entry is not
   an IP address. Give it only when nothing but your proxy can reach the port:
   anyone else can write the header and so escape the silence or put it on another.

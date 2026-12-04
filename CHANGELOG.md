@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.8
 
 - `sharesies bot --trust-proxy-header <name>`: behind your own proxy, tell callers
   apart by the address it writes in that header. Off unless given.
