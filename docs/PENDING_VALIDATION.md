@@ -1,19 +1,14 @@
 # Pending validation
 
-Nothing is pending. 2.0.8 is tagged on 18168c7. After it, not tagged: `sharesies
-store` and the move of the `wireweave` pin that lets an admin's "End share" end a
-share.
+Nothing is pending. 2.0.9 is tagged on d2fc5f9. After it only notes.
 
-- Full window on 5420a1c (store): npm test 345/345, `node --test` without a forced
-  exit 345/345, web/e2e-browser-check.mjs pass, web/forward-browser.mjs 1/1, 299 red
-  and 3 browser red of 302 rows, no stray process.
-- Window on 1e026b6 (pin fb3d0d9): npm test 346/346, the 162 rows that depend on the
-  pin, the pairing, the store, forwarding or the terminal host; one was not red
-  (`fwd-takedown`, its test no longer reached its safeguard), changed and red since.
-  303 rows, 0 broken, no stray process.
-- web/zellous-live-check.mjs against the deployed page: terminal and forwarded share
-  with the second admin's "End share" ending the program passed on the pin tree; the
-  bot part passed after the check learned the page's new command field (817d341).
+- Release window on d2fc5f9: npm test 346/346, `node --test` without a forced exit
+  346/346, web/e2e-browser-check.mjs pass, web/forward-browser.mjs 1/1, 300 red and 3
+  browser red of 303 rows, installed from the commit it answers 2.0.9 and runs
+  `store`, no stray process.
+- web/zellous-live-check.mjs against the deployed page, on the code that is in 2.0.9
+  but for its version: terminal and forwarded share with the second admin's "End
+  share" ending the program, and the bot part alone.
 
 Not witnessed: no page can pair with, deposit at or fetch from a store, so its guests
 were Node, over real WebRTC with relays on this machine only; no page opens a forwarded

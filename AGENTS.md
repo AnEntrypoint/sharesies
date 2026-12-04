@@ -64,6 +64,8 @@
 - `web/zellous-live-check.mjs` runs `--pair`, `--pair --forward` and `bot` against the
   deployed Zellous page over public relays with throwaway identities. Run it
   through the gate, by hand; it is not part of `npm test`.
+- The build host sets `NPM_CONFIG_CACHE` and `NPM_CONFIG_PREFIX` in upper case,
+  which beat the lower case ones: an install meant to be isolated unsets both.
 - `scripts/strays.mjs` finds processes carrying a run's `RUN_MARK` wherever they
   work. A window script exports one and calls it last; `red-checks` does so for
   every witness.

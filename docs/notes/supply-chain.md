@@ -13,7 +13,8 @@ The program runs as you, with your files and your network. You trust:
   dependencies are exact versions, but npx ignores our lockfile
   (`package-lock.json`, and `npm-shrinkwrap.json` too, tested with npm 11.19.0):
   the dependencies of our dependencies resolve to the newest version their range
-  allows on the day you install.
+  allows on the day you install (32 of 107 packages of 2.0.9 on 2026-12-04,
+  `docs/notes/pinned-release.md`).
 - **GitHub, for `wireweave`.** It is fetched from its repository, pinned to one
   commit. npm does not check an integrity hash for it (it says so while
   installing). sharesies carries a hash of that commit's source files, which
