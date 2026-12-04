@@ -104,6 +104,6 @@ top.
 | `relay.primal.net` `relay.snort.social` `relay.nostr.net` `nostr.sathoarder.com` `purplerelay.com` `x.kojira.io` | default nostr relays of `--web` and `doctor` |
 | `offchain.pub` `nostr-pub.wellorder.net` `relay.nostr.band` `nostr.wine` `relay.current.fyi` `relay.0xchat.com` | relays tried when a default one fails |
 | `stun.l.google.com` `stun1.l.google.com` `stun.cloudflare.com` `global.stun.twilio.com` | STUN for `--web` and a paired terminal share (a forwarding share uses the first only) |
-| `node1.hyperdht.org` `node2.hyperdht.org` `node3.hyperdht.org` | HyperDHT bootstrap |
+| `node1.hyperdht.org` `node2.hyperdht.org` `node3.hyperdht.org` | HyperDHT bootstrap, for invite shares and joining them; a paired share does not use it |
 | `github.com` | fetching the pinned WebRTC library |
 | `anentrypoint.github.io` | the browser client the printed link points at; the host does not contact it |

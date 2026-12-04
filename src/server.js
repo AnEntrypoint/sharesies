@@ -103,7 +103,7 @@ export async function runServer(opts = {}) {
     : null
   const expiresAt = Math.min(Date.now() + (paired && !opts.expiresMs ? MAX_PAIRED_MS : expiresMs), paired ? paired.delegation.exp * 1000 : Infinity)
   const allowsInput = paired ? paired.delegation.scopes.includes('input') : access.allowsInput
-  const node = new DHT(opts.bootstrap ? { bootstrap: opts.bootstrap } : {})
+  const node = pairing ? null : new DHT(opts.bootstrap ? { bootstrap: opts.bootstrap } : {})
 
   const width = process.stdout.columns || 80
   const height = process.stdout.rows || 24
@@ -133,7 +133,7 @@ export async function runServer(opts = {}) {
   }
   const shortKey = (remoteKey) => remoteKey?.toString('hex').slice(0, 12)
 
-  const server = node.createServer({
+  const server = node && node.createServer({
     firewall: (remoteKey) => {
       if (inviteFor(remoteKey)) return false
       audit.rejected({ transport: 'hyperdht', remote: shortKey(remoteKey), reason: session.sharingEnded || 'no live invite' })
@@ -142,7 +142,7 @@ export async function runServer(opts = {}) {
   })
 
   const sockets = new Map()
-  server.on('connection', (socket) => {
+  server?.on('connection', (socket) => {
     const invite = inviteFor(socket.remotePublicKey)
     socket.on('error', (err) => {
       if (err.code !== 'ECONNRESET' && err.code !== 'ETIMEDOUT') console.error('connection error:', err.message)
@@ -205,7 +205,7 @@ export async function runServer(opts = {}) {
     client.channel.open({ width, height })
   })
 
-  await server.listen(keyPair)
+  await server?.listen(keyPair)
 
   // Spawn the PTY only once every transport that should receive its initial
   // draw is ready to accept connections. A late-joining client only ever
@@ -257,7 +257,6 @@ export async function runServer(opts = {}) {
       console.error('sharesies: --web failed to start RTC transport: ' + rtcError)
       if (paired) {
         paired.relays.close()
-        await node.destroy()
         jail.cleanup()
         throw new Error('the Zellous share could not start: ' + rtcError)
       }
@@ -284,12 +283,12 @@ export async function runServer(opts = {}) {
   })
 
   console.log('')
-  console.log(`sharesies ${VERSION} — sharing a terminal session over HyperDHT`)
+  console.log(`sharesies ${VERSION} — sharing a terminal session ${paired ? 'through Zellous' : 'over HyperDHT'}`)
   console.log('------------------------------------------------------')
   console.log('App:       ' + (args.length ? `${command} ${args.join(' ')}` : command))
   console.log('Directory: ' + jail.cwd)
   console.log('Sandbox:   ' + (sandbox ? [sandbox.title, sandbox.version].filter(Boolean).join(' ') : 'none (guests with input act as you on this machine)'))
-  console.log('Host key:  ' + hostKey)
+  if (!paired) console.log('Host key:  ' + hostKey)
   console.log('Expires:   ' + new Date(expiresAt).toISOString())
   console.log('Audit log: ' + audit.file)
   if (paired) console.log(`Zellous:   shared by ${paired.delegation.owner.slice(0, 12)}, scopes ${paired.delegation.scopes.join(' and ')}`)
@@ -331,7 +330,7 @@ export async function runServer(opts = {}) {
       }
       await new Promise((resolve) => setTimeout(resolve, 300))
       try {
-        await Promise.race([server.close(), new Promise((resolve) => setTimeout(resolve, 1500))])
+        await Promise.race([server?.close(), new Promise((resolve) => setTimeout(resolve, 1500))])
       } catch {}
     })()
     return transportsClosed
@@ -368,7 +367,7 @@ export async function runServer(opts = {}) {
       session.destroy()
     } catch {}
     try {
-      await Promise.race([node.destroy(), new Promise((resolve) => setTimeout(resolve, 1500))])
+      await Promise.race([node?.destroy(), new Promise((resolve) => setTimeout(resolve, 1500))])
     } catch {}
     const leftBehind = jail.cleanup()
     if (leftBehind) console.log('sharesies: files the app left are in ' + leftBehind)

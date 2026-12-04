@@ -58,7 +58,8 @@ when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
    read. More events in one second than a relay returns at once cannot be paged
    to. A guest is asked only for their own session key events.
 8. **HyperDHT guests.** The delegation carries `dht`, but only WebRTC guests are
-   admitted in a paired share; there is no handshake over HyperDHT.
+   admitted in a paired share; there is no handshake over HyperDHT, and the host
+   starts no HyperDHT node (`zellous-host-contract.md`).
 9. **Relays.** `ws://127.0.0.1` and `ws://[::1]` are accepted besides `wss://`.
 10. **Audit readers.** The built in admin role holds `view-audit`, so admins read
     the log. That follows the engine; say if it should not.

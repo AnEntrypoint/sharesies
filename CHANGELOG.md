@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A paired terminal share no longer starts a HyperDHT node: browser guests are the
+  only ones it admits, so it was publishing your address there for nobody. Its
+  banner says so and shows no host key. For SDK users, `node` and `server` of such
+  a share are `null`.
 - Under `--sandbox` the banner names the version of bubblewrap or Docker, and warns
   when it is not one the settings were tried with. The audit log records it.
 - Guide and help say that Zellous lets people type only into a program in

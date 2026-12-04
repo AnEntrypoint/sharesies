@@ -188,7 +188,8 @@ The Zellous screens for this are still being built, so their wording may differ.
    six words.
 5. In Zellous, grant people or roles the right to watch or to type.
 
-No invites are printed. The share lasts as long as Zellous signs it for, at most
+No invites are printed, and from 2.0.14 the share does not use HyperDHT, where nobody
+could join it. The share lasts as long as Zellous signs it for, at most
 24 hours, or the shorter time you give with `--expires`.
 
 ### The question at your terminal

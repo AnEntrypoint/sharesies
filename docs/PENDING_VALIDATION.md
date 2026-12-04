@@ -2,6 +2,8 @@
 
 Since 2.0.13, not released:
 
+- A paired terminal share starts no HyperDHT node: witness `pair-no-dht`, red check
+  of the same name.
 - The banner names the sandbox tool's version and warns about an untried one
   (d7f7ac8): `window.sh checks` passed (395/395 twice, browser checks, install,
   audit) and sandbox run 47428242889 held on all four systems.

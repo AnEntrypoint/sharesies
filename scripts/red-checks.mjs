@@ -376,7 +376,8 @@ const CHECKS = [
   ["pin-red-callers","scripts/red-select.mjs","file.startsWith(LIBRARY) || ","","scripts/release/release.test.mjs","pin-red-callers:"],
   ["inventory-flag","sharesies.mjs","  --hmac ","  ","src/inventory.test.mjs","inventory-features:"],
   ["inventory-witness","src/bot/proxy.test.mjs","bot-proxy-off:","bot-proxy-gone:","src/inventory.test.mjs","inventory-features:"],
-  ["inventory-destination","src/forward/serve.js","stun:stun.l.google.com:19302","stun:stun.example.net:19302","src/inventory.test.mjs","inventory-destinations:"]
+  ["inventory-destination","src/forward/serve.js","stun:stun.l.google.com:19302","stun:stun.example.net:19302","src/inventory.test.mjs","inventory-destinations:"],
+  ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2), (file) => fs.readFileSync(root + file, 'utf8'))

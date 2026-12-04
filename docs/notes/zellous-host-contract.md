@@ -23,6 +23,15 @@ peer, return a grant `{ name, role }` or nothing (`src/access.js`). The session
 enforces the role. Zellous replaces where grants come from, not how they are
 enforced.
 
+## Transport of a paired terminal share
+
+Guests of a paired share come from a browser over WebRTC; there is no way to join
+one over HyperDHT. So the host starts no HyperDHT node for it: it contacts no
+bootstrap node and publishes the sharer's address nowhere there. The `dht` field
+stays in the pairing answer and the delegation, unchanged in form, and nothing
+listens behind it; a reader must not take it as a way in. A share with invites,
+with or without `--web`, listens as before.
+
 ## 1. Delegation: user key to host key
 
 1. The CLI creates a session key pair in memory and prints a pairing string:
