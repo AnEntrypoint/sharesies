@@ -1,6 +1,7 @@
 # Running `bot` and `store` as services
 
-Written 2026-12-04, before the code. Both are programs an admin leaves running on
+Written 2026-12-04 before the code; approved and built the same day (`src/service.js`,
+`src/exit-status.js`, `src/service.test.mjs`). Both are programs an admin leaves running on
 their own computer, both hold a private key, and both read bytes from strangers
 (webhook callers; peers). Today an admin has to invent how to keep them up.
 
@@ -28,17 +29,22 @@ program again every few seconds for ever, each time asking the relays.
    unit for this installation and these files, and install nothing:
    - starts the `node` and the `sharesies.mjs` that printed it; refuses when that is
      inside an `npx` cache, which npm may empty or replace;
-   - `Restart=on-failure`, `RestartSec=60`, `RestartPreventExitStatus=78`, and a start
-     limit;
+   - `Restart=on-failure`, `RestartSec=60` growing to `RestartMaxDelaySec=900`,
+     `RestartPreventExitStatus=78`, and no start limit: with one, a relay outage of a
+     few minutes would leave the program stopped for good, which H5 forbids;
    - the home directory replaced by an empty one, with the state directory (and the
      store's files) bound back writable and the program and `node` read only;
    - `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=strict`, `PrivateDevices`, the
      kernel and cgroup protections, `RestrictNamespaces`, `RestrictRealtime`,
      `RestrictSUIDSGID`, `LockPersonality`, `RestrictAddressFamilies` for Unix, IPv4,
-     IPv6 and netlink, `SystemCallFilter=@system-service`, `UMask=0077`, an empty
+     IPv6 and netlink, `SystemCallFilter=@system-service` answering `EPERM`, `UMask=0077`, an empty
      capability set, and ceilings on memory and tasks;
    - not `MemoryDenyWriteExecute`: `node` compiles at run time and would not start.
 3. A short page for the guide, with launchd and Windows.
+
+Decided while building: a unit takes paths made of letters, digits and `. _ @ + , =
+/ -` only; `--listen` is refused too (the bot file remembers it); a folder that would
+show the whole home, or would let the service rewrite its own program, is refused.
 
 ## Threats
 
@@ -74,7 +80,8 @@ of its own that holds nothing else.
 
 ## What this host can check
 
-`systemd-analyze verify` and `systemd-analyze security --offline` read a unit here. No
+`systemd-analyze verify` reads the unit without complaint (`service-verify`) and
+`systemd-analyze security --offline` rates the store's unit 2.1, "OK" (systemd 259). No
 user service manager runs on the build host, so no unit has been started under it, and
 Ubuntu's restriction of unprivileged user namespaces may stop a user unit with these
 options from starting at all. That has to be tried on a real desktop or server before

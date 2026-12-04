@@ -57,6 +57,11 @@
   after `release-install.yml` passes (`docs/notes/supply-chain.md`). `npx` runs a
   tarball path as a command and resolves a relative one against a parent project:
   use `-p`.
+- `npm install` in a folder without a `package.json` installs into the nearest parent
+  that has a `node_modules` and prunes what it did not list there. Always pass
+  `--prefix`, in scratch and in anything printed for users.
+- A `bot` or `store` failure that a restart cannot repair carries exit status 78
+  (`src/exit-status.js`); a supervisor restarts every other status.
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.

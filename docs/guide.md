@@ -293,6 +293,57 @@ while it runs. `--quarantine on` holds new deposits back until you release them,
 look after what it holds. The limits are in the design note,
 `docs/notes/file-store-capability.md` in the repository.
 
+## 8. Keep a bot or a store running
+
+This arrives with the first release after 2.0.10. A bot or a store works only while
+it runs. First set it up at a terminal as above: pair it, let a bot show you its
+webhooks, then stop it with Ctrl+C.
+
+### Linux with systemd
+
+Put a copy of the release file in a folder of its own. Keep `--prefix`: without it
+npm may install into a folder further up and remove what is there. (Check the file's
+sum first, as under [the release file](#the-release-file-the-versions-that-were-tested).)
+
+```bash
+npm install --prefix ~/apps/sharesies --ignore-scripts <address of the release file>
+```
+
+Run it once from there, so that it has everything it needs, and stop it again. Then
+let it write its own service file (for a store; for a bot write `bot`):
+
+```bash
+node ~/apps/sharesies/node_modules/sharesies/sharesies.mjs store
+mkdir -p ~/.config/systemd/user
+node ~/apps/sharesies/node_modules/sharesies/sharesies.mjs store service > ~/.config/systemd/user/sharesies-store.service
+systemctl --user daemon-reload
+systemctl --user enable --now sharesies-store.service
+loginctl enable-linger
+journalctl --user -u sharesies-store.service
+```
+
+The last two keep it running after you log out and show what it says. The service
+sees an empty home folder except for its own files, and cannot change the system or
+its own program. It still reaches the network.
+
+It is started again after a failure, a minute later at first and up to a quarter of
+an hour apart. It stays stopped when starting again cannot help: it was never
+paired, a file of its own is wrong, or the server no longer grants it anything.
+`journalctl` says which. After putting that right:
+`systemctl --user restart sharesies-store.service`. After a new release, install it
+into the same folder and write the service file again.
+
+This service file has been read by systemd's checker but not yet started on a real
+system. If it does not start, `journalctl` shows the reason; some systems do not let
+a user's service restrict itself this way.
+
+### macOS and Windows
+
+There is no service file and no such restriction. Run it with a LaunchAgent
+(`KeepAlive` on unsuccessful exit, `ThrottleInterval` 60) or a Task Scheduler task
+(at log on, restart on failure), under an account of its own that holds nothing else.
+Neither can be told to stay stopped, so unload it when you take a grant away.
+
 ## What a person who can type can do
 
 **Without a sandbox, a person who can type into your program is you.** If the

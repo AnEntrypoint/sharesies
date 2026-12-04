@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `sharesies bot service` and `sharesies store service` print a systemd user unit that
+  keeps the program running with an empty home and a read only system.
+- `bot` and `store` exit with status 78 when starting again cannot help, a revoked
+  grant among the reasons, and 75 when the relays or the port may come back.
+
 ## 2.0.10
 
 - The release carries `sharesies-2.0.10.tgz`, which installs every dependency at the
