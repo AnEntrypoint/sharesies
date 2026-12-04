@@ -1,0 +1,302 @@
+import fs from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
+import { randomBytes } from 'node:crypto'
+import { spawn, execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { finalizeEvent, generateSecretKey, getPublicKey, nip19 } from 'nostr-tools'
+import { challengeAnswerFor, guestPassFor } from 'wireweave/capabilities'
+import { createRtcTransport } from '../src/rtc-node.js'
+import { restrictPeers } from '../src/rtc-peers.js'
+import { roomForHost } from '../src/invite.js'
+import { FRAME, encodeFrame, decodeFrame, decodeText } from '../src/rtc-protocol.js'
+import { encodeMessage, readMessage } from '../src/forward/messages.js'
+import { createRelaySet } from '../src/zellous/relays.js'
+
+const LIVE = process.env.ZELLOUS_LIVE || 'https://anentrypoint.github.io/zellous/nostr-chat/'
+const ROUNDS = Number(process.env.ROUNDS || 2)
+const root = fileURLToPath(new URL('..', import.meta.url))
+const entry = path.join(root, 'sharesies.mjs')
+const scratch = fs.mkdtempSync(path.join(process.env.SCRATCH || os.tmpdir(), 'zellous-live-'))
+const hosts = []
+const failed = []
+let browser
+let at = 'start'
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const check = (name, ok, detail = '') => {
+  console.log((ok ? 'ok    ' : 'FAIL  ') + name + (ok || !detail ? '' : '  ' + String(detail).replace(/\s+/g, ' ').slice(0, 400)))
+  if (!ok) failed.push(name)
+  return ok
+}
+const eventually = async (fn, ms = 30000) => {
+  const deadline = Date.now() + ms
+  for (;;) {
+    try { if (await fn()) return true } catch {}
+    if (Date.now() > deadline) return false
+    await wait(250)
+  }
+}
+const must = async (name, fn, ms, detail) => {
+  const ok = await eventually(fn, ms)
+  check(name, ok, ok ? '' : await detail?.())
+  if (!ok) throw new Error('stopping after: ' + name)
+}
+const strip = (text) => text.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '').replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\r/g, '')
+
+const cleanup = async () => {
+  for (const host of hosts) host.stop()
+  await Promise.race([browser?.close(), wait(5000)]).catch(() => {})
+  await wait(500)
+  fs.rmSync(scratch, { recursive: true, force: true })
+}
+setTimeout(() => {
+  console.log('FAIL  the live check ran out of time at ' + at)
+  cleanup().finally(() => process.exit(1))
+}, 450000).unref()
+
+const appFile = path.join(scratch, 'echo-app.mjs')
+fs.writeFileSync(appFile, "process.stdout.write('READY-' + (40 + 2) + '\\n')\nlet held = ''\nprocess.stdin.on('data', (d) => { held += d; const lines = held.split(/[\\r\\n]/); held = lines.pop(); for (const line of lines) if (line) process.stdout.write('GOT<' + line.toUpperCase() + '>\\n') })\n")
+
+const runHost = (words) => {
+  const command = [process.execPath, entry, ...words].map((w) => "'" + w + "'").join(' ')
+  const child = spawn('script', ['-qfec', command, '/dev/null'], { detached: true, cwd: scratch, env: { PATH: process.env.PATH, HOME: scratch, SHARESIES_HOME: path.join(scratch, 'home'), TERM: 'xterm', COLUMNS: '100', LINES: '30' } })
+  const host = { child, text: '', exited: false }
+  child.stdout.on('data', (d) => { host.text += strip(String(d)) })
+  child.stderr.on('data', (d) => { host.text += strip(String(d)) })
+  child.on('exit', () => { host.exited = true })
+  host.type = (text) => child.stdin.write(text)
+  host.tail = () => host.text.slice(-500)
+  host.stop = () => { if (!host.exited) try { process.kill(-child.pid, 'SIGKILL') } catch {} }
+  hosts.push(host)
+  return host
+}
+
+try {
+  console.log('sharesies at ' + execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() + ', page ' + LIVE)
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] })
+  const errors = []
+  const open = async (who, query = '') => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await context.newPage()
+    page.setDefaultTimeout(30000)
+    page.on('pageerror', (e) => errors.push(who + ': ' + e.message))
+    await page.addLocatorHandler(page.locator('#frSkip'), (skip) => skip.click())
+    await page.goto(LIVE + query)
+    await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 })
+    return page
+  }
+  const general = (page) => page.locator('.ca-rail-channels a', { hasText: 'general' }).first()
+  const inGeneral = (page, sid) => page.waitForFunction((s) => (!s || window.state.currentServerId === s) && (window.state.channels || []).some((c) => c.name === 'general'), sid, { timeout: 60000 })
+  const ids = (page) => page.evaluate(() => ({ pubkey: window.state.nostrPubkey, server: window.state.currentServerId }))
+
+  at = 'server'
+  const owner = await open('owner')
+  const name = 'sharesies check ' + randomBytes(3).toString('hex')
+  await owner.locator('.ca-rail-server-add:visible').first().click()
+  const box = owner.getByRole('dialog', { name: /Create a server/i })
+  await box.locator('input[type=text], input:not([type])').first().fill(name)
+  await box.locator('input[type=text], input:not([type])').first().press('Enter')
+  await owner.waitForFunction((n) => (window.state.servers || []).some((s) => s.id === window.state.currentServerId && s.name === n), name, { timeout: 60000 })
+  await inGeneral(owner)
+  await general(owner).click()
+  const mineIds = await ids(owner)
+  const guest = await open('guest', '?room=' + encodeURIComponent(mineIds.server))
+  await guest.locator('#serverJoinPreviewModal button', { hasText: /join/i }).last().click({ timeout: 60000 })
+  await inGeneral(guest, mineIds.server)
+  await general(guest).click()
+  const guestKey = (await ids(guest)).pubkey
+  check('a second person joins the throwaway server from its link', true)
+
+  const openShare = async () => {
+    await general(owner).click({ button: 'right' })
+    await owner.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-item', { has: owner.locator('.ds-ep-ctxmenu-label', { hasText: /^Share a terminal$/ }) }).click({ timeout: 8000 })
+    await owner.locator('#pairCommand').waitFor()
+    return (await owner.locator('#pairCommand').inputValue()).match(/--pair (zpair1[0-9a-z]+)/)[1]
+  }
+  const pairWith = async (words, { typing = false } = {}) => {
+    const host = runHost(['--pair', await openShare(), ...words])
+    await must('the host reads the code and asks', () => host.text.includes('Type yes to continue'), 60000, host.tail)
+    host.type('yes\r')
+    await must('the page shows the answer', async () => (await owner.locator('#pairWords').count()) === 1, 60000, async () => host.tail() + ' | ' + await owner.locator('#pairStatus').innerText())
+    const shown = (await owner.locator('#pairWords').innerText()).trim()
+    check('the six words match at both ends', host.text.includes('Fingerprint: ' + shown), shown + ' | ' + host.tail())
+    const dialog = (await owner.locator('#shareTerminalModal').innerText()).replace(/\s+/g, ' ')
+    if (typing) await owner.locator('#pairTyping').check()
+    await owner.locator('#pairConfirm').click()
+    await owner.locator('#pairEnd').waitFor()
+    return { host, dialog }
+  }
+
+  at = 'terminal pairing'
+  const { host } = await pairWith(['--input', process.execPath, appFile], { typing: true })
+  await must('the host takes the signed share and starts', () => /Ctrl\+C closes sharesies|Ctrl\+\]/.test(host.text), 60000, host.tail)
+  await owner.locator('#pairClose').click()
+  host.type('own-line\r')
+  await must('the sharer types into the shared program', () => host.text.includes('GOT<OWN-LINE>'), 15000, host.tail)
+
+  const bar = (page) => page.locator('.ds-g3-termbar').first()
+  const barText = (page) => bar(page).innerText().catch(() => '')
+  at = 'view'
+  await must('the member sees the share with no access', async () => /no access yet/.test(await barText(guest)), 60000, () => barText(guest))
+  await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click()
+  await owner.locator('#accessPerson').fill(nip19.npubEncode(guestKey))
+  await owner.locator('#accessGive').click()
+  await must('the sharer gives that person viewing access', async () => (await owner.locator('#accessList [data-grantee="' + guestKey + '"]').count()) === 1, 30000, () => owner.locator('#accessStatus').innerText())
+  await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click()
+  await must('the member is told they may watch', async () => /You may watch/.test(await barText(guest)), 60000, () => barText(guest))
+  const joined = Date.now()
+  await guest.getByRole('button', { name: /^Watch the terminal/ }).click()
+  const panel = guest.locator('.ds-g3-termpanel')
+  const panelText = () => panel.innerText().catch(() => '')
+  const screen = () => guest.locator('[data-terminal-view] .xterm-rows').innerText().catch(() => '')
+  await must('the viewer connects through public relays', async () => (await panel.getAttribute('data-state')) === 'live', 90000, async () => await panelText() + ' | ' + host.tail())
+  console.log('      connected in ' + (Date.now() - joined) + ' ms')
+  await must('the viewer sees the screen from before joining', async () => /GOT<OWN-LINE>/.test(await screen()), 20000, screen)
+  host.type('live-line\r')
+  await must('the viewer sees new output', async () => /GOT<LIVE-LINE>/.test(await screen()), 20000, screen)
+  await guest.locator('[data-terminal-view] .xterm').click()
+  await guest.keyboard.type('intruder\n')
+  await wait(3000)
+  check('a read only viewer types nothing into the program', !/INTRUDER/i.test(host.text), host.tail())
+
+  at = 'ask to type'
+  await panel.getByRole('button', { name: 'Ask to type' }).click()
+  const asks = owner.locator('.ds-g3-termask')
+  await must('the request reaches the sharer', async () => (await asks.count()) === 1, 60000, () => barText(owner))
+  await wait(1100)
+  await asks.getByRole('button', { name: /^Let .* type$/ }).click()
+  await must('the host asks at its own terminal', () => /asks to type/.test(host.text), 60000, async () => await panelText() + ' | ' + host.tail())
+  host.type('\x1d')
+  await wait(500)
+  host.type('y')
+  await must('after the yes at the host the viewer can type', async () => /You can type/.test(await panelText()), 30000, panelText)
+  await wait(1500)
+  await guest.locator('[data-terminal-view] .xterm').click()
+  await guest.keyboard.type('guest-line')
+  await guest.keyboard.press('Enter')
+  await must('what the viewer types reaches the program', async () => host.text.includes('GOT<GUEST-LINE>') && /GOT<GUEST-LINE>/.test(await screen()), 20000, host.tail)
+
+  at = 'revoke'
+  const auditLog = path.join(scratch, 'home', 'audit.log')
+  const revokes = () => fs.readFileSync(auditLog, 'utf8').split('zellous-revoke').length - 1
+  const pageRelayList = await owner.evaluate(() => window.__zellous.wireweave.pool.urls)
+  const watching = createRelaySet(pageRelayList.slice(0, 8))
+  await watching.probe([{ kinds: [30078], authors: [mineIds.pubkey], limit: 100 }], 5000)
+  const waits = []
+  for (let round = 1; round <= ROUNDS; round++) {
+    await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click()
+    if (round > 1) {
+      await wait(1100)
+      await owner.locator('#accessPerson').fill(nip19.npubEncode(guestKey))
+      await owner.locator('#accessGive').click()
+      await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click()
+      await guest.locator('.ds-g3-termpanel button[aria-label="close the remote screen"]').click()
+      await guest.getByRole('button', { name: /^Watch the terminal/ }).click()
+      await must('round ' + round + ': access given again, the viewer is back', async () => (await panel.getAttribute('data-state')) === 'live', 90000, panelText)
+      await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click()
+    }
+    await wait(1100)
+    const before = revokes()
+    let since = 0
+    let onRelays = null
+    const unlisten = watching.listen((e) => { if (since && e.pubkey === mineIds.pubkey && e.content.includes('"revoked":true') && e.tags.some((t) => t[0] === 'd' && t[1].startsWith('zellous-grant:'))) onRelays ??= Date.now() - since })
+    since = Date.now()
+    await owner.locator('#accessList [data-grantee="' + guestKey + '"] button').click()
+    const atHost = eventually(() => revokes() > before, 30000).then(() => Date.now() - since)
+    await must('round ' + round + ': removing access closes the remote screen', async () => (await panel.getAttribute('data-state')) === 'ended', 30000, panelText)
+    const closed = Date.now() - since
+    const host = await atHost
+    await wait(500)
+    unlisten()
+    waits.push({ onRelays, host, closed })
+    console.log('      after the click: on the relays ' + onRelays + ' ms, host dropped the viewer ' + host + ' ms, screen closed ' + closed + ' ms')
+    await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click()
+  }
+  watching.close()
+  check('every removal closes the screen within 5 s and the host acts within 1 s of the relays having it', waits.every((w) => w.closed < 5000 && w.onRelays !== null && w.host - w.onRelays < 1000), JSON.stringify(waits))
+  await guest.locator('.ds-g3-termpanel button[aria-label="close the remote screen"]').click().catch(() => {})
+  at = 'end'
+  await owner.getByRole('button', { name: /^End the share/ }).click()
+  await must('End share stops the host sharing', () => /sharing ended/.test(host.text), 60000, host.tail)
+  host.stop()
+
+  at = 'forward pairing'
+  const marker = 'forwarded-' + randomBytes(6).toString('hex')
+  const web = http.createServer((req, res) => res.end(marker + ' ' + req.url))
+  await new Promise((resolve) => web.listen(0, '127.0.0.1', resolve))
+  const port = web.address().port
+  const forward = await pairWith(['--forward', String(port)])
+  check('the page names the forwarded port before signing', forward.dialog.includes('port ' + port), forward.dialog)
+  console.log('      dialog: ' + forward.dialog.slice(0, 600))
+  await must('the forwarding host takes the share the live page signed', () => /Ctrl\+C stops/.test(forward.host.text), 60000, forward.host.tail)
+  await owner.locator('#pairClose').click()
+  await wait(4000)
+  const offered = await owner.locator('.ds-g3-termbar').count()
+  console.log('      controls on the page for the forwarded share: bars=' + offered + ' ' + (offered ? await barText(owner) : ''))
+
+  at = 'forward traffic'
+  const pageRelays = await owner.evaluate(() => window.__zellous.wireweave.pool.urls)
+  const relays = createRelaySet(pageRelays.slice(0, 8))
+  const secret = generateSecretKey()
+  const guestPub = getPublicKey(secret)
+  let delegationEvent
+  await must('the signed forward share is on the relays', async () => {
+    await relays.probe([{ kinds: [30078], authors: [mineIds.pubkey], '#s': [mineIds.server], limit: 50 }], 3000)
+    delegationEvent = relays.events().find((e) => e.tags.some((t) => t[0] === 'd' && t[1].startsWith('zellous-delegation:')) && JSON.parse(e.content).cap === 'forward')
+    return !!delegationEvent
+  }, 40000)
+  const delegation = { ...JSON.parse(delegationEvent.content), owner: delegationEvent.pubkey }
+  await owner.evaluate(async ({ delegation, guestPub }) => {
+    const ww = window.__zellous.wireweave
+    ww.pool.publish(await ww.auth.sign(window.__zellous.capabilities.grantFor({ delegation, target: { user: guestPub }, scope: 'read', now: Date.now() })))
+  }, { delegation, guestPub })
+  console.log('      the read grant was signed by calling the page library: no control gives it')
+  const rtc = await createRtcTransport({ relays: delegation.relays })
+  restrictPeers(rtc.session, (peer) => peer === delegation.host)
+  const answered = { status: 0, body: '' }
+  const sessionKey = generateSecretKey()
+  const pass = finalizeEvent(guestPassFor({ delegation, key: getPublicKey(sessionKey), now: Date.now() }), secret)
+  let welcomed = false
+  rtc.session.addEventListener('data', (e) => {
+    const frame = decodeFrame(e.detail.data)
+    if (!frame || e.detail.peerPubkey !== delegation.host) return
+    if (frame.type === FRAME.CHALLENGE) {
+      const answer = finalizeEvent(challengeAnswerFor({ challenge: JSON.parse(decodeText(frame.payload)), delegation, peerKey: rtc.auth.pubkey, now: Date.now() }), sessionKey)
+      rtc.session.send(delegation.host, encodeFrame(FRAME.AUTH, JSON.stringify({ delegation: pass, answer })))
+    }
+    if (frame.type === FRAME.WATCHERS) welcomed = true
+    if (frame.type === FRAME.FORWARD) {
+      const message = readMessage(frame.payload)
+      if (message?.header.t === 'response') answered.status = message.header.status
+      if (message?.header.t === 'body') answered.body += message.bytes.toString()
+    }
+  })
+  await rtc.session.connect(await roomForHost(delegation.host), { displayName: 'guest' })
+  await must('a granted guest is admitted by the forwarding host', () => welcomed, 90000, forward.host.tail)
+  rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'request', id: 1, method: 'GET', path: '/live', headers: [], length: 0 })))
+  rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'end', id: 1 })))
+  await must('the forwarded port answers through the share', () => answered.status === 200 && answered.body.includes(marker + ' /live'), 30000, () => JSON.stringify(answered) + ' ' + forward.host.tail())
+  at = 'forward end'
+  await owner.getByRole('button', { name: /^End the share/ }).click({ timeout: 5000 }).catch(() => console.log('      no End control for the forwarded share after the dialog closed'))
+  forward.host.type('\x03')
+  check('Ctrl+C stops the forwarding host', await eventually(() => forward.host.exited, 20000), forward.host.tail())
+  await rtc.session.disconnect().catch(() => {})
+  rtc.relayPool.disconnect()
+  relays.close()
+  web.closeAllConnections()
+  web.close()
+  check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '))
+} catch (e) {
+  if (process.env.SCREENSHOTS) {
+    let n = 0
+    for (const context of browser?.contexts() || []) for (const page of context.pages()) await page.screenshot({ path: path.join(process.env.SCREENSHOTS, 'live-' + n++ + '.png'), timeout: 5000 }).catch(() => {})
+  }
+  console.log(String(e?.message).slice(0, 2500))
+  check('harness', false, at + ': ' + String(e?.message).split('\n').slice(0, 4).join(' / ') + ' ' + hosts.map((h) => h.text.slice(-300)).join(' || '))
+}
+console.log(failed.length ? '[RESULT] FAIL ' + failed.length : '[RESULT] PASS')
+await cleanup()
+process.exit(failed.length ? 1 : 0)
