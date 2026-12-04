@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.0.10
 
+- A file whose record names a store and no public address can be deposited. 2.0.9
+  does not list such a record.
 - `sharesies store` reads grants and pairs by `wireweave`'s file store rules: the
   admin who paired needs `cap-host:store`, and a channel is served only while they
   can view and upload there.
