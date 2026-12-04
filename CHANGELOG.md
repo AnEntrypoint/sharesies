@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.12
 
 - `sharesies bot system-service` and `store system-service` print a systemd unit for
   the whole machine, run by an account of its own, for systems where a user's service
