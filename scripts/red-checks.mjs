@@ -236,7 +236,7 @@ const CHECKS = [
   ['turn-flag-quote', 'sharesies.mjs', 'const flag = a.split(\'=\')[0]', 'const flag = a', 'src/turn-setting.test.mjs', 'turn-cli:'],
   ['turn-needs-web', 'sharesies.mjs', 'if ((args.turn || args.turnConfig) && !browserReachable) throw', 'if (false) throw', 'src/turn-setting.test.mjs', 'turn-cli:'],
   ['turn-library-quote', 'src/rtc-node.js', '    } catch {\n      throw new Error(\'the WebRTC library refused the connection settings; check the TURN and proxy settings\')', '    } catch (err) {\n      throw new Error(\'the WebRTC library refused the connection settings: \' + err.message)', 'src/turn-setting.test.mjs', 'turn-refused-settings:'],
-  ['turn-servers', 'src/turn.js', 'return [...direct, turnServer(own)]', 'return [...getIceServers(), turnServer(own)]', 'src/turn-setting.test.mjs', 'turn-servers:'],
+  ['turn-servers', 'src/turn.js', 'return [...getIceServers(), turnServer(own)]', 'return [turnServer(own)]', 'src/turn-setting.test.mjs', 'turn-servers:'],
   ['turn-granted', 'src/doctor.js', 'checkTurn({ own = null, servers = own ? [turnServer(own)] : getIceServers()', 'checkTurn({ own = null, servers = getIceServers()', 'src/turn-setting.test.mjs', 'turn-granted:'],
   ['turn-share', 'sharesies.mjs', '    return { iceServers: hostIceServers(own) }', '    return {}', 'src/zellous/turn-share.test.mjs', 'turn-share:'],
   ['turn-share-forward', 'sharesies.mjs', 'const share = await runForward({ ...options, ...(browserReachable ? ownTurn() : {}),', 'const share = await runForward({ ...options,', 'src/zellous/turn-share.test.mjs', 'turn-share-forward:'],

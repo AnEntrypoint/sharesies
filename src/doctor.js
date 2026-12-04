@@ -295,14 +295,14 @@ export async function checkTurn({ own = null, servers = own ? [turnServer(own)] 
   }
   const binary = result(OK, 'WebRTC binary', 'present and matches its pinned checksum')
   const turn = servers.filter(({ urls }) => [].concat(urls).some((url) => /^turns?:/.test(url)))
-  if (!turn.length) return [binary, result(WARN, 'TURN', 'no TURN server is configured: a guest who cannot connect directly cannot join from a browser')]
+  if (!turn.length) return [binary, result(WARN, 'TURN', 'no TURN server is configured: a guest who cannot connect directly cannot join from a browser. Set your own with --turn or ~/.sharesies/' + TURN_FILE)]
   const names = own ? turnNames(own) : [...new Set(turn.flatMap(({ urls }) => [].concat(urls)).map((url) => url.split(':')[1]))].join(', ')
   const { nativeIceServers } = await import('./rtc-node.js')
   const works = await gather(nativeIceServers(turn), timeoutMs).catch(() => false)
   if (works) return [binary, result(OK, 'TURN', 'a relay was granted by ' + names)]
   const why = own
     ? 'no relay was granted by your server ' + names + ': check its address, user name and password, and that UDP reaches it'
-    : 'no relay was granted by ' + names + ' (shared public credentials that come with wireweave): a guest who cannot connect directly cannot join from a browser. Set your own with --turn or ~/.sharesies/' + TURN_FILE
+    : 'no relay was granted by ' + names + ': a guest who cannot connect directly cannot join from a browser. Set your own with --turn or ~/.sharesies/' + TURN_FILE
   return [binary, result(WARN, 'TURN', why)]
 }
 

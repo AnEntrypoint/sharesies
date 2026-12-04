@@ -47,8 +47,8 @@
 - A new `node-datachannel` version needs new hashes in `src/native.js`, a new
   `wireweave` commit a new digest in `src/wireweave-pin.js`. npm skips the
   integrity check of git dependencies.
-- wireweave's bundled public TURN servers granted no relay from the build host
-  (`sharesies doctor`); do not count on TURN.
+- wireweave bundles no TURN server (the public ones granted nothing), so a host
+  has one only if its owner sets it.
 - The CLI host's WebRTC library reaches TURN over UDP only: `turns:` and
   `transport=tcp` send nothing, so `src/turn.js` refuses them.
 - `node-datachannel`'s `cleanup()` can crash the process right after a TURN

@@ -98,7 +98,7 @@ test('turn-app: the shared program is not given the TURN password, even when ask
   assert.ok(!leaks(JSON.stringify(env)))
 })
 
-test('turn-servers: the host keeps the STUN defaults and replaces the public relays with its own', () => {
+test('turn-servers: the host keeps the STUN defaults and adds its own relay, the only one', () => {
   const servers = hostIceServers({ urls: [good.url], username: USER, password: PASSWORD })
   const urls = servers.flatMap((s) => [].concat(s.urls))
   assert.deepEqual(urls.filter((u) => u.startsWith('turn')), [good.url])

@@ -68,6 +68,5 @@ export const turnNames = ({ urls }) => urls.map((url) => url.slice('turn:'.lengt
 export const turnServer = ({ urls, username, password }) => ({ urls, username, credential: password })
 
 export function hostIceServers(own) {
-  const direct = getIceServers().filter(({ urls }) => [].concat(urls).every((url) => url.startsWith('stun:')))
-  return [...direct, turnServer(own)]
+  return [...getIceServers(), turnServer(own)]
 }

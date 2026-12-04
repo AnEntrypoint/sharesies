@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- No public TURN server comes with it any more: those that did granted no relay
+  when measured. A guest who cannot connect directly needs the host's own
+  (`--turn`).
 - `sharesies bot`: a program an admin runs that posts to Zellous channels its
   grant names, from incoming webhooks on this machine. See
   `docs/notes/bot-program.md`.
