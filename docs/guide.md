@@ -417,7 +417,8 @@ they can read your files and keys, send them away, delete things, install
 software and reach machines on your network. They can also change the log of what
 happened. The new empty folder and the cleaned environment do not stop this.
 
-Use 2.0.13 or later for this. `--sandbox` runs the program inside bubblewrap or
+Use 2.0.13 or later for this (the release file printed above may still be older:
+then take `npx github:AnEntrypoint/sharesies#v2.0.13`). `--sandbox` runs the program inside bubblewrap or
 Docker, without network, and refuses to share if neither starts. Run `doctor` first: it must say `ok` for at
 least one. What the boxed program prints is also cleaned before your own terminal
 shows it, so it cannot set your clipboard or your window title; programs that ask
