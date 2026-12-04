@@ -18,7 +18,8 @@ import { createRelaySet } from '../src/zellous/relays.js'
 const LIVE = process.env.ZELLOUS_LIVE || 'https://anentrypoint.github.io/zellous/nostr-chat/'
 const ROUNDS = Number(process.env.ROUNDS || 2)
 const root = fileURLToPath(new URL('..', import.meta.url))
-const entry = path.join(root, 'sharesies.mjs')
+const entry = process.env.SHARESIES_ENTRY || path.join(root, 'sharesies.mjs')
+const RELEASE_FILE = /^npx -y https:\/\/github\.com\/AnEntrypoint\/sharesies\/releases\/download\/v([\d.]+)\/sharesies-\1\.tgz /
 const scratch = fs.mkdtempSync(path.join(process.env.SCRATCH || os.tmpdir(), 'zellous-live-'))
 const hosts = []
 const failed = []
@@ -115,7 +116,9 @@ try {
     await general(owner).click({ button: 'right' })
     await owner.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-item', { has: owner.locator('.ds-ep-ctxmenu-label', { hasText: /^Share a terminal$/ }) }).click({ timeout: 8000 })
     await owner.locator('#pairCommand').waitFor()
-    return (await owner.locator('#pairCommand').inputValue()).match(/--pair (zpair1[0-9a-z]+)/)[1]
+    const printed = await owner.locator('#pairCommand').inputValue()
+    check('the share dialog prints the command of a release file', RELEASE_FILE.test(printed), printed)
+    return printed.match(/--pair (zpair1[0-9a-z]+)/)[1]
   }
   const pairWith = async (words, { typing = false } = {}) => {
     const host = runHost(['--pair', await openShare(), ...words])
@@ -443,8 +446,8 @@ try {
   await owner.locator('#botRate').fill('2')
   await owner.locator('#botPair').click()
   const printed = await owner.locator('#botCommand').inputValue({ timeout: 15000 })
-  const asked = printed.match(/^npx github:AnEntrypoint\/sharesies#v[\d.]+ bot --pair (zpair1[0-9a-z]+) --name "Build robot"$/)
-  check('the dialog prints the tagged bot command with the name', !!asked, printed)
+  const asked = RELEASE_FILE.test(printed) && printed.match(/\.tgz bot --pair (zpair1[0-9a-z]+) --name "Build robot"$/)
+  check('the dialog prints the bot command of a release file, with the name', !!asked, printed)
   const code = asked?.[1] ?? ''
   const program = runHost(['bot', '--pair', code, '--name', 'Build robot', '--listen', '127.0.0.1:0', '--bot-file', path.join(scratch, 'bot.json')])
   await must('the bot program reads the code and asks', () => program.text.includes('Type yes to continue'), 60000, program.tail)
