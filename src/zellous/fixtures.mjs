@@ -75,6 +75,7 @@ export function fakeRelays(initial = []) {
       return () => listeners.delete(listener)
     },
     probe: async () => set.answering,
+    lookup: async () => set.answering,
     publish: (event) => published.push(event),
     close() {}
   }

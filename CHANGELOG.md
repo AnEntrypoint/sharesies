@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Under `--pair`, a removal, kick or ban after someone had asked to type could
+  take up to 20 seconds to reach the host: looking up their name for the question
+  replaced the subscription that listens for it. It now arrives at once.
+
 ## 2.0.2
 
 - Your own TURN server for `--web` and `--pair`: `~/.sharesies/turn.json`,

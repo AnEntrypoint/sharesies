@@ -4,6 +4,8 @@ import { createRelaySet } from './relays.js'
 import { verifyEvent } from 'nostr-tools'
 import { decide, filters } from 'wireweave/capabilities'
 import { createWorld, person, startRelays } from './fixtures.mjs'
+import { describeSubject } from './prompts.js'
+import { until } from './live-fixtures.mjs'
 
 const settle = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -24,6 +26,22 @@ async function crowded(t, junk, options) {
   const answered = await set.probe(filters({ events: [w.roles()], delegation: w.delegation, now: Date.now(), verify: verifyEvent }), 5000)
   return { w, set, answered, old }
 }
+
+test('cap-live-lookup: looking up a name for a prompt leaves the grants subscription listening', { timeout: 30000 }, async (t) => {
+  const net = await startRelays()
+  t.after(() => net.close())
+  const w = createWorld()
+  for (const relay of net.relays) relay.events.push(w.roles(), w.grant(w.owner, { user: w.guest.pubkey }, 'input', { at: -50 }))
+  const set = createRelaySet(net.urls)
+  const sharer = createRelaySet(net.urls)
+  t.after(() => { set.close(); sharer.close() })
+  await settle()
+  await set.probe(filters({ events: [w.roles()], delegation: w.delegation, now: Date.now(), verify: verifyEvent }), 5000)
+  await describeSubject(set, w.delegation, w.guest.pubkey)
+  const removal = w.grant(w.owner, { user: w.guest.pubkey }, 'view', { revoked: true })
+  sharer.publish(removal)
+  await until(() => set.events().some((e) => e.id === removal.id), 'the removal to arrive without another read', 3000)
+})
 
 test('cap-paging: a revocation behind more than 500 newer events is still read', { timeout: 60000 }, async (t) => {
   const { w, set, answered, old } = await crowded(t, 1200)

@@ -8,7 +8,7 @@ const RETRY_MS = 2000
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function profileName(relays, pubkey) {
-  await relays.probe([{ kinds: [0], authors: [pubkey], limit: 5 }], 4000)
+  await relays.lookup([{ kinds: [0], authors: [pubkey], limit: 5 }], 4000)
   const event = relays.events().filter((e) => e.kind === 0 && e.pubkey === pubkey).sort((a, b) => b.created_at - a.created_at)[0]
   const c = event && contentOf(event)
   const name = c && (c.display_name || c.name)

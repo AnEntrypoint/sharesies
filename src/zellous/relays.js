@@ -151,13 +151,29 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
 
   let live = null
 
+  const dropEverywhere = (id) => {
+    for (const relay of relays) drop(relay, id)
+  }
+
+  async function readAll(id, filters, timeoutMs) {
+    const results = await Promise.all(relays.map((relay) => read(relay, id, filters, timeoutMs)))
+    return overflowed ? 0 : results.filter(Boolean).length
+  }
+
   async function probe(filters, timeoutMs = 5000) {
     const id = 'p' + ++counter
     const previous = live
     live = id
-    const results = await Promise.all(relays.map((relay) => read(relay, id, filters, timeoutMs)))
-    if (previous) for (const relay of relays) drop(relay, previous)
-    return overflowed ? 0 : results.filter(Boolean).length
+    const answered = await readAll(id, filters, timeoutMs)
+    if (previous) dropEverywhere(previous)
+    return answered
+  }
+
+  async function lookup(filters, timeoutMs = 5000) {
+    const id = 'l' + ++counter
+    const answered = await readAll(id, filters, timeoutMs)
+    dropEverywhere(id)
+    return answered
   }
 
   return {
@@ -169,6 +185,7 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
       return () => listeners.delete(listener)
     },
     probe,
+    lookup,
     publish(event) {
       for (const relay of relays) {
         if (send(relay, ['EVENT', event])) continue

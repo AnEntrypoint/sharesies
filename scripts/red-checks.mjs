@@ -139,6 +139,7 @@ const CHECKS = [
   ['atk-verify-host', 'src/zellous/host.js', 'const verify = createVerifier(checkSignature)', 'const verify = (event) => (checkSignature ?? (() => true))(event)', 'src/zellous/attack.test.mjs', 'atk-verify-once'],
   ['atk-grant-shape', 'node_modules/wireweave/src/capabilities/decide.js', 'typeof target.user === \'string\' && HEX64.test(target.user)', 'HEX64.test(target.user || \'\')', 'src/zellous/attack.test.mjs', 'atk-grant-shape'],
   ['atk-relay-garbage', 'src/zellous/relays.js', 'event.tags.every(Array.isArray)', 'true', 'src/zellous/attack.test.mjs', 'atk-relay-garbage'],
+  ['cap-live-lookup', 'src/zellous/pair.js', 'await relays.lookup([{ kinds: [0]', 'await relays.probe([{ kinds: [0]', 'src/zellous/relays.test.mjs', 'cap-live-lookup'],
   ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],
   ['atk-relay-endless', 'src/zellous/relays.js', 'if (stored && stored.push(event) > MAX_ANSWER) settle(null)', 'stored?.push(event)', 'src/zellous/attack.test.mjs', 'atk-relay-endless'],
   ['atk-slow-guest', 'src/session.js', 'if (client.backlog?.() > this.limits.maxBacklogBytes) this.kick(client.id, \'too far behind\')', '', 'src/attack.test.mjs', 'atk-slow-guest'],
