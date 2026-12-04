@@ -1,6 +1,6 @@
 # Pending validation
 
-Since 2.0.13, not released:
+2.0.14, release windows and hosted runs pending; the printed file stays 2.0.13:
 
 - A paired terminal share starts no HyperDHT node: witness `pair-no-dht`, red check
   of the same name.

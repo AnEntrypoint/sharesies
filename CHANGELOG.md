@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.14
 
 - A paired terminal share no longer starts a HyperDHT node: browser guests are the
   only ones it admits, so it was publishing your address there for nobody. Its
