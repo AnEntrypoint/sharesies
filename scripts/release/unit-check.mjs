@@ -1,5 +1,5 @@
 import { execFile, spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -219,12 +219,10 @@ async function store(script) {
   await w.publish(w.admin, w.grantTemplate(pubkey))
   const file = path.join(state, 'store.json')
   saveStore(file, { v: 1, key: Buffer.from(key).toString('hex'), name: 'Shelf', admin: w.admin.pubkey, server: w.server, relays: w.net.urls, dir: path.join(state, 'store-files') })
-  await atATerminal(script, state)
-  const unit = await printUnit(script, 'store')
-  if (prepareOnly) return
-  await installRtcGlobals()
+  if (!prepareOnly) await installRtcGlobals()
   let n = 0
-  const deposits = () => until('a member deposits at the running store and another fetches the file', async () => {
+  let stage = 'start'
+  const deposits = (what = 'a member deposits at the running store and another fetches the file') => until(what, async () => {
     const content = contentFor('file ' + (n += 1) + ' ' + 'x'.repeat(40000))
     const record = await w.record(w.member, content, { stores: [pubkey], urls: [] })
     const guests = []
@@ -238,14 +236,23 @@ async function store(script) {
       return guest
     }
     try {
+      stage = 'the first member joins'
       const member = await join(w.member)
+      stage = 'it deposits'
       await member.deposit({ channel: 'general', file: record.id, sha256: content.sha256, bytes: new Uint8Array(content.bytes) })
+      stage = 'the other joins'
       const other = await join(w.other)
+      stage = 'it fetches'
       return Buffer.from(await other.fetch({ channel: 'general', sha256: content.sha256, size: content.size })).equals(content.bytes)
+    } catch (err) {
+      throw new Error(stage + ': ' + err.message + ' (guest states ' + guests.map((g) => g.state + ' ' + g.reason).join(', ') + ')')
     } finally {
       for (const guest of guests) await guest.leave()
     }
   }, 120000)
+  await atATerminal(script, state, prepareOnly ? async () => {} : () => deposits('outside the service, on this machine, a member deposits and another fetches'))
+  const unit = await printUnit(script, 'store')
+  if (prepareOnly) return
   await firstStart(unit, 'store')
   await until('the store runs under the user service manager', running(unit))
   await deposits()
@@ -266,25 +273,26 @@ async function store(script) {
   await stays(unit, 'store')
 }
 
-function atATerminal(script, state) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [script, 'store'], { env: { ...process.env, SHARESIES_HOME: state }, stdio: ['ignore', 'pipe', 'pipe'] })
-    let output = ''
-    const limit = setTimeout(() => child.kill('SIGKILL'), 120000)
-    const take = (data) => {
-      output += data
-      if (output.includes(' serves: ')) child.kill('SIGINT')
-    }
-    child.stdout.on('data', take)
-    child.stderr.on('data', take)
-    child.on('exit', () => {
-      clearTimeout(limit)
-      if (output.includes(' serves: ')) {
-        console.log('ok    the installed store runs once outside the service')
-        resolve()
-      } else reject(new Error('the store did not start: ' + output.slice(-1500)))
+async function atATerminal(script, state, during) {
+  const child = spawn(process.execPath, [script, 'store'], { env: { ...process.env, SHARESIES_HOME: state }, stdio: ['ignore', 'pipe', 'pipe'] })
+  let output = ''
+  const limit = setTimeout(() => child.kill('SIGKILL'), 200000)
+  const take = (data) => { output += data }
+  child.stdout.on('data', take)
+  child.stderr.on('data', take)
+  const gone = new Promise((resolve) => child.on('exit', resolve))
+  try {
+    await until('the installed store runs once outside the service', () => {
+      if (child.exitCode !== null) throw new Error(output.slice(-1500))
+      return output.includes(' serves: ')
     })
-  })
+    await during()
+  } finally {
+    child.kill('SIGINT')
+    await Promise.race([gone, pause(15000)])
+    child.kill('SIGKILL')
+    clearTimeout(limit)
+  }
 }
 
 async function finish(code) {
@@ -303,6 +311,8 @@ async function failed(err) {
       console.log(masked((await sh('systemctl', ['--user', 'status', unit, '--no-pager', '-n', '0'])).output.slice(-1500)))
       console.log(masked((await sh('sudo', ['journalctl', '_SYSTEMD_USER_UNIT=' + unit, '+', 'USER_UNIT=' + unit, '--no-pager', '-n', '40', '-o', 'cat'])).output.slice(-3000)))
       console.log(readFileSync(path.join(units, unit), 'utf8'))
+      const log = path.join(stateOf(unit.split(/[-.]/)[1]), 'audit.log')
+      if (existsSync(log)) console.log(masked(readFileSync(log, 'utf8').trim().split('\n').slice(-25).join('\n')))
     }
   }
   await finish(1)
