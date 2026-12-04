@@ -274,7 +274,7 @@ const CHECKS = [
   ["store-view","src/store/serve.js","const allowed = policy.view(subject, channel) && await names(channel, sha256)","const allowed = await names(channel, sha256)","src/store/store.test.mjs","store-view:"],
   ["store-view-brought","src/store/serve.js","v.sha256 === sha256 && broughtHere(v)","v.sha256 === sha256","src/store/store.test.mjs","store-view-brought:"],
   ["store-view-host-add","src/store/serve.js","(entry.by === HOST && policy.runs(v.author))","entry.by === HOST","src/store/store.test.mjs","store-host-add:"],
-  ["store-view-private","src/store/grant.js"," && !PRIVATE_SHAPE.test(c)","","src/store/store.test.mjs","store-private:"],
+  ["store-view-private","src/store/grant.js",".filter((channel) => !PRIVATE_SHAPE.test(channel))","","src/store/store.test.mjs","store-private:"],
   ["store-author","src/store/serve.js","f.author === subject && ","","src/store/store.test.mjs","store-author:"],
   ["store-hash","src/store/disk.js"," || digest.digest('hex') !== hash","","src/store/store.test.mjs","store-hash:"],
   ["store-size","src/store/disk.js","if (!open || written + bytes.length > size) {","if (!open) {","src/store/store.test.mjs","store-size:"],
