@@ -1,7 +1,13 @@
 # Pending validation
 
-Nothing is pending. 2.0.9 is tagged on d2fc5f9. After it only notes.
+Nothing is pending. 2.0.9 is tagged on d2fc5f9. After it, not tagged: the store on
+`wireweave`'s file store rules (pin 5db9d4d, 4f26c56).
 
+- On 4f26c56: npm test 348/348. Window: the 165 rows that depend on the pin, the
+  store, forwarding or the terminal host; one was broken (`store-view-private`, its
+  safeguard line had moved), pointed at the new line and red since, no stray process.
+- zellous `scripts/ship/store-vectors.mjs` run against this tree: all ok but
+  `store-peer`, which calls `storeAnswer` without awaiting it.
 - Release window on d2fc5f9: npm test 346/346, `node --test` without a forced exit
   346/346, web/e2e-browser-check.mjs pass, web/forward-browser.mjs 1/1, 300 red and 3
   browser red of 303 rows, installed from the commit it answers 2.0.9 and runs
