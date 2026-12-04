@@ -35,6 +35,12 @@ export async function serving(name, bytes, use) {
   }
 }
 
+export async function download(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(120000) })
+  if (!response.ok) throw new Error('cannot download ' + url + ' (' + response.status + ')')
+  return Buffer.from(await response.arrayBuffer())
+}
+
 export async function installed(url, work) {
   const env = cleanEnvironment(work)
   const cwd = path.join(work, 'cwd')

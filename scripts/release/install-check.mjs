@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { digestProblems, driftProblems, runProblems } from './checks.mjs'
-import { installed, serving } from './install.mjs'
+import { download, installed, serving } from './install.mjs'
 
 const [url, expected, lockFile, out] = process.argv.slice(2)
 const version = url?.match(/sharesies-(\d+\.\d+\.\d+)\.tgz$/)?.[1]
@@ -10,9 +10,7 @@ if (!version || !/^[0-9a-f]{64}$/.test(expected ?? '') || !lockFile || !out) {
   process.exit(2)
 }
 
-const response = await fetch(url, { signal: AbortSignal.timeout(120000) })
-if (!response.ok) throw new Error('cannot download ' + url + ' (' + response.status + ')')
-const bytes = Buffer.from(await response.arrayBuffer())
+const bytes = await download(url)
 const problems = digestProblems(bytes, expected)
 if (!problems.length) {
   const work = path.resolve(out)
