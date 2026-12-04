@@ -56,6 +56,6 @@ terminal none is made or replaced.
 
 ## Checks
 
-`src/bot/bot.test.mjs`, each safeguard with a row in `scripts/red-checks.mjs`
+`src/bot/bot.test.mjs` and `src/bot/guards.test.mjs`, each safeguard with a row in `scripts/red-checks.mjs`
 (`bot-*`). `web/zellous-live-check.mjs` clicks through the live page;
 `ONLY=bot` runs just that part.
