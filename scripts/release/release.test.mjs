@@ -65,10 +65,10 @@ test('pin-digest: a published file that is not the checked one is refused', () =
 })
 
 test('pin-run: a file that does not answer its version or fails its own doctor is refused', () => {
-  const ok = { status: 0, output: 'npm notice\n1.0.0\n' }
+  const ok = { status: 0, stdout: '1.0.0\n', output: '1.0.0\nnpm notice\n' }
   assert.deepEqual(runProblems('1.0.0', ok, { status: 0, output: '' }), [])
   assert.equal(runProblems('1.0.1', ok, { status: 0, output: '' }).length, 1)
-  assert.equal(runProblems('1.0.0', { status: 1, output: '1.0.0' }, { status: 0, output: '' }).length, 1)
+  assert.equal(runProblems('1.0.0', { ...ok, status: 1 }, { status: 0, output: '' }).length, 1)
   assert.equal(runProblems('1.0.0', ok, { status: 1, output: 'FAIL terminal' }).length, 1)
 })
 

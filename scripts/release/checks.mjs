@@ -58,7 +58,7 @@ export const digestProblems = (bytes, expected) => (sha256(bytes) === expected ?
 
 export function runProblems(version, answered, doctor) {
   return [
-    ...(answered.status === 0 && answered.output.trim().split('\n').at(-1) === version ? [] : ['--version did not answer ' + version + ': ' + answered.output.slice(-400)]),
+    ...(answered.status === 0 && answered.stdout.trim() === version ? [] : ['--version did not answer ' + version + ': ' + answered.output.slice(-400)]),
     ...(doctor.status === 0 ? [] : ['doctor --offline failed: ' + doctor.output.slice(-800)])
   ]
 }

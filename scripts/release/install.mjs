@@ -16,11 +16,11 @@ export function run(command, args, { cwd, env, timeoutMs = TIMEOUT_MS } = {}) {
     const windows = process.platform === 'win32'
     const child = spawn(windows ? command + '.cmd' : command, args, { cwd, env, shell: windows, timeout: timeoutMs, killSignal: 'SIGKILL' })
     let output = ''
-    const take = (data) => { output += data }
-    child.stdout.on('data', take)
-    child.stderr.on('data', take)
-    child.on('error', (err) => resolve({ status: 1, output: output + err.message }))
-    child.on('close', (status) => resolve({ status: status ?? 1, output }))
+    let stdout = ''
+    child.stdout.on('data', (data) => { stdout += data; output += data })
+    child.stderr.on('data', (data) => { output += data })
+    child.on('error', (err) => resolve({ status: 1, stdout, output: output + err.message }))
+    child.on('close', (status) => resolve({ status: status ?? 1, stdout, output }))
   })
 }
 
