@@ -225,23 +225,44 @@ try {
 
   at = 'forward pairing'
   const marker = 'forwarded-' + randomBytes(6).toString('hex')
-  const web = http.createServer((req, res) => res.end(marker + ' ' + req.url))
+  const served = []
+  const web = http.createServer((req, res) => { served.push(req.method + ' ' + req.url); res.end(marker + ' ' + req.url) })
   await new Promise((resolve) => web.listen(0, '127.0.0.1', resolve))
   const port = web.address().port
-  const forward = await pairWith(['--forward', String(port)])
-  check('the page names the forwarded port before signing', forward.dialog.includes('port ' + port), forward.dialog)
-  console.log('      dialog: ' + forward.dialog.slice(0, 600))
+  const forward = await pairWith(['--forward', String(port), '--forward-label', 'notes', '--forward-full'], { typing: true })
+  check('the pairing dialog is about a web app: title, port once, full use instead of typing', /Share a local web app in #general/.test(forward.dialog) && new RegExp('Web app: notes, port ' + port + ' on your computer').test(forward.dialog) && /Allow full use/.test(forward.dialog) && !/Allow typing|Share a terminal|Program:/.test(forward.dialog), forward.dialog)
   await must('the forwarding host takes the share the live page signed', () => /Ctrl\+C stops/.test(forward.host.text), 60000, forward.host.tail)
   await owner.locator('#pairClose').click()
-  await wait(4000)
-  const offered = await owner.locator('.ds-g3-termbar').count()
-  console.log('      controls on the page for the forwarded share: bars=' + offered + ' ' + (offered ? await barText(owner) : ''))
+
+  at = 'forward bar'
+  const buttons = async (page) => (await bar(page).getByRole('button').allInnerTexts()).join()
+  await must('the sharer has a bar with who is there, access and end', async () => new RegExp('You are sharing a web app: notes \\(port ' + port + '\\)').test(await barText(owner)) && await buttons(owner) === 'Who is there,Access,End share', 60000, () => barText(owner))
+  await must('a member without access is told so and offered nothing', async () => /sharing a web app/.test(await barText(guest)) && /no access yet/.test(await barText(guest)) && await buttons(guest) === '', 60000, () => barText(guest))
+
+  at = 'forward access'
+  const secret = generateSecretKey()
+  const guestPub = getPublicKey(secret)
+  const access = owner.locator('#terminalAccessModal')
+  const openAccess = () => owner.getByRole('button', { name: /^Who may use the web app/ }).click()
+  const closeAccess = () => access.locator('button', { hasText: 'Close' }).click()
+  const row = (pubkey) => owner.locator('#accessList [data-grantee="' + pubkey + '"]')
+  const give = async (pubkey) => {
+    await wait(1100)
+    await owner.locator('#accessPerson').fill(nip19.npubEncode(pubkey))
+    await owner.locator('#accessGive').click()
+    await must('access given by clicks reads "may read"', async () => (await row(pubkey).count()) === 1 && /may read/.test(await row(pubkey).innerText()), 30000, () => owner.locator('#accessStatus').innerText())
+  }
+  await openAccess()
+  const words = await access.innerText()
+  check('the access dialog speaks of a web app', /Who may use notes/.test(words) && /Full use/.test(words) && !/type|terminal|screen/i.test(words), words)
+  await give(guestPub)
+  await give(guestKey)
+  await closeAccess()
+  await must('the member is told they have access and that no page opens the app yet', async () => /You have access\. The page that opens the app is not available yet/.test(await barText(guest)) && await buttons(guest) === '', 60000, () => barText(guest))
 
   at = 'forward traffic'
   const pageRelays = await owner.evaluate(() => window.__zellous.wireweave.pool.urls)
   const relays = createRelaySet(pageRelays.slice(0, 8))
-  const secret = generateSecretKey()
-  const guestPub = getPublicKey(secret)
   let delegationEvent
   await must('the signed forward share is on the relays', async () => {
     await relays.probe([{ kinds: [30078], authors: [mineIds.pubkey], '#s': [mineIds.server], limit: 50 }], 3000)
@@ -249,14 +270,9 @@ try {
     return !!delegationEvent
   }, 40000)
   const delegation = { ...JSON.parse(delegationEvent.content), owner: delegationEvent.pubkey }
-  await owner.evaluate(async ({ delegation, guestPub }) => {
-    const ww = window.__zellous.wireweave
-    ww.pool.publish(await ww.auth.sign(window.__zellous.capabilities.grantFor({ delegation, target: { user: guestPub }, scope: 'read', now: Date.now() })))
-  }, { delegation, guestPub })
-  console.log('      the read grant was signed by calling the page library: no control gives it')
   const rtc = await createRtcTransport({ relays: delegation.relays })
   restrictPeers(rtc.session, (peer) => peer === delegation.host)
-  const answered = { status: 0, body: '' }
+  const answers = new Map()
   const sessionKey = generateSecretKey()
   const pass = finalizeEvent(guestPassFor({ delegation, key: getPublicKey(sessionKey), now: Date.now() }), secret)
   let welcomed = false
@@ -270,19 +286,63 @@ try {
     if (frame.type === FRAME.WATCHERS) welcomed = true
     if (frame.type === FRAME.FORWARD) {
       const message = readMessage(frame.payload)
-      if (message?.header.t === 'response') answered.status = message.header.status
-      if (message?.header.t === 'body') answered.body += message.bytes.toString()
+      const held = answers.get(message?.header.id) || { status: 0, body: '' }
+      if (message?.header.t === 'response') held.status = message.header.status
+      if (message?.header.t === 'body') held.body += message.bytes.toString()
+      if (message?.header.t === 'error') held.refused = message.header.reason || 'refused'
+      answers.set(message?.header.id, held)
     }
   })
   await rtc.session.connect(await roomForHost(delegation.host), { displayName: 'guest' })
-  await must('a granted guest is admitted by the forwarding host', () => welcomed, 90000, forward.host.tail)
-  rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'request', id: 1, method: 'GET', path: '/live', headers: [], length: 0 })))
-  rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'end', id: 1 })))
-  await must('the forwarded port answers through the share', () => answered.status === 200 && answered.body.includes(marker + ' /live'), 30000, () => JSON.stringify(answered) + ' ' + forward.host.tail())
+  await must('a guest given access by clicks is admitted by the forwarding host', () => welcomed, 90000, forward.host.tail)
+  let sent = 0
+  const request = (method, url) => {
+    const id = ++sent
+    try {
+      rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'request', id, method, path: url, headers: [], length: 0 })))
+      rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'end', id })))
+    } catch {}
+    return () => answers.get(id) || { status: 0, body: '' }
+  }
+  const read = request('GET', '/live')
+  await must('the forwarded port answers through the share', () => read().status === 200 && read().body.includes(marker + ' /live'), 30000, () => JSON.stringify(read()) + ' ' + forward.host.tail())
+  const change = request('POST', '/change')
+  await must('read access sends no change to the app', () => !!change().refused && !served.some((s) => s.startsWith('POST')), 15000, () => JSON.stringify(change()) + ' ' + served.join())
+
+  at = 'forward who is there'
+  await owner.getByRole('button', { name: /^Who is connected to the web app/ }).click()
+  const there = owner.locator('.ds-g3-termpanel [data-viewer="' + guestPub + '"]')
+  const ownPanel = owner.locator('.ds-g3-termpanel')
+  const ownText = () => ownPanel.innerText().catch(() => '')
+  await must('who is there shows the connected guest to the sharer, and no screen', async () => (await ownPanel.getAttribute('data-state')) === 'live' && /Your web app/.test(await ownText()) && (await there.count()) === 1 && (await ownPanel.locator('[data-terminal-view]').count()) === 0, 90000, ownText)
+  await wait(1100)
+  const kicked = Date.now()
+  await there.getByRole('button', { name: /^remove / }).click({ timeout: 8000 })
+  let answeredAt = kicked
+  while (Date.now() - kicked < 10000) {
+    const probe = request('GET', '/after-' + sent)
+    await wait(500)
+    if (probe().status === 200) answeredAt = Date.now()
+  }
+  console.log('      removed from who is there: last answered request ' + (answeredAt - kicked) + ' ms after the click')
+  const last = request('GET', '/gone')
+  await wait(3000)
+  check('removing the guest from who is there cuts them off within 5 s', answeredAt - kicked < 5000 && last().status !== 200 && !served.includes('GET /gone') && (await there.count()) === 0, (answeredAt - kicked) + ' ms ' + JSON.stringify(last()) + ' ' + await ownText())
+  await ownPanel.locator('.ds-g3-shhead .ds-g3-evx').click()
+
+  at = 'forward remove access'
+  await openAccess()
+  check('the removed guest is gone from the access list', await eventually(async () => (await row(guestPub).count()) === 0, 15000), await owner.locator('#accessList').innerText())
+  await wait(1100)
+  await row(guestKey).locator('button').click()
+  await closeAccess()
+  await must('removing a member in the access list tells them they have none', async () => /no access yet/.test(await barText(guest)), 60000, () => barText(guest))
+
   at = 'forward end'
-  await owner.getByRole('button', { name: /^End the share/ }).click({ timeout: 5000 }).catch(() => console.log('      no End control for the forwarded share after the dialog closed'))
-  forward.host.type('\x03')
-  check('Ctrl+C stops the forwarding host', await eventually(() => forward.host.exited, 20000), forward.host.tail())
+  const ending = Date.now()
+  await owner.getByRole('button', { name: /^End the share of/ }).click()
+  await must('End share takes the bar away at both ends and ends the forwarding host', async () => (await bar(owner).count()) === 0 && (await bar(guest).count()) === 0 && forward.host.exited, 30000, async () => forward.host.tail() + ' | ' + await barText(owner) + ' | ' + await barText(guest))
+  console.log('      ended in ' + (Date.now() - ending) + ' ms')
   await rtc.session.disconnect().catch(() => {})
   rtc.relayPool.disconnect()
   relays.close()
