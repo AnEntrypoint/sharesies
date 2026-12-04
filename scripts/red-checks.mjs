@@ -146,7 +146,7 @@ const CHECKS = [
   ['guide-tag', 'src/server.js', "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION", "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'", 'src/guide.test.mjs', 'guide-tag'],
   ['guide-tag', 'docs/notes/supply-chain.md', 'git clone --branch v', 'git clone --branch main', 'src/guide.test.mjs', 'guide-tag'],
   ['rtc-close-order', 'src/rtc-node.js', 'return closingAfterItsChannels(new PolyfillRTCPeerConnection({ peerConnection: nativePc }))', 'return new PolyfillRTCPeerConnection({ peerConnection: nativePc })', 'src/rtc-close.test.mjs', 'rtc-close-order'],
-  ['rtc-close-exit', 'src/rtc-node.js', 'pc.close = () => { setImmediate(close) }', '', 'src/rtc-close.test.mjs', 'rtc-close-exit'],
+  ['rtc-close-exit', 'src/rtc-node.js', 'pc.close = () => { setImmediate(() => close.call(pc)) }', '', 'src/rtc-close.test.mjs', 'rtc-close-exit'],
   ['cap-live-lookup', 'src/zellous/pair.js', 'await relays.lookup([{ kinds: [0]', 'await relays.probe([{ kinds: [0]', 'src/zellous/relays.test.mjs', 'cap-live-lookup'],
   ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],
   ['atk-relay-endless', 'src/zellous/relays.js', 'if (stored && stored.push(event) > MAX_ANSWER) settle(null)', 'stored?.push(event)', 'src/zellous/attack.test.mjs', 'atk-relay-endless'],

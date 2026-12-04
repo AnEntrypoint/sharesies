@@ -89,8 +89,8 @@ export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, 
 }
 
 function closingAfterItsChannels(pc) {
-  const close = pc.close.bind(pc)
-  pc.close = () => { setImmediate(close) }
+  const close = pc.close
+  pc.close = () => { setImmediate(() => close.call(pc)) }
   return pc
 }
 
