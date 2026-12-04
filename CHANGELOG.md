@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.2
 
 - Your own TURN server for `--web` and `--pair`: `~/.sharesies/turn.json`,
   `--turn-config <file>`, or `--turn <address>` with the user name and password in
