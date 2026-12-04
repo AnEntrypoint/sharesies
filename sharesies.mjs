@@ -57,6 +57,8 @@ A BOT WITH INCOMING WEBHOOKS (posts to Zellous channels its grant names):
   --hmac                   New webhooks also need a signed body
   --listen <address:port>  Default 127.0.0.1:8787, this machine only
   --bot-file <file>        Default ~/.sharesies/bot.json; holds the bot key
+  --trust-proxy-header <name>  Behind your own proxy: the header it writes the
+                           caller's address in (off unless given)
 
 WHAT THE APP SEES:
   --cwd <dir>              Run in this directory (default: a new empty one)
@@ -172,6 +174,7 @@ const VALUES = {
   '--hook': (out, v) => { (out.hooks ??= []).push(v) },
   '--listen': (out, v) => { out.listen = v },
   '--bot-file': (out, v) => { out.botFile = v },
+  '--trust-proxy-header': (out, v) => { out.trustProxyHeader = v },
   '--forward': (out, v) => { out.forward = v },
   '--forward-label': (out, v) => { out.forwardLabel = v },
   '--forward-header': (out, v) => { (out.forwardHeaders ??= []).push(v) },
@@ -233,7 +236,7 @@ async function main() {
   if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to: ' + RUN_COMMAND + ' doctor')
 
   if (args.positionals[0] === 'bot' && !args.app && !args.shell && !args.connect.length) return await botCommand(args)
-  if (args.name !== undefined || args.hooks || args.listen || args.botFile || args.hmac) throw new Error('--name, --hook, --hmac, --listen and --bot-file belong to: ' + RUN_COMMAND + ' bot')
+  if (args.name !== undefined || args.hooks || args.listen || args.botFile || args.hmac || args.trustProxyHeader !== undefined) throw new Error('--name, --hook, --hmac, --listen, --bot-file and --trust-proxy-header belong to: ' + RUN_COMMAND + ' bot')
 
   const browserReachable = args.web || args.pair !== undefined
   if ((args.turn || args.turnConfig) && !browserReachable) throw new Error('--turn and --turn-config help browser guests only: use them with --web or --pair, or with doctor')

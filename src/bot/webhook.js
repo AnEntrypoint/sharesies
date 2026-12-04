@@ -1,5 +1,6 @@
 import http from 'node:http'
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { isIP } from 'node:net'
 import { digestOf } from './store.js'
 import { render } from './render.js'
 
@@ -36,7 +37,22 @@ function readBody(req) {
   })
 }
 
-export function createWebhook({ hooks, permit, post, now = Date.now, onRefused = () => {}, log = () => {} }) {
+const HEADER_NAME = /^[A-Za-z0-9-]{1,64}$/
+
+export function proxyHeaderName(name) {
+  if (name === undefined) return null
+  if (!HEADER_NAME.test(name)) throw new Error('--trust-proxy-header needs the name of one header, e.g. X-Forwarded-For')
+  return name.toLowerCase()
+}
+
+export function sourceOf(req, proxyHeader) {
+  const peer = req.socket.remoteAddress ?? ''
+  if (!proxyHeader) return peer
+  const added = String(req.headers[proxyHeader] ?? '').split(',').at(-1).trim()
+  return isIP(added) ? added : peer
+}
+
+export function createWebhook({ hooks, permit, post, proxyHeader = null, now = Date.now, onRefused = () => {}, log = () => {} }) {
   const failures = new Map()
   const deliveries = new Map()
 
@@ -60,7 +76,7 @@ export function createWebhook({ hooks, permit, post, now = Date.now, onRefused =
   }
 
   async function handle(req, res) {
-    const source = req.socket.remoteAddress ?? ''
+    const source = sourceOf(req, proxyHeader)
     if (recentFailures(source).length >= FAILURES_PER_MINUTE) return req.socket.destroy()
     const token = req.method === 'POST' ? HOOK_PATH.exec(req.url)?.[1] : null
     const hook = token ? findHook(hooks(), token) : null

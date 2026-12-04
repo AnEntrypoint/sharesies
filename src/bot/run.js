@@ -11,7 +11,7 @@ import { botFile, loadBot, newHook, saveBot } from './store.js'
 import { pairBot } from './pair.js'
 import { createBotPolicy, channelHex } from './policy.js'
 import { createBotAudit } from './audit.js'
-import { createWebhook } from './webhook.js'
+import { createWebhook, proxyHeaderName } from './webhook.js'
 
 export const DEFAULT_LISTEN = '127.0.0.1:8787'
 const GRANT_WAIT_MS = 20000
@@ -52,6 +52,7 @@ export async function runBot(opts = {}) {
   const print = opts.print ?? ((line) => console.log(line))
   const reveal = opts.reveal ?? showOnce()
   const file = botFile(opts.botFile)
+  const proxyHeader = proxyHeaderName(opts.trustProxyHeader)
   let saved = loadBot(file)
 
   if (opts.pair !== undefined) {
@@ -150,6 +151,7 @@ export async function runBot(opts = {}) {
     hooks: () => loadBot(file)?.hooks ?? {},
     permit: rules.permit,
     post: send,
+    proxyHeader,
     now,
     onRefused: () => audit.count('bot-refused'),
     log: print
@@ -182,6 +184,7 @@ export async function runBot(opts = {}) {
   for (const [label, hook] of Object.entries(saved.hooks)) print('Webhook ' + label + ' posts in ' + hook.channel)
   print('Listening on ' + shown + ':' + port + (LOOPBACK.has(listen.host) ? ' (this machine only)' : ''))
   if (!LOOPBACK.has(listen.host)) print('Warning: this address is reachable from other machines and is not encrypted.')
+  if (proxyHeader) print('Callers are told apart by the ' + proxyHeader + ' header. Whoever can reach this port without your proxy can write it.')
 
   let stopping = null
   const stop = () => {

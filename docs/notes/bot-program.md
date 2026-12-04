@@ -50,12 +50,17 @@ terminal none is made or replaced.
 - Five wrong tokens or signatures in a minute and the program answers that address
   nothing at all, right token included. Behind a tunnel or proxy every caller has
   one address, so anyone who can reach it can silence all callers for a minute.
+  `--trust-proxy-header <name>` (off unless given, not kept in the bot file; after
+  2.0.7) takes the caller's address from that header instead: the last entry, which
+  is the one your proxy adds, and the connection's own address if that entry is not
+  an IP address. Give it only when nothing but your proxy can reach the port:
+  anyone else can write the header and so escape the silence or put it on another.
 - A restart reads the bot's own posts of the last minute, so it does not reset the
   limit.
 - The audit counts of refused and limited calls are published every 20 s.
 
 ## Checks
 
-`src/bot/bot.test.mjs` and `src/bot/guards.test.mjs`, each safeguard with a row in `scripts/red-checks.mjs`
+`src/bot/bot.test.mjs`, `src/bot/guards.test.mjs` and `src/bot/proxy.test.mjs`, each safeguard with a row in `scripts/red-checks.mjs`
 (`bot-*`). `web/zellous-live-check.mjs` clicks through the live page;
 `ONLY=bot` runs just that part.

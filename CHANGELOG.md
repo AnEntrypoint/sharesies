@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `sharesies bot --trust-proxy-header <name>`: behind your own proxy, tell callers
+  apart by the address it writes in that header. Off unless given.
+
 ## 2.0.7
 
 - No public TURN server comes with it any more: those that did granted no relay
