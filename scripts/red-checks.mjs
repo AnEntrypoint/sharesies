@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import { MARK, describe, sweep } from './strays.mjs'
+import { selected } from './red-select.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -345,16 +346,16 @@ const CHECKS = [
   ["service-confined-start","src/store/command.js","  requireConfinement()\n","","src/service.test.mjs","service-confined-start:"],
   ["service-home-elsewhere","src/service.js","if (!homeRoot(home, roots)) throw","if (false) throw","src/service.test.mjs","service-home-elsewhere:"],
   ["store-restart","src/store/run.js","  leaveUnannounced(rtc.session)\n","","src/store/e2e.test.mjs","store-restart:"],
-  ["share-restart","src/rtc-server.js","  leaveUnannounced(session)\n","","src/forward/e2e.test.mjs","fwd-webrtc:"]
+  ["share-restart","src/rtc-server.js","  leaveUnannounced(session)\n","","src/forward/e2e.test.mjs","fwd-webrtc:"],
+  ["pin-red-parts","scripts/red-select.mjs","if (unknown.length) throw","if (false) throw","scripts/release/release.test.mjs","pin-red-parts:"]
 ]
 
-const wanted = process.argv.slice(2)
+const chosen = selected(CHECKS, process.argv.slice(2))
 let failures = 0
 let restore = () => {}
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { restore(); process.exit(1) })
 
-for (const [id, file, safeguard, removed, testFile, pattern, needs] of CHECKS) {
-  if (wanted.length ? !wanted.includes(id) && !wanted.includes(needs) : needs) continue
+for (const [id, file, safeguard, removed, testFile, pattern] of chosen) {
   const target = root + file
   const original = fs.readFileSync(target, 'utf8')
   if (original.split(safeguard).length !== 2) {
@@ -394,4 +395,5 @@ for (const [id, file, safeguard, removed, testFile, pattern, needs] of CHECKS) {
   }
 }
 
+console.log(chosen.length + ' rows, ' + failures + ' not as they should be')
 process.exit(failures ? 1 : 0)

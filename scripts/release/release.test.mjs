@@ -6,6 +6,7 @@ import path from 'node:path'
 import { contentProblems, digestProblems, driftProblems, runProblems, sha256 } from './checks.mjs'
 import { cleanEnvironment } from './install.mjs'
 import { watched } from './watched.mjs'
+import { selected } from '../red-select.mjs'
 
 const lock = {
   packages: {
@@ -109,4 +110,14 @@ test('pin-watched: a check that hangs after its verdict is stopped and keeps tha
   await judge(hung + '"SHARE_OK x\\n")', { tidy: () => { tidied += 1 } })
   assert.equal(tidied, 1)
   assert.equal((await judge('process.stdout.write("SHARE_OK x\\n"); process.exitCode = 3')).code, 1)
+})
+
+test('pin-red-parts: the parts of the red checks hold every row once, and a name that selects nothing is refused', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e'].map((id) => [id]).concat([['f', '', '', '', '', '', 'browser']])
+  const parts = ['1/2', '2/2'].flatMap((part) => selected(rows, [part])).map((row) => row[0])
+  assert.deepEqual(parts.sort(), ['a', 'b', 'c', 'd', 'e'])
+  assert.deepEqual(selected(rows, []).length, 5)
+  assert.deepEqual(selected(rows, ['browser']).map((row) => row[0]), ['f'])
+  assert.deepEqual(selected(rows, ['b', 'f']).map((row) => row[0]), ['b', 'f'])
+  for (const wanted of [['3/2'], ['nothing'], ['a', 'nothing']]) assert.throws(() => selected(rows, wanted), /there is no part|no red check is named/)
 })

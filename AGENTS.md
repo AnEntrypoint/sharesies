@@ -53,6 +53,9 @@
   does not end by itself, and `--test-timeout` cannot stop a file stuck in one
   call, while a killed `node --test` leaves that file's process running. A
   `src/turn.test.mjs` process once sat for 11 hours calling it.
+- A release is checked in separate gate tickets, one after the other because the red
+  checks edit sources in place: `scripts/release/window.sh checks`, then `red 1/2` and
+  `red 2/2`, each with `WINDOW_DIR` set. None may run beside another.
 - A release file is made after its tag (`scripts/release/pack.mjs`) and printed only
   after `release-install.yml` passes (`docs/notes/supply-chain.md`). `npx` runs a
   tarball path as a command and resolves a relative one against a parent project:
