@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--web`, a paired terminal share, a store, `doctor` and the browser client ask two
+  STUN servers (Google and Cloudflare) in place of four from three companies.
 - A paired share, a bot and a store keep their policy subscription open instead of
   asking for everything anew every 20 seconds. They still read it all in pages
   every 20 seconds, so a removal is seen no later than before.

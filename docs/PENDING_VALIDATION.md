@@ -2,6 +2,9 @@
 
 Since 2.0.14, not released:
 
+- Two STUN servers: witnesses `stun-host`, `stun-web`, `turn-servers`, red checks
+  `stun-host`, `stun-web`, `turn-servers`, `turn-granted`; a connection through public
+  STUN follows from a live check.
 - The open policy subscription (`idle-reads.md`): witnesses `idle-*` in
   `src/zellous/relays.test.mjs`, red checks of the same names; the counts follow
   from a `scripts/maturity/window.sh` window.

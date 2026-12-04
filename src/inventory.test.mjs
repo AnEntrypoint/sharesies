@@ -4,7 +4,6 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createRelayPool } from 'wireweave/relay-pool'
-import { getIceServers } from 'wireweave/data'
 import { parseArgs } from '../sharesies.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -50,7 +49,6 @@ test('inventory-destinations: the outside hosts of the note are those the code a
     ...shipped.flatMap((file) => addresses(read(file))),
     ...addresses(createRelayPool({}).defaultRelays().join(' ')),
     ...addresses(fallbacks),
-    ...addresses(getIceServers().map((server) => server.urls).join(' ')),
     ...bootstrap
   ])
   used.delete('turn.example.org')

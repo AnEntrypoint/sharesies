@@ -257,8 +257,8 @@ const CHECKS = [
   ['turn-flag-quote', 'sharesies.mjs', 'const flag = a.split(\'=\')[0]', 'const flag = a', 'src/turn-setting.test.mjs', 'turn-cli:'],
   ['turn-needs-web', 'sharesies.mjs', 'if ((args.turn || args.turnConfig) && !browserReachable) throw', 'if (false) throw', 'src/turn-setting.test.mjs', 'turn-cli:'],
   ['turn-library-quote', 'src/rtc-node.js', '    } catch {\n      throw new Error(\'the WebRTC library refused the connection settings; check the TURN and proxy settings\')', '    } catch (err) {\n      throw new Error(\'the WebRTC library refused the connection settings: \' + err.message)', 'src/turn-setting.test.mjs', 'turn-refused-settings:'],
-  ['turn-servers', 'src/turn.js', 'return [...getIceServers(), turnServer(own)]', 'return [turnServer(own)]', 'src/turn-setting.test.mjs', 'turn-servers:'],
-  ['turn-granted', 'src/doctor.js', 'checkTurn({ own = null, servers = own ? [turnServer(own)] : getIceServers()', 'checkTurn({ own = null, servers = getIceServers()', 'src/turn-setting.test.mjs', 'turn-granted:'],
+  ['turn-servers', 'src/turn.js', 'return [...STUN_SERVERS, turnServer(own)]', 'return [turnServer(own)]', 'src/turn-setting.test.mjs', 'turn-servers:'],
+  ['turn-granted', 'src/doctor.js', 'checkTurn({ own = null, servers = own ? [turnServer(own)] : STUN_SERVERS', 'checkTurn({ own = null, servers = STUN_SERVERS', 'src/turn-setting.test.mjs', 'turn-granted:'],
   ['turn-share', 'sharesies.mjs', '    return { iceServers: hostIceServers(own) }', '    return {}', 'src/zellous/turn-share.test.mjs', 'turn-share:'],
   ['turn-share-forward', 'sharesies.mjs', 'const share = await runForward({ ...options, ...(browserReachable ? ownTurn() : {}),', 'const share = await runForward({ ...options,', 'src/zellous/turn-share.test.mjs', 'turn-share-forward:'],
   ['guide-turn', 'docs/guide.md', '"username": "your-name", "password"', '"username": "your-name", "credential"', 'src/guide.test.mjs', 'guide-turn:'],
@@ -385,6 +385,8 @@ const CHECKS = [
   ["idle-renew","src/zellous/relays.js"," && now() - watch.since < renewMs","","src/zellous/relays.test.mjs","idle-renew:"],
   ["idle-filters","src/zellous/relays.js","watch.asked === asked && ","","src/zellous/relays.test.mjs","idle-filters:"],
   ["idle-unanswered","src/zellous/relays.js","    if (!answered) watch.lost = true\n","","src/zellous/relays.test.mjs","idle-unanswered:"],
+  ["stun-host","src/rtc-node.js","signalingSeed, relays, iceServers = STUN_SERVERS } = {}) {","signalingSeed, relays, iceServers } = {}) {","src/stun.test.mjs","stun-host:"],
+  ["stun-web","web/src/rtc-browser.js","iceServers: STUN_SERVERS, ","","src/stun.test.mjs","stun-web:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

@@ -7,10 +7,10 @@ import { lookup } from 'node:dns/promises'
 import { spawnSync } from 'node:child_process'
 import { generateSecretKey, getPublicKey } from 'nostr-tools'
 import { RelayPool } from 'wireweave'
-import { getIceServers } from 'wireweave/data'
 import { SANDBOX_KINDS, findSandbox } from './contain.js'
 import { ensureNodeDatachannelBinary } from './native.js'
 import { sourceDigest, WIREWEAVE } from './wireweave-pin.js'
+import { STUN_SERVERS } from './stun.js'
 import { KIND, MIN_RELAYS, allowedRelay, contentOf, dTag, sign } from './zellous/events.js'
 import { pairHost } from './zellous/pair.js'
 import { encodePairCode, pairId } from './zellous/pairing.js'
@@ -211,7 +211,7 @@ const stunTargets = (servers) => servers.flatMap(({ urls }) => [].concat(urls))
   .filter(Boolean)
   .map(([, host, port]) => ({ host, port: Number(port) }))
 
-export async function checkDirect({ servers = getIceServers(), timeoutMs = TIMEOUT_MS } = {}) {
+export async function checkDirect({ servers = STUN_SERVERS, timeoutMs = TIMEOUT_MS } = {}) {
   const title = 'direct WebRTC'
   const socket = dgram.createSocket('udp4')
   const mapped = new Map()
@@ -287,7 +287,7 @@ export function readTurn(options) {
   }
 }
 
-export async function checkTurn({ own = null, servers = own ? [turnServer(own)] : getIceServers(), timeoutMs = 8000, verify = ensureNodeDatachannelBinary, gather = relayCandidate } = {}) {
+export async function checkTurn({ own = null, servers = own ? [turnServer(own)] : STUN_SERVERS, timeoutMs = 8000, verify = ensureNodeDatachannelBinary, gather = relayCandidate } = {}) {
   try {
     await verify()
   } catch (err) {

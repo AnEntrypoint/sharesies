@@ -17,6 +17,7 @@
 // none of which the plain W3C polyfill surface exposes.
 
 import { ensureNodeDatachannelBinary } from './native.js'
+import { STUN_SERVERS } from './stun.js'
 
 let installed = false
 
@@ -115,7 +116,7 @@ export function describeSelectedCandidatePair(pc) {
 // (ephemeral signing identity) and DataSession (the actual RTCDataChannel).
 // The full createWireweave() also wires up chat/channels/roles/servers, which
 // sharesies has no use for.
-export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux = false, signalingSeed, relays, iceServers } = {}) {
+export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux = false, signalingSeed, relays, iceServers = STUN_SERVERS } = {}) {
   await installRtcGlobals()
   const [
     { RelayPool, NostrAuth, createDataSession, createFSM },

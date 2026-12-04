@@ -8,6 +8,7 @@ import { RelayPool, NostrAuth, createDataSession, createFSM } from 'wireweave'
 import * as NostrTools from 'nostr-tools'
 import * as XState from 'xstate'
 import { restrictPeers } from '../../src/rtc-peers.js'
+import { STUN_SERVERS } from '../../src/stun.js'
 
 function createMemoryStorage() {
   const map = new Map()
@@ -27,7 +28,7 @@ export function createRtcTransport({ namespace = 'sharesies' } = {}) {
   relayPool.connect()
 
   const fsm = createFSM(XState)
-  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, maxReassemblyBytes: 0 })
+  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, iceServers: STUN_SERVERS, maxReassemblyBytes: 0 })
 
   return { session, relayPool, auth }
 }

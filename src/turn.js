@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { getIceServers } from 'wireweave/data'
 import { stateDir } from './identity.js'
+import { STUN_SERVERS } from './stun.js'
 
 export const TURN_FILE = 'turn.json'
 export const TURN_USERNAME = 'SHARESIES_TURN_USERNAME'
@@ -68,5 +68,5 @@ export const turnNames = ({ urls }) => urls.map((url) => url.slice('turn:'.lengt
 export const turnServer = ({ urls, username, password }) => ({ urls, username, credential: password })
 
 export function hostIceServers(own) {
-  return [...getIceServers(), turnServer(own)]
+  return [...STUN_SERVERS, turnServer(own)]
 }

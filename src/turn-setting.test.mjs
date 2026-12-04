@@ -10,6 +10,7 @@ import { makeNativePeerConnectionFactory } from './rtc-node.js'
 import { scrubbedEnv } from './sandbox.js'
 import { startTurn } from './turn-fixture.mjs'
 import { hostIceServers, turnSetting } from './turn.js'
+import { STUN_SERVERS } from './stun.js'
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const gatherer = fileURLToPath(new URL('./turn-doctor.mjs', import.meta.url))
@@ -88,7 +89,7 @@ test('turn-servers: the host keeps the STUN defaults and adds its own relay, the
   const servers = hostIceServers({ urls: [good.url], username: USER, password: PASSWORD })
   const urls = servers.flatMap((s) => [].concat(s.urls))
   assert.deepEqual(urls.filter((u) => u.startsWith('turn')), [good.url])
-  assert.ok(urls.some((u) => u.startsWith('stun:')))
+  assert.deepEqual(servers.slice(0, -1), [...STUN_SERVERS])
   assert.deepEqual(servers.at(-1), { urls: [good.url], username: USER, credential: PASSWORD })
 })
 
