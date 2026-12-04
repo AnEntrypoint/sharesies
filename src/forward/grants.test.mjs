@@ -56,9 +56,12 @@ test('fwd-deadline: a grant ends at its deadline without waiting for the next ev
 
 test('fwd-takedown: any server admin can end a forwarding share', async () => {
   const t = await setup((w) => w.grant(w.owner, { user: w.guest.pubkey }, 'read'))
-  t.relays.add(t.w.adminRevoke(t.w.admin, '*'))
+  t.relays.add(t.w.adminRevoke(t.w.admin, t.w.guest.pubkey))
   await settle()
   assert.equal(t.surface.members.size, 0)
+  t.relays.add(t.w.adminRevoke(t.w.admin, '*'))
+  await settle()
+  assert.equal(t.host.ended(), 'an admin ended the share')
   t.host.end('test over')
 })
 
