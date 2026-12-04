@@ -89,6 +89,6 @@ that its author built it honestly.
 registry address and a SHA-512 hash, an unlisted install script, an unused or
 undeclared package, an unpinned GitHub action and a workflow that runs install
 scripts. A new `node-datachannel` version needs new hashes in `src/native.js`, and a new
-`wireweave` commit a new one in `src/wireweave-pin.js`, taken from
-`git archive <commit> src` in its repository.
+`wireweave` commit a new one in `src/wireweave-pin.js`, taken from the `.js` files
+of `git archive <commit> src` in its repository, which are what its package installs.
 `npm run audit` asks the registry for known faults and checks its signatures.

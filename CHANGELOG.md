@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A newer `wireweave`: presence is read in the order its sender gave it, so a guest
+  is no longer cut off by an old goodbye that a slow relay hands over late.
+
 ## 2.0.12
 
 - `sharesies bot system-service` and `store system-service` print a systemd unit for

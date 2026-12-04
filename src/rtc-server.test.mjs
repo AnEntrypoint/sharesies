@@ -169,3 +169,20 @@ test('the installed wireweave still has the two methods used to refuse and drop 
   assert.equal(typeof DataSession.prototype._maybeConnect, 'function')
   assert.equal(typeof DataSession.prototype._closePeer, 'function')
 })
+
+test('pin-presence-order: a data session of the installed wireweave keeps its peer when a goodbye of an earlier run arrives after the new hello', () => {
+  const closed = []
+  const session = Object.assign(Object.create(DataSession.prototype), {
+    auth: { pubkey: 'me' }, participants: new Map(), peers: new Map(), presenceSeen: new Map(), _emit() {},
+    _maybeConnect: (peer) => session.peers.set(peer, {}),
+    _closePeer: (peer) => { closed.push(peer); session.peers.delete(peer) }
+  })
+  const now = Math.floor(Date.now() / 1000)
+  const says = (action, since, at) => session._onPresence({ pubkey: HOST, created_at: at, content: JSON.stringify({ action, since, ts: Date.now() }) })
+  says('join', now - 100, now - 90)
+  says('join', now, now)
+  says('leave', now - 100, now - 5)
+  assert.deepEqual(closed, [])
+  says('leave', now, now + 1)
+  assert.equal(closed.length, 1)
+})
