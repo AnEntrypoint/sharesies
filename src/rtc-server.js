@@ -170,7 +170,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
 
 export async function attachRtcTransport(sharedSession, { access, identity, zellous = null, audit, limits = LIMITS, namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, onPeerConnected } = {}) {
   const signalingSeed = zellous ? Buffer.from(zellous.sessionKey).toString('hex') : identity.signalingSeed
-  const { session, relayPool, auth } = await createRtcTransport({ namespace, portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, signalingSeed })
+  const { session, relayPool, auth } = await createRtcTransport({ namespace, portRangeBegin, portRangeEnd, proxy, udpMux, relays, iceServers, signalingSeed, sockets: zellous?.sockets })
   const hostKey = auth.pubkey
   let host = null
   const gate = zellous && {

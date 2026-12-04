@@ -389,6 +389,15 @@ const CHECKS = [
   ["stun-web","web/src/rtc-browser.js","iceServers: STUN_SERVERS, ","","src/stun.test.mjs","stun-web:"],
   ["term-pair-danger","src/zellous/prompts.js","    ...withoutSandbox(who),\n","","src/zellous/pairing.test.mjs","term-pair-danger:"],
   ["term-pair-danger-asked","src/zellous/pair.js","scopes, port, sandbox }","scopes, port }","src/zellous/pairing.test.mjs","term-pair-danger-asked:"],
+  ["one-line","src/zellous/shared-sockets.js","this.line = lines.get(url) ?? open(url)","this.line = open(url)","src/zellous/shared-sockets.test.mjs","one-line:"],
+  ["one-line-ids","src/zellous/shared-sockets.js","wire = this.line.owners.has(id) ? id + '~' + ++renamed : id","wire = id","src/zellous/shared-sockets.test.mjs","one-line-ids:"],
+  ["one-line-large","src/zellous/shared-sockets.js","      if (tooLong(owner.member, text)) return owner.member.close()\n","","src/zellous/shared-sockets.test.mjs","one-line-large:"],
+  ["one-line-leave","src/zellous/shared-sockets.js","      for (const id of [...this.wireIds.keys()]) this.send(JSON.stringify(['CLOSE', id]))\n","","src/zellous/shared-sockets.test.mjs","one-line-leave:"],
+  ["one-line-lost","src/zellous/shared-sockets.js","      if (lines.get(url) === line) lines.delete(url)\n","","src/zellous/shared-sockets.test.mjs","one-line-lost:"],
+  ["pair-one-line","src/server.js","    sockets: paired.sockets,\n","","src/zellous/no-dht.test.mjs","pair-one-line:"],
+  ["pair-one-line-rtc","src/rtc-server.js","sockets: zellous?.sockets","sockets: undefined","src/zellous/no-dht.test.mjs","pair-one-line:"],
+  ["fwd-one-line","src/forward/serve.js","        sockets: paired.sockets,\n","","src/forward/e2e.test.mjs","fwd-webrtc:"],
+  ["store-one-line","src/store/run.js","relays: all, sockets, ","relays: all, ","src/store/e2e.test.mjs","store-live:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

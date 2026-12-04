@@ -221,6 +221,7 @@ export async function runServer(opts = {}) {
     : null)
   const zellous = paired && {
     sessionKey: paired.sessionKey,
+    sockets: paired.sockets,
     createHost: (surface) => createZellousHost({
       ...opts.zellousTiming,
       delegation: paired.delegation,

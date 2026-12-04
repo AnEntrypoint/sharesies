@@ -23,6 +23,17 @@ peer, return a grant `{ name, role }` or nothing (`src/access.js`). The session
 enforces the role. Zellous replaces where grants come from, not how they are
 enforced.
 
+## One connection to each relay
+
+A paired share and a store read their grants and exchange WebRTC signals over one
+connection to each relay (`src/zellous/shared-sockets.js`), where they used to hold
+two. A subscription id both pick is renamed on the wire. The policy reader still
+gives up its subscriptions and starts anew on an answer over 256 KiB; the same
+answer to a signalling subscription, which anyone who knows a room id can cause,
+costs it nothing. A relay now sees the policy reads and the signals of a host on one
+connection, and counts them against one set of limits. Nothing changes on the wire
+for Zellous.
+
 ## Transport of a paired terminal share
 
 Guests of a paired share come from a browser over WebRTC; there is no way to join

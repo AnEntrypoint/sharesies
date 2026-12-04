@@ -7,7 +7,7 @@ import path from 'node:path'
 import DHT from 'hyperdht'
 import { runServer } from '../server.js'
 import { browser, pause, until } from './live-fixtures.mjs'
-import { createWorld, startRelays } from './fixtures.mjs'
+import { connections, createWorld, startRelays } from './fixtures.mjs'
 
 async function listeningPost(t) {
   const socket = dgram.createSocket('udp4')
@@ -47,5 +47,27 @@ test('pair-no-dht: a paired terminal share sends nothing to HyperDHT, where no g
     assert.doesNotMatch(said.join('\n'), /HyperDHT|Host key/)
   } finally {
     await host?.stop()
+  }
+})
+
+test('pair-one-line: a paired terminal share reads its grants and signals over one connection to each relay', { skip: process.platform === 'win32', timeout: 40000 }, async (t) => {
+  const net = await startRelays()
+  t.after(() => net.close())
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-one-line-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const w = createWorld()
+  const page = await browser(w, net.urls)
+  t.after(() => page.relays.close())
+  await pause(500)
+  const before = connections(net)
+  t.mock.method(console, 'log', () => {})
+  const starting = runServer({ command: 'cat', pair: page.code, confirmPairing: async () => true, localTTY: false, iceServers: [], auditLog: path.join(dir, 'audit.log') })
+  await page.sharer()
+  const host = await starting
+  try {
+    await pause(1500)
+    assert.deepEqual(connections(net), before.map((n) => n + 1))
+  } finally {
+    await host.stop()
   }
 })

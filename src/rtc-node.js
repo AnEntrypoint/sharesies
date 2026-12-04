@@ -116,7 +116,7 @@ export function describeSelectedCandidatePair(pc) {
 // (ephemeral signing identity) and DataSession (the actual RTCDataChannel).
 // The full createWireweave() also wires up chat/channels/roles/servers, which
 // sharesies has no use for.
-export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux = false, signalingSeed, relays, iceServers = STUN_SERVERS } = {}) {
+export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux = false, signalingSeed, relays, iceServers = STUN_SERVERS, sockets } = {}) {
   await installRtcGlobals()
   const [
     { RelayPool, NostrAuth, createDataSession, createFSM },
@@ -139,7 +139,7 @@ export async function createRtcTransport({ namespace = 'sharesies', portRangeBeg
   if (signalingSeed) auth.importKey(signalingSeed)
   else auth.generateKey()
 
-  const relayPool = new RelayPool({ verifyEvent: NostrTools.verifyEvent, WebSocketImpl: WebSocket, ...(relays ? { relays, fallbackRelays: [], autoRotate: false } : {}) })
+  const relayPool = new RelayPool({ verifyEvent: NostrTools.verifyEvent, WebSocketImpl: sockets ?? WebSocket, ...(relays ? { relays, fallbackRelays: [], autoRotate: false } : {}) })
   relayPool.connect()
 
   const fsm = createFSM(XState)

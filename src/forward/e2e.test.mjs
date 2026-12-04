@@ -10,7 +10,7 @@ import { encodeMessage, readMessage } from './messages.js'
 import { listen, takePort } from './fixtures.mjs'
 import { TAKEN } from './share.js'
 import { FRAME } from '../rtc-protocol.js'
-import { createWorld, startRelays } from '../zellous/fixtures.mjs'
+import { connections, createWorld, startRelays } from '../zellous/fixtures.mjs'
 import { browser, until, pause, zellousGuest } from '../zellous/live-fixtures.mjs'
 
 test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, ignores others and stops on panic', { skip: process.platform === 'win32', timeout: 120000 }, async (t) => {
@@ -29,13 +29,16 @@ test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, i
   const w = createWorld({ cap: 'forward', port: app.port })
   const page = await browser(w, net.urls)
   t.after(() => page.relays.close())
+  await pause(500)
+  const before = connections(net)
   const starting = runForward({ forward: app.port, pair: page.code, confirmPairing: async () => true, localTTY: false, iceServers: [], auditLog: path.join(dir, 'audit.log'), print() {}, zellousTiming: { evaluateMs: 200, probeMs: 1000 } })
   const sharer = await page.sharer()
   const share = await starting
   const open = []
   try {
     sharer.grant(w.guest, 'read')
-    await pause(500)
+    await pause(1500)
+    assert.deepEqual(connections(net), before.map((n) => n + 1), 'one connection to each relay for grants and signals')
     const stranger = await zellousGuest(w, w.other, net.urls)
     open.push(stranger)
     await until(() => stranger.seen.notices.length, 'stranger refused', 60000)

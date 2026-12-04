@@ -89,6 +89,9 @@
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.
+- Host sockets to one relay are shared (`src/zellous/shared-sockets.js`). A message
+  limit there must never end the shared connection: strangers can write to a room's
+  signalling.
 - A relay set's `probe` owns the live subscription; any other read of the same
   set uses `lookup`, or removals wait for the next probe.
 - `src/bot/` follows zellous `docs/notes/bots-and-webhooks.md`; choices it leaves

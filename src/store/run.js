@@ -11,6 +11,7 @@ import { wireRtcTransport } from '../rtc-server.js'
 import { encodeMessage } from '../forward/messages.js'
 import { confirmAtTerminal } from '../bot/prompts.js'
 import { createRelaySet } from '../zellous/relays.js'
+import { createSharedSockets } from '../zellous/shared-sockets.js'
 import { MAX_RELAYS, allowedRelay, publicKeyOf } from '../zellous/events.js'
 import { hostIceServers, turnSetting } from '../turn.js'
 import { createStorePolicy } from './policy.js'
@@ -60,7 +61,8 @@ export async function runStore(opts = {}) {
   const local = createAuditLog({ file: opts.auditLog || path.join(stateDir(), 'audit.log') })
 
   let host = null
-  let relays = createRelaySet(saved.relays)
+  const sockets = createSharedSockets()
+  let relays = createRelaySet(saved.relays, { WebSocketImpl: sockets })
   const watch = () => createStorePolicy({ relays, key, server: saved.server, admin: saved.admin, guests: () => host?.guests() ?? [], now, probeMs: opts.probeMs, healthAt: opts.healthAt, addressOk: opts.addressOk })
   let rules = watch()
   const deadline = Date.now() + (opts.grantWaitMs ?? GRANT_WAIT_MS)
@@ -79,7 +81,7 @@ export async function runStore(opts = {}) {
   const wanted = (rules.state().rules?.relays ?? []).filter(allowedRelay)
   const all = [...new Set([...saved.relays, ...wanted])].slice(0, MAX_RELAYS)
   if (all.length > saved.relays.length) {
-    const wider = createRelaySet(all)
+    const wider = createRelaySet(all, { WebSocketImpl: sockets })
     for (const event of relays.events()) wider.add(event)
     rules.close()
     relays.close()
@@ -89,7 +91,7 @@ export async function runStore(opts = {}) {
   }
 
   const audit = createStoreAudit({ key, server: saved.server, state: rules.state, publish: (event) => relays.publish(event), local, now })
-  const rtc = await createRtcTransport({ signalingSeed: saved.key, relays: all, ...(own ? { iceServers: hostIceServers(own) } : {}) })
+  const rtc = await createRtcTransport({ signalingSeed: saved.key, relays: all, sockets, ...(own ? { iceServers: hostIceServers(own) } : {}) })
   let wired = null
   host = createStoreHost({
     policy: rules,

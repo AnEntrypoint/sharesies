@@ -109,6 +109,8 @@ export function fakeSurface() {
   }
 }
 
+export const connections = (net) => net.relays.map((relay) => relay.wss.clients.size)
+
 export async function startRelays(count = 3) {
   const relays = Array.from({ length: count }, () => new EphemeralRelay({ WebSocketServer, verifyEvent }))
   await Promise.all(relays.map((relay) => new Promise((resolve) => (relay.wss.address() ? resolve() : relay.wss.once('listening', resolve)))))

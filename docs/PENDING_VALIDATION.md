@@ -2,6 +2,11 @@
 
 Since 2.0.14, not released:
 
+- One connection to each relay: witnesses `one-line*` in
+  `src/zellous/shared-sockets.test.mjs`, `pair-one-line`, `fwd-webrtc`, `store-live`;
+  red checks `one-line`, `one-line-ids`, `one-line-large`, `one-line-leave`,
+  `one-line-lost`, `pair-one-line`, `pair-one-line-rtc`, `fwd-one-line`,
+  `store-one-line`. Public relays' limits on one connection follow from a live check.
 - The pairing question says what typing without a sandbox means: witnesses and red
   checks `term-pair-danger`, `term-pair-danger-asked`.
 - Two STUN servers: witnesses `stun-host`, `stun-web`, `turn-servers`, red checks

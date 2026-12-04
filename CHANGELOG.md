@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A paired share and a store hold one connection to each relay instead of two.
 - Zellous now also lets people type into a program shared with `--input
   --danger-shell` and no sandbox, and warns them. Guide and help say so, and the
   question asked before pairing now says what typing there means.

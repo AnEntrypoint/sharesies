@@ -5,7 +5,8 @@ import * as nostrTools from 'nostr-tools'
 import * as xstate from 'xstate'
 import { createFSM, createStoreGuest } from 'wireweave'
 import { sign, tagOf } from '../zellous/events.js'
-import { until } from '../zellous/live-fixtures.mjs'
+import { connections } from '../zellous/fixtures.mjs'
+import { pause, until } from '../zellous/live-fixtures.mjs'
 import { contentFor, storeWorld } from './fixtures.mjs'
 import { runStore } from './run.js'
 
@@ -22,6 +23,8 @@ async function join(w, store, who) {
 test('store-live: the guest of wireweave deposits at a paired store and another fetches, and a banned member is cut off within 5 s', { timeout: 55000 }, async (t) => {
   const w = await storeWorld(t)
   const pairing = await w.pairing()
+  await pause(500)
+  const before = connections(w.net)
   const running = runStore({ pair: pairing.code, name: 'Shelf', confirmPairing: () => true, print: () => {}, storeFile: path.join(w.dir, 'store.json'), storeDir: path.join(w.dir, 'kept'), auditLog: path.join(w.dir, 'audit.log'), floor: 0, retryMs: 200, probeMs: 500, grantWaitMs: 10000 })
   running.catch(() => {})
   const toAdmin = () => w.everything().find((e) => e.kind === 30078 && tagOf(e, 'p') === w.admin.pubkey)
@@ -31,6 +34,8 @@ test('store-live: the guest of wireweave deposits at a paired store and another 
   const started = await running
   w.closing.push(() => started.stop())
   assert.equal(started.pubkey, store)
+  await pause(1500)
+  assert.deepEqual(connections(w.net), before.map((n) => n + 1), 'one connection to each relay for grants and signals')
 
   const content = contentFor('x'.repeat(90000) + 'the end')
   const file = await w.record(w.member, content, { stores: [store], urls: [] })

@@ -109,6 +109,7 @@ export async function runForward(opts) {
       iceServers: opts.iceServers ?? DEFAULT_ICE,
       zellous: {
         sessionKey: paired.sessionKey,
+        sockets: paired.sockets,
         createSurface: target.createSurface,
         createHost: (surface) => createZellousHost({
           ...opts.zellousTiming,
