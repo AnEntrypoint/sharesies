@@ -9,6 +9,7 @@ import { SANDBOX_KINDS } from './src/contain.js'
 import { VERSION } from './src/version.js'
 import { runForward } from './src/forward/serve.js'
 import { runDoctor } from './src/doctor.js'
+import { botCommand } from './src/bot/command.js'
 import { hostIceServers, turnNames, turnSetting } from './src/turn.js'
 
 const HELP = `sharesies — realtime shared TUI over HyperDHT
@@ -47,6 +48,15 @@ FORWARD ONE LOCAL WEB APP TO ZELLOUS (the app sees guests as this computer):
   --forward-header <name>  Let one more request header through (repeatable)
   --forward-origin <url>   Zellous origin allowed to frame the app
   --forward-ipv6           Reach the app on ::1
+
+A BOT WITH INCOMING WEBHOOKS (posts to Zellous channels its grant names):
+  bot --pair <code> --name <name>  Pair with the code from Zellous, Bots
+  bot                      Run it again later
+  bot rotate <label>       New token for one webhook; the old one stops
+  --hook <label>[=channel] Another webhook (first run makes "main")
+  --hmac                   New webhooks also need a signed body
+  --listen <address:port>  Default 127.0.0.1:8787, this machine only
+  --bot-file <file>        Default ~/.sharesies/bot.json; holds the bot key
 
 WHAT THE APP SEES:
   --cwd <dir>              Run in this directory (default: a new empty one)
@@ -146,6 +156,7 @@ const SWITCHES = {
   '--forward-sensitive': 'forwardSensitive',
   '--forward-ipv6': 'forwardIpv6',
   '--forward-websockets': 'forwardWebsockets',
+  '--hmac': 'hmac',
   '--audit-content': 'auditContent',
   '--offline': 'offline',
   '--rtc-udp-mux': 'rtcUdpMux'
@@ -157,6 +168,10 @@ const VALUES = {
   '--turn': (out, v) => { (out.turn ??= []).push(v) },
   '--turn-config': (out, v) => { out.turnConfig = v },
   '--pair': (out, v) => { out.pair = v },
+  '--name': (out, v) => { out.name = v },
+  '--hook': (out, v) => { (out.hooks ??= []).push(v) },
+  '--listen': (out, v) => { out.listen = v },
+  '--bot-file': (out, v) => { out.botFile = v },
   '--forward': (out, v) => { out.forward = v },
   '--forward-label': (out, v) => { out.forwardLabel = v },
   '--forward-header': (out, v) => { (out.forwardHeaders ??= []).push(v) },
@@ -216,6 +231,9 @@ async function main() {
     process.exit(failed ? 1 : 0)
   }
   if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to: ' + RUN_COMMAND + ' doctor')
+
+  if (args.positionals[0] === 'bot' && !args.app && !args.shell && !args.connect.length) return await botCommand(args)
+  if (args.name !== undefined || args.hooks || args.listen || args.botFile || args.hmac) throw new Error('--name, --hook, --hmac, --listen and --bot-file belong to: ' + RUN_COMMAND + ' bot')
 
   const browserReachable = args.web || args.pair !== undefined
   if ((args.turn || args.turnConfig) && !browserReachable) throw new Error('--turn and --turn-config help browser guests only: use them with --web or --pair, or with doctor')

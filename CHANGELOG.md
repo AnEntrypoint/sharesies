@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `sharesies bot`: a program an admin runs that posts to Zellous channels its
+  grant names, from incoming webhooks on this machine. See
+  `docs/notes/bot-program.md`.
 - Under `--pair` the host pages relay reads over one subscription per relay and
   sends about a third fewer messages. When anything is read has not changed.
 

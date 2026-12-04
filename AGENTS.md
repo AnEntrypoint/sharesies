@@ -59,7 +59,10 @@
   disagreements are in `docs/notes/zellous-p3-differences.md`.
 - A relay set's `probe` owns the live subscription; any other read of the same
   set uses `lookup`, or removals wait for the next probe.
-- `web/zellous-live-check.mjs` runs `--pair` and `--pair --forward` against the
+- `src/bot/` follows zellous `docs/notes/bots-and-webhooks.md`; choices it leaves
+  open are in `docs/notes/bot-program.md`. A webhook token must never reach a log,
+  an error message or a relay (`bot-token-never`).
+- `web/zellous-live-check.mjs` runs `--pair`, `--pair --forward` and `bot` against the
   deployed Zellous page over public relays with throwaway identities. Run it
   through the gate, by hand; it is not part of `npm test`.
 - `scripts/strays.mjs` finds processes carrying a run's `RUN_MARK` wherever they
