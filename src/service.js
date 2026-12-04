@@ -190,12 +190,12 @@ export function serviceCommand(kind, args, { system = false, env = process.env, 
     'Nothing was installed. To use this, save it and start it:',
     ...(system
       ? [
-          '  this command, with the same options, piped into: sudo tee /etc/systemd/system/' + name,
+          '  unit=$(this command, with the same options) && printf "%s\\n" "$unit" | sudo tee /etc/systemd/system/' + name,
           '  sudo systemctl daemon-reload && sudo systemctl enable --now ' + name,
           '  sudo journalctl -u ' + name + '   shows what it says'
         ]
       : [
-          '  sharesies ' + kind + ' service > ~/.config/systemd/user/' + name + '   (with the same options)',
+          '  unit=$(sharesies ' + kind + ' service) && printf "%s\\n" "$unit" > ~/.config/systemd/user/' + name + '   (with the same options)',
           '  systemctl --user daemon-reload && systemctl --user enable --now ' + name,
           '  loginctl enable-linger        keeps it running after you log out',
           '  journalctl --user -u ' + name + '   shows what it says'

@@ -129,7 +129,7 @@ test('pin-service-guide: the commands of the administrator service in the guide 
   const values = { url: 'https://example.org/x.tgz', name: 'x.tgz', code: 'CODE' }
   for (const kind of ['store', 'bot']) {
     const all = blocks.map((block) => filled(block, { kind, ...values })).join('\n')
-    assert.ok(all.includes(' ' + kind + ' --pair CODE') && all.includes(' ' + kind + ' system-service '), kind)
+    assert.ok(all.includes(' ' + kind + ' --pair CODE') && all.includes(' ' + kind + ' system-service)'), kind)
     assert.ok(!all.includes('sharesies-' + (kind === 'bot' ? 'store' : 'bot')), kind)
   }
   assert.throws(() => filled(blocks[0], { kind: 'store' }), /still holds <address/)

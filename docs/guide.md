@@ -327,9 +327,10 @@ let it write its own service file (for a store; for a bot write `bot`):
 ```bash
 node ~/apps/sharesies/node_modules/sharesies/sharesies.mjs store
 mkdir -p ~/.config/systemd/user
-node ~/apps/sharesies/node_modules/sharesies/sharesies.mjs store service > ~/.config/systemd/user/sharesies-store.service
-systemctl --user daemon-reload
-systemctl --user enable --now sharesies-store.service
+unit=$(node ~/apps/sharesies/node_modules/sharesies/sharesies.mjs store service) &&
+  printf '%s\n' "$unit" > ~/.config/systemd/user/sharesies-store.service &&
+  systemctl --user daemon-reload &&
+  systemctl --user enable --now sharesies-store.service
 loginctl enable-linger
 journalctl --user -u sharesies-store.service
 ```
@@ -385,9 +386,10 @@ sudo -u sharesies-store env SHARESIES_HOME=/var/lib/sharesies-store node /opt/sh
 Let it write its service file, and start it:
 
 ```bash
-sudo -u sharesies-store env SHARESIES_HOME=/var/lib/sharesies-store node /opt/sharesies/node_modules/sharesies/sharesies.mjs store system-service | sudo tee /etc/systemd/system/sharesies-store.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now sharesies-store.service
+unit=$(sudo -u sharesies-store env SHARESIES_HOME=/var/lib/sharesies-store node /opt/sharesies/node_modules/sharesies/sharesies.mjs store system-service) &&
+  printf '%s\n' "$unit" | sudo tee /etc/systemd/system/sharesies-store.service >/dev/null &&
+  sudo systemctl daemon-reload &&
+  sudo systemctl enable --now sharesies-store.service
 sudo journalctl -u sharesies-store.service --no-pager
 ```
 

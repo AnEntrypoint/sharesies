@@ -360,7 +360,9 @@ const CHECKS = [
   ["system-confined","src/confined.js","system && !/^[1-9]/.test(field('Uid')) ? 'it runs as root' : null","null","src/service.test.mjs","system-confined:"],
   ["system-binary","src/native.js","    ...options,\n    fetchImpl: () => {","    ...options,\n    unused: () => {","src/service.test.mjs","system-binary:"],
   ["pin-service-guide","scripts/release/guide-commands.mjs","if (left) throw","if (false) throw","scripts/release/release.test.mjs","pin-service-guide:"],
-  ["pin-presence-order","node_modules/wireweave/src/data.js","if (outOfOrder(this.presenceSeen.get(event.pubkey), mark)) return;","if (false) return;","src/rtc-server.test.mjs","pin-presence-order:"]
+  ["pin-presence-order","node_modules/wireweave/src/data.js","if (outOfOrder(this.presenceSeen.get(event.pubkey), mark)) return;","if (false) return;","src/rtc-server.test.mjs","pin-presence-order:"],
+  ["guide-unit","docs/guide.md","sharesies.mjs store service) &&","sharesies.mjs store service);","src/guide.test.mjs","guide-unit:"],
+  ["guide-unit-system","docs/guide.md","store system-service) &&","store system-service);","src/guide.test.mjs","guide-unit:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2))

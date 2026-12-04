@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from '../sharesies.mjs'
@@ -11,7 +12,7 @@ import { TURN_FILE, TURN_PASSWORD, TURN_USERNAME, turnSetting } from './turn.js'
 const guide = readFileSync(new URL('../docs/guide.md', import.meta.url), 'utf8')
 
 test('guide-flags: every flag the user guide names is one the command accepts', () => {
-  const ours = guide.replace(/^(npm|systemctl|journalctl|loginctl|curl|sudo (useradd|install|npm|systemctl|journalctl)) .*$/gm, '').replace(/`(--prefix|systemctl [^`]*)`/g, '')
+  const ours = guide.replace(/^ *(npm|systemctl|journalctl|loginctl|curl|sudo (useradd|install|npm|systemctl|journalctl)) .*$/gm, '').replace(/`(--prefix|systemctl [^`]*)`/g, '')
   const flags = [...new Set(ours.match(/(?<![\w-])--[a-z][a-z-]*/g))]
   assert.ok(flags.length > 15)
   for (const flag of flags) assert.doesNotThrow(() => parseArgs([flag, flag === '--invite' ? 'a' : '1h']), flag + ' is not a flag of the command')
@@ -37,5 +38,34 @@ test('guide-tag: every install command names the release being described, not ma
     assert.ok(commands.length, name)
     for (const command of commands) assert.ok(command.replace(/[`).,]+$/, '') === tagged, name + ': ' + command)
     for (const [, branch] of text.matchAll(/--branch (\S+)/g)) assert.equal(branch, 'v' + VERSION, name)
+  }
+})
+
+test('guide-unit: when a service command refuses, the commands of the guide write no unit file and start nothing, and otherwise write exactly what it printed', { skip: process.platform === 'win32' }, (t) => {
+  const blocks = [...guide.matchAll(/```bash\n([\s\S]*?)```/g)].map((found) => found[1])
+  const writers = blocks.filter((block) => /store (system-)?service\b/.test(block))
+  assert.equal(writers.length, 2)
+  const printed = '[Service]\nExecStart="a\\nb"'
+  for (const block of writers) {
+    for (const refuses of [true, false]) {
+      const dir = mkdtempSync(path.join(os.tmpdir(), 'sharesies-guide-'))
+      t.after(() => rmSync(dir, { recursive: true, force: true }))
+      const stub = (name, body) => writeFileSync(path.join(dir, name), '#!/bin/sh\n' + body + '\n', { mode: 0o755 })
+      const answers = 'case "$*" in *"store service"|*"store system-service") ' + (refuses ? 'exit 78' : "printf '%s\\n' '" + printed + "'") + ';; '
+      stub('node', answers + 'esac')
+      stub('sudo', answers + '"tee "*) cat > "$STUBS/system.service";; *) echo "$*" >> "$STUBS/ran";; esac')
+      for (const name of ['systemctl', 'loginctl', 'journalctl']) stub(name, 'echo "' + name + ' $*" >> "$STUBS/ran"')
+      spawnSync('bash', ['-c', block], { cwd: dir, env: { PATH: dir + ':/usr/bin:/bin', HOME: dir, STUBS: dir }, timeout: 10000 })
+      const written = [path.join(dir, '.config/systemd/user/sharesies-store.service'), path.join(dir, 'system.service')].filter((one) => existsSync(one))
+      const ran = existsSync(path.join(dir, 'ran')) ? readFileSync(path.join(dir, 'ran'), 'utf8') : ''
+      if (refuses) {
+        assert.deepEqual(written, [], block)
+        assert.doesNotMatch(ran, /enable --now|daemon-reload/, block)
+      } else {
+        assert.equal(written.length, 1, block)
+        assert.equal(readFileSync(written[0], 'utf8'), printed + '\n')
+        assert.match(ran, /enable --now sharesies-store\.service/)
+      }
+    }
   }
 })

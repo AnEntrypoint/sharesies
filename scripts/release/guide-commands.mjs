@@ -1,6 +1,6 @@
 const HEADING = '### A service set up by an administrator'
 const PLACEHOLDER = /<[a-z][a-z ]*>/i
-const AS_BOT = [[/sharesies-store/g, 'sharesies-bot'], [/ store --pair /g, ' bot --pair '], [/ store system-service /g, ' bot system-service '], [/--name "Shelf"/g, '--name "Build robot"']]
+const AS_BOT = [[/sharesies-store/g, 'sharesies-bot'], [/ store --pair /g, ' bot --pair '], [/ store system-service\b/g, ' bot system-service'], [/--name "Shelf"/g, '--name "Build robot"']]
 
 export function serviceBlocks(guide) {
   const section = guide.split(HEADING)[1]?.split(/\n#{2,3} /)[0]

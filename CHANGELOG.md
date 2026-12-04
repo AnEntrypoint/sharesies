@@ -4,6 +4,8 @@
 
 - A newer `wireweave`: presence is read in the order its sender gave it, so a guest
   is no longer cut off by an old goodbye that a slow relay hands over late.
+- The commands that write a service file, in the guide and printed by the program,
+  write it only when the program agreed to make one.
 
 ## 2.0.12
 
