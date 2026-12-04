@@ -68,7 +68,9 @@
   `/proc/self` itself (`src/confined.js`). Only a real user manager shows this
   (`release-unit.yml`).
 - `release-unit.yml` starts the user and the system units on Ubuntu 22.04 and the
-  current Ubuntu. Its system jobs install under `/srv`.
+  current Ubuntu. Its system jobs install under `/srv`;
+  `release-guide-service.yml` runs the guide's own commands under `/opt`.
+- GitHub's Ubuntu runners have a default access list on `/opt`.
 - A `bot` or `store` failure that a restart cannot repair carries exit status 78
   (`src/exit-status.js`); a supervisor restarts every other status.
 - The threat model is `docs/notes/host-security.md`.
@@ -113,10 +115,9 @@
   uses only the reliable one.
 - Refusing and dropping WebRTC peers relies on the wireweave methods
   `_maybeConnect` and `_closePeer`; a test fails if an upgrade removes them.
-- wireweave's data session acts on an older `leave` after a newer `join`, so a
-  relay that still holds a host's goodbye ends guests of the restarted host; hosts
-  publish none (`leaveUnannounced`). The `startRelays` relays keep every version of a
-  replaceable event, which a real relay does not.
+- Hosts publish no goodbye (`leaveUnannounced`): guests on a `wireweave` before
+  a391f7b act on an older `leave` after a newer `join`. The `startRelays` relays keep
+  every version of a replaceable event, which a real relay does not.
 - WebRTC room ids are public on relays. Never treat knowing one as authority.
 - The PTY command is wrapped in `sh -c` that reopens the terminal, otherwise
   Ctrl+C never becomes SIGINT in shared shells.

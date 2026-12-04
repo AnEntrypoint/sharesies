@@ -76,5 +76,12 @@ Passed on 2026-12-04 (run 47399023648, on 74b6401): Ubuntu 22.04 (systemd 249) a
 newer Ubuntu (systemd 259) with user namespaces restricted, both services, every step;
 the user service passed on both in the same run, with no failed store round trip. The
 witness copies a built program under `/srv` and a `node` beside it; it does not run
-the guide's `npm install --prefix /opt/sharesies`, which needs a release that has the
-command.
+the guide's `npm install --prefix /opt/sharesies`; the next witness does.
+
+`release-guide-service.yml` runs the guide's own commands, taken from `docs/guide.md`
+and filled in, for a store and a bot, from the 2.0.12 release file on Ubuntu 22.04 and
+a newer Ubuntu (run 47414053289, passed on both: each service running and confined,
+a deposit and fetch before and right after `systemctl restart`, a webhook post). It
+first installs a root owned `node` under `/usr/lib` and takes the access list off the
+runner's `/opt`: with it, `system-service` refused, since the new account could have
+replaced the program through an inherited entry.

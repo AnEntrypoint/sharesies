@@ -353,7 +353,8 @@ system really did confine it and stops if not.
 
 ### A service set up by an administrator
 
-Since 2.0.12. It works where a user's service cannot, and changes no protection of
+Since 2.0.12; until the release file printed above is 2.0.12 or later, it does not
+have these commands. It works where a user's service cannot, and changes no protection of
 the system. It needs `sudo`, and a `node` installed for the whole machine, not one
 inside a home folder, with `/opt` writable by root only, as it normally is (a `+` in
 `ls -ld /opt` means an access list, which may let others write). The
@@ -396,6 +397,9 @@ cannot change its own program. Anyone who may act as that account, and any
 administrator, can read its key and its files. It is restarted and stays stopped as
 the user's service does. After a new release, repeat the download and the two `sudo`
 lines that install it, then `sudo systemctl restart sharesies-store.service`.
+
+These commands, filled in, were run on GitHub's test machines with Ubuntu 22.04 and a
+newer Ubuntu, from the 2.0.12 release file, for a store and a bot.
 
 ### macOS and Windows
 
