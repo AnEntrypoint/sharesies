@@ -2,6 +2,10 @@
 
 2.0.14, release windows and hosted runs pending; the printed file stays 2.0.13:
 
+- `release-live-sandbox.yml` (by hand): the deployed Zellous page against the
+  released file with the real bubblewrap of a hosted runner, throwaway
+  identities, no secrets. The typist must not find a file outside the working
+  directory.
 - A paired terminal share starts no HyperDHT node: witness `pair-no-dht`, red check
   of the same name.
 - The banner names the sandbox tool's version and warns about an untried one

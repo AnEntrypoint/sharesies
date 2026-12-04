@@ -58,8 +58,26 @@ setTimeout(() => {
   cleanup().finally(() => process.exit(1))
 }, 600000).unref()
 
-const appFile = path.join(scratch, 'echo-app.mjs')
-fs.writeFileSync(appFile, "process.stdout.write('READY-' + (40 + 2) + '\\n')\nlet held = ''\nprocess.stdin.on('data', (d) => { held += d; const lines = held.split(/[\\r\\n]/); held = lines.pop(); for (const line of lines) if (line) process.stdout.write('GOT<' + line.toUpperCase() + '>\\n') })\n")
+const REAL = process.env.SANDBOX === 'real'
+const appNode = process.env.APP_NODE || process.execPath
+const appDir = path.join(scratch, 'app')
+fs.mkdirSync(appDir)
+const appFile = path.join(appDir, 'echo-app.mjs')
+const outsideFile = path.join(scratch, 'outside-the-working-directory')
+fs.writeFileSync(outsideFile, 'not for guests')
+fs.writeFileSync(appFile, `import { existsSync } from 'node:fs'
+process.stdout.write('READY-' + (40 + 2) + '\\n')
+let held = ''
+process.stdin.on('data', (d) => {
+  held += d
+  const lines = held.split(/[\\r\\n]/)
+  held = lines.pop()
+  for (const line of lines) {
+    if (line === 'peek') process.stdout.write('PEEK<' + (existsSync(process.argv[2]) ? 'SEEN' : 'HIDDEN') + '>\\n')
+    else if (line) process.stdout.write('GOT<' + line.toUpperCase() + '>\\n')
+  }
+})
+`)
 
 const standIn = path.join(scratch, 'stand-in')
 fs.mkdirSync(standIn)
@@ -143,14 +161,15 @@ try {
   }
 
   at = 'typing without a sandbox'
-  const bare = await pairAnswered(['--input', process.execPath, appFile])
+  const bare = await pairAnswered(['--input', appNode, appFile])
   check('without a sandbox the page offers viewing only and says how to allow typing', await owner.locator('#pairTyping').isDisabled() && /not in a sandbox.*viewing only.*--sandbox/i.test(bare.dialog), bare.dialog)
   await owner.locator('#pairClose').click()
   bare.host.stop()
 
   at = 'terminal pairing'
-  console.log('      typing is walked with a stand-in for bubblewrap that contains nothing')
-  const { host } = await pairWith(['--input', '--sandbox', process.execPath, appFile], { typing: true, before: [standIn] })
+  console.log(REAL ? '      typing is walked with the bubblewrap of this machine' : '      typing is walked with a stand-in for bubblewrap that contains nothing')
+  const contained = ['--input', '--sandbox-kind', 'bwrap', '--cwd', appDir, '--app', appNode + ' ' + appFile + ' ' + outsideFile]
+  const { host } = await pairWith(contained, { typing: true, before: REAL ? [] : [standIn] })
   await must('the host takes the signed share and starts', () => /Ctrl\+C closes sharesies|Ctrl\+\]/.test(host.text), 60000, host.tail)
   await owner.locator('#pairClose').click()
   host.type('own-line\r')
@@ -198,6 +217,13 @@ try {
   await guest.keyboard.press('Enter')
   await must('what the viewer types reaches the program', async () => host.text.includes('GOT<GUEST-LINE>') && /GOT<GUEST-LINE>/.test(await screen()), 20000, host.tail)
 
+  at = 'what the typist can reach'
+  console.log('      ' + (/Sandbox: +([^\n]*)/.exec(host.text)?.[1] ?? 'no sandbox line'))
+  await guest.keyboard.type('peek')
+  await guest.keyboard.press('Enter')
+  const reach = REAL ? 'HIDDEN' : 'SEEN'
+  await must('the typist finds a file outside the working directory ' + reach.toLowerCase(), () => host.text.includes('PEEK<' + reach + '>'), 20000, host.tail)
+
   at = 'revoke'
   const auditLog = path.join(scratch, 'home', 'audit.log')
   const revokes = () => fs.readFileSync(auditLog, 'utf8').split('zellous-revoke').length - 1
@@ -241,6 +267,8 @@ try {
   await owner.getByRole('button', { name: /^End the share/ }).click()
   await must('End share stops the host sharing', () => /sharing ended/.test(host.text), 60000, host.tail)
   host.stop()
+
+  if (!process.env.ONLY) {
 
   at = 'forward pairing'
   const marker = 'forwarded-' + randomBytes(6).toString('hex')
@@ -450,7 +478,9 @@ try {
   web.closeAllConnections()
   web.close()
   }
+  }
 
+  if (process.env.ONLY !== 'terminal') {
   at = 'bot pairing'
   const serverMenu = async (label) => {
     await owner.locator('.ca-rail-servers a[aria-label="' + name + '"]').first().click({ button: 'right' })
@@ -508,6 +538,7 @@ try {
   await owner.locator('#botsClose').click()
   program.type('\x03')
   check('Ctrl+C stops the bot program', await eventually(() => program.exited, 20000), program.tail())
+  }
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '))
 } catch (e) {
   if (process.env.SCREENSHOTS) {
