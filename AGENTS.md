@@ -7,13 +7,7 @@
   channel close by a turn and wireweave closes channels, then the connection, so
   `src/rtc-node.js` delays the connection close too. `src/rtc-close.mjs` stayed
   alive in 13 of 18 runs without that, too seldom for a red check; the red check
-  is `rtc-close-order`. A `src/turn.test.mjs` process once sat for 11 hours; it
-  then called `cleanup()`. Not reproduced (5244 runs, 408 with its safeguard
-  removed), so not explained, and it still calls it: without, the file does not
-  end by itself (36 of 36). `--test-timeout` does not stop
-  a file stuck in one call, and a killed `node --test` leaves that file's process
-  running; a test that calls into native code that can block takes
-  `src/deadline.mjs`, which kills it from another thread.
+  is `rtc-close-order`.
 - `npm test` runs every `*.test.mjs`; `src/e2e.test.mjs` uses a real PTY, a local
   HyperDHT testnet and a local nostr relay, and needs the node-datachannel
   binary (fetched on first use).
@@ -51,9 +45,14 @@
   has one only if its owner sets it.
 - The CLI host's WebRTC library reaches TURN over UDP only: `turns:` and
   `transport=tcp` send nothing, so `src/turn.js` refuses them.
-- `node-datachannel`'s `cleanup()` can crash the process right after a TURN
-  allocation. Production code never calls it; tests run such gathers in a child
-  that exits (`src/turn-doctor.mjs`).
+- `node-datachannel`'s `cleanup()` after TURN use can hang the process inside the
+  call, crash it or corrupt its heap (4 of 16 runs of one test, six at a time, on
+  0.32.3). Nothing calls it. A test that makes the library talk to a TURN server
+  does so in a child that exits or is killed (`src/turn-doctor.mjs`,
+  `src/turn-relay.mjs`, `src/turn-sign-in.mjs`): without `cleanup()` the process
+  does not end by itself, and `--test-timeout` cannot stop a file stuck in one
+  call, while a killed `node --test` leaves that file's process running. A
+  `src/turn.test.mjs` process once sat for 11 hours calling it.
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.

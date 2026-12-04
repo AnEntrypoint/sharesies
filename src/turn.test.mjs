@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import dgram from 'node:dgram'
-import { installRtcGlobals, makeNativePeerConnectionFactory } from './rtc-node.js'
-import { dieAfter } from './deadline.mjs'
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
-dieAfter(120000)
+const signIn = fileURLToPath(new URL('./turn-sign-in.mjs', import.meta.url))
 
 const COOKIE = 0x2112a442
 const ALLOCATE = 0x0003
@@ -54,17 +54,12 @@ async function askingTurn(t) {
 
 test('turn-credentials: the CLI host signs in to a TURN server with its name and password', { timeout: 30000 }, async (t) => {
   const turn = await askingTurn(t)
-  await installRtcGlobals()
-  const ndc = await import('node-datachannel')
-  const { RTCPeerConnection } = await import('node-datachannel/polyfill')
-  t.after(() => ndc.cleanup())
-  const connect = makeNativePeerConnectionFactory({ PeerConnection: ndc.PeerConnection, PolyfillRTCPeerConnection: RTCPeerConnection })
-  const pc = connect({ iceServers: [{ urls: 'turn:127.0.0.1:' + turn.port, username: 'sharer@home', credential: 'p:a/s s' }] })
-  t.after(() => pc.close())
-  pc.createDataChannel('probe')
-  await pc.setLocalDescription()
+  const host = spawn(process.execPath, [signIn, String(turn.port)], { stdio: ['ignore', 'ignore', 'pipe'] })
+  t.after(() => host.kill('SIGKILL'))
+  let said = ''
+  host.stderr.on('data', (part) => { said += part })
   let timer
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no signed request reached the TURN server')), 10000) })
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no signed request reached the TURN server ' + said)), 10000) })
   t.after(() => clearTimeout(timer))
   assert.equal(await Promise.race([turn.username, late]), 'sharer@home')
 })

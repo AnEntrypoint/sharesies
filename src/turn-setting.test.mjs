@@ -6,32 +6,18 @@ import path from 'node:path'
 import { execFile, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { FAIL, OK, readTurn, WARN } from './doctor.js'
-import { installRtcGlobals, makeNativePeerConnectionFactory, nativeIceServers } from './rtc-node.js'
+import { makeNativePeerConnectionFactory } from './rtc-node.js'
 import { scrubbedEnv } from './sandbox.js'
 import { startTurn } from './turn-fixture.mjs'
-import { hostIceServers, turnServer, turnSetting } from './turn.js'
-import { dieAfter } from './deadline.mjs'
-
-dieAfter(300000)
+import { hostIceServers, turnSetting } from './turn.js'
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const gatherer = fileURLToPath(new URL('./turn-doctor.mjs', import.meta.url))
+const relay = fileURLToPath(new URL('./turn-relay.mjs', import.meta.url))
 const posix = { skip: process.platform === 'win32', timeout: 40000 }
 const USER = 'sharer@home'
 const PASSWORD = 'Hush:/ %?#@secret'
 const leaks = (text) => [USER, PASSWORD, 'Hush', encodeURIComponent(PASSWORD)].some((part) => String(text).includes(part))
-
-const SETTLE_MS = 1000
-
-async function library(t) {
-  await installRtcGlobals()
-  const ndc = await import('node-datachannel')
-  t.after(async () => {
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
-    ndc.cleanup()
-  })
-  return ndc
-}
 
 function folder(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-turn-'))
@@ -106,13 +92,18 @@ test('turn-servers: the host keeps the STUN defaults and adds its own relay, the
   assert.deepEqual(servers.at(-1), { urls: [good.url], username: USER, credential: PASSWORD })
 })
 
-function doctorsView(file, ...password) {
+function inChild(script, ...args) {
   return new Promise((resolve, reject) => {
-    execFile(process.execPath, [gatherer, file, ...password], { timeout: 30000, env: { ...process.env, GATHER_MS: '4000' } }, (err, stdout, stderr) => {
+    execFile(process.execPath, [script, ...args], { timeout: 30000, killSignal: 'SIGKILL', env: { ...process.env, GATHER_MS: '4000' } }, (err, stdout, stderr) => {
       if (err) return reject(new Error(err.message + stderr))
-      resolve({ found: JSON.parse(stdout), said: stdout + stderr })
+      resolve({ ...JSON.parse(stdout), said: stdout + stderr })
     })
   })
+}
+
+const doctorsView = async (file, ...password) => {
+  const { said, ...found } = await inChild(gatherer, file, ...password)
+  return { found, said }
 }
 
 test('turn-granted: doctor reports a relay granted for the right password and none for a wrong one', { timeout: 60000 }, async (t) => {
@@ -130,34 +121,11 @@ test('turn-granted: doctor reports a relay granted for the right password and no
   assert.ok(!leaks(right.said + wrong.said))
 })
 
-test('turn-relayed: two peers exchange data through the configured relay', { timeout: 40000 }, async (t) => {
-  const turn = await startTurn({ username: USER, password: PASSWORD })
-  t.after(() => turn.close())
-  const ndc = await library(t)
-  const own = turnSetting({ turn: [turn.url], env: { SHARESIES_TURN_USERNAME: USER, SHARESIES_TURN_PASSWORD: PASSWORD } })
-  const host = new ndc.PeerConnection('host', { iceServers: nativeIceServers([turnServer(own)]), iceTransportPolicy: 'relay' })
-  const guest = new ndc.PeerConnection('guest', { iceServers: [] })
-  t.after(() => { host.close(); guest.close() })
-  const offered = []
-  for (const [from, to] of [[host, guest], [guest, host]]) {
-    from.onLocalDescription((sdp, type) => to.setRemoteDescription(sdp, type))
-    from.onLocalCandidate((candidate, mid) => {
-      if (from !== host) return
-      offered.push(candidate)
-      to.addRemoteCandidate(candidate, mid)
-    })
-  }
-  let timer
-  t.after(() => clearTimeout(timer))
-  const heard = new Promise((resolve, reject) => {
-    timer = setTimeout(() => reject(new Error('nothing crossed the relay: ' + JSON.stringify(turn.seen))), 20000)
-    guest.onDataChannel((channel) => channel.onMessage(resolve))
-  })
-  const channel = host.createDataChannel('x')
-  channel.onOpen(() => channel.sendMessage('through the relay'))
-  assert.equal(await heard, 'through the relay')
+test('turn-relayed: two peers exchange data through the configured relay', { timeout: 40000 }, async () => {
+  const { heard, offered, seen } = await inChild(relay)
+  assert.equal(heard, 'through the relay', JSON.stringify(seen))
   assert.ok(offered.length && offered.every((c) => / typ relay/.test(c)))
-  assert.ok(turn.seen.relayedBytes > 0)
+  assert.ok(seen.relayedBytes > 0)
 })
 
 test('turn-refused-settings: a setting the WebRTC library rejects is not repeated in the error', () => {

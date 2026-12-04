@@ -148,7 +148,6 @@ const CHECKS = [
   ['stray-settle', 'scripts/strays.mjs', 'while (found.length && Date.now() < deadline) {', 'while (false) {', 'src/strays.test.mjs', 'stray-settle'],
   ['guide-tag', 'src/server.js', "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION", "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'", 'src/guide.test.mjs', 'guide-tag'],
   ['guide-tag', 'docs/notes/supply-chain.md', 'git clone --branch v', 'git clone --branch main', 'src/guide.test.mjs', 'guide-tag'],
-  ['deadline-blocked', 'src/deadline.mjs', "process.kill(process.pid, 'SIGKILL')", '0', 'src/deadline.test.mjs', 'deadline-blocked'],
   ["bot-token-compare", "src/bot/webhook.js", "if (same(Buffer.from(hook.token, 'hex'), wanted)) found", "found", "src/bot/bot.test.mjs", "bot-token:"],
   ["bot-token-limit", "src/bot/webhook.js", "if (recentFailures(source).length >= FAILURES_PER_MINUTE) return req.socket.destroy()", "", "src/bot/bot.test.mjs", "bot-token:"],
   ["bot-hmac", "src/bot/webhook.js", "if (hook.hmac && !signed(hook.hmac, raw, req.headers['x-hub-signature-256'])) return refuse(res, source)", "", "src/bot/bot.test.mjs", "bot-token:"],
