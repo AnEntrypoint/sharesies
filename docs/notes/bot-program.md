@@ -2,20 +2,20 @@
 
 The program side of Zellous P5. The rules and the contract are
 `docs/notes/bots-and-webhooks.md` in zellous; the rules run from `wireweave`.
-Not in a release yet.
+In releases from 2.0.7.
 
 ## Use
 
 In Zellous: server menu, Bots, choose channels, Get a pairing code. On the machine
-that runs the bot, from a checkout:
+that runs the bot:
 
 ```bash
-node sharesies.mjs bot --pair zpair1... --name "Build robot"
+npx github:AnEntrypoint/sharesies#v2.0.7 bot --pair zpair1... --name "Build robot"
 ```
 
 Type `yes`, compare the six words, confirm in Zellous. The program prints each new
-webhook address once, then listens. Later runs: `node sharesies.mjs bot`. A new
-token: `node sharesies.mjs bot rotate main`, while it runs or not.
+webhook address once, then listens. Later runs: `npx github:AnEntrypoint/sharesies#v2.0.7 bot`. A new
+token: the same with `bot rotate main`, while it runs or not.
 
 ```bash
 curl -d '{"text":"build passed"}' http://127.0.0.1:8787/hook/<token>

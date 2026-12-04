@@ -30,7 +30,7 @@ test('guide-turn: the TURN settings file the guide shows is accepted, and its na
 test('guide-tag: every install command names the release being described, not main', () => {
   const tagged = 'npx github:AnEntrypoint/sharesies#v' + VERSION
   assert.equal(RUN_COMMAND, tagged)
-  for (const name of ['README.md', 'docs/guide.md', 'docs/notes/supply-chain.md']) {
+  for (const name of ['README.md', 'docs/guide.md', 'docs/notes/supply-chain.md', 'docs/notes/bot-program.md']) {
     const text = readFileSync(new URL('../' + name, import.meta.url), 'utf8')
     const commands = text.match(/npx github:AnEntrypoint\/sharesies\S*/g)
     assert.ok(commands.length, name)

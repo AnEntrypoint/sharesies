@@ -1,13 +1,13 @@
 # Supply chain
 
-## What you trust when you run `npx github:AnEntrypoint/sharesies#v2.0.6`
+## What you trust when you run `npx github:AnEntrypoint/sharesies#v2.0.7`
 
 The program runs as you, with your files and your network. You trust:
 
 - **This repository.** Without a ref, npx runs the newest commit on `main`, which
   takes every commit as it is made, before it is checked, so name a release.
   Anyone who can push, or who takes over the GitHub account, can run code on your
-  machine. A tag (`#v2.0.6`) can be moved; a full commit
+  machine. A tag (`#v2.0.7`) can be moved; a full commit
   hash (`#<40 characters>`) cannot.
 - **The npm registry and every publisher of a dependency.** Our direct
   dependencies are exact versions, but npx ignores our lockfile
@@ -33,7 +33,7 @@ This installs exactly the locked versions, checks every registry package against
 the integrity hash in the lockfile, and runs no install script:
 
 ```bash
-git clone --branch v2.0.6 https://github.com/AnEntrypoint/sharesies.git
+git clone --branch v2.0.7 https://github.com/AnEntrypoint/sharesies.git
 cd sharesies
 npm ci --omit=dev --ignore-scripts
 node sharesies.mjs doctor --offline   # checks the wireweave files too

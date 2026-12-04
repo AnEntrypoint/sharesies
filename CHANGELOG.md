@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.7
 
 - No public TURN server comes with it any more: those that did granted no relay
   when measured. A guest who cannot connect directly needs the host's own
