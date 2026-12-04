@@ -1,5 +1,9 @@
 # sharesies
 
+- `npm test` forces each test file to exit: a process that used WebRTC sometimes
+  stays alive after all its tests passed, on a referenced native `async` handle
+  (seen in `src/forward/e2e`, `src/zellous/keyboard` and `src/turn` tests under
+  the full run; one sat for 11 hours). The handle's owner is not identified.
 - `npm test` runs every `*.test.mjs`; `src/e2e.test.mjs` uses a real PTY, a local
   HyperDHT testnet and a local nostr relay, and needs the node-datachannel
   binary (fetched on first use).
