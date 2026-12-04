@@ -15,6 +15,7 @@
     "src/zellous/*.js",
     "src/forward/*.js",
     "src/bot/*.js",
+    "src/store/*.js",
     "README.md",
     "docs/guide.md",
     "docs/notes/supply-chain.md",

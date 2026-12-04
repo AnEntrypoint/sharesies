@@ -10,6 +10,7 @@ import { VERSION } from './src/version.js'
 import { runForward } from './src/forward/serve.js'
 import { runDoctor } from './src/doctor.js'
 import { botCommand } from './src/bot/command.js'
+import { storeCommand } from './src/store/command.js'
 import { hostIceServers, turnNames, turnSetting } from './src/turn.js'
 
 const HELP = `sharesies — realtime shared TUI over HyperDHT
@@ -59,6 +60,15 @@ A BOT WITH INCOMING WEBHOOKS (posts to Zellous channels its grant names):
   --bot-file <file>        Default ~/.sharesies/bot.json; holds the bot key
   --trust-proxy-header <name>  Behind your own proxy: the header it writes the
                            caller's address in (off unless given)
+
+A FILE STORE for the channels its grant names (you keep what members deposit):
+  store --pair <code> --name <name>  Pair with a code from Zellous
+  store                    Run it again later
+  store list | add <file> | remove <hash> | release <hash> | approve <npub>
+  --quarantine on|off      Hold new deposits until you release them
+  --approve-depositors on|off  Each new depositor waits for your approval
+  --store-dir <dir>        Default ~/.sharesies/store-files; set at pairing
+  --store-file <file>      Default ~/.sharesies/store.json; holds the store key
 
 WHAT THE APP SEES:
   --cwd <dir>              Run in this directory (default: a new empty one)
@@ -175,6 +185,10 @@ const VALUES = {
   '--listen': (out, v) => { out.listen = v },
   '--bot-file': (out, v) => { out.botFile = v },
   '--trust-proxy-header': (out, v) => { out.trustProxyHeader = v },
+  '--store-file': (out, v) => { out.storeFile = v },
+  '--store-dir': (out, v) => { out.storeDir = v },
+  '--quarantine': (out, v) => { out.quarantine = v },
+  '--approve-depositors': (out, v) => { out.approveDepositors = v },
   '--forward': (out, v) => { out.forward = v },
   '--forward-label': (out, v) => { out.forwardLabel = v },
   '--forward-header': (out, v) => { (out.forwardHeaders ??= []).push(v) },
@@ -235,8 +249,14 @@ async function main() {
   }
   if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to: ' + RUN_COMMAND + ' doctor')
 
-  if (args.positionals[0] === 'bot' && !args.app && !args.shell && !args.connect.length) return await botCommand(args)
-  if (args.name !== undefined || args.hooks || args.listen || args.botFile || args.hmac || args.trustProxyHeader !== undefined) throw new Error('--name, --hook, --hmac, --listen, --bot-file and --trust-proxy-header belong to: ' + RUN_COMMAND + ' bot')
+  const botOnly = args.hooks || args.listen || args.botFile || args.hmac || args.trustProxyHeader !== undefined
+  const storeOnly = args.storeFile || args.storeDir || args.quarantine !== undefined || args.approveDepositors !== undefined
+  const sub = !args.app && !args.shell && !args.connect.length ? args.positionals[0] : undefined
+  if (sub === 'bot' && !storeOnly) return await botCommand(args)
+  if (sub === 'store' && !botOnly) return await storeCommand(args)
+  if (botOnly) throw new Error('--hook, --hmac, --listen, --bot-file and --trust-proxy-header belong to: ' + RUN_COMMAND + ' bot')
+  if (storeOnly) throw new Error('--store-file, --store-dir, --quarantine and --approve-depositors belong to: ' + RUN_COMMAND + ' store')
+  if (args.name !== undefined) throw new Error('--name belongs to bot and store')
 
   const browserReachable = args.web || args.pair !== undefined
   if ((args.turn || args.turnConfig) && !browserReachable) throw new Error('--turn and --turn-config help browser guests only: use them with --web or --pair, or with doctor')
