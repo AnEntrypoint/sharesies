@@ -319,6 +319,7 @@ const CHECKS = [
   ["pin-host-binary","scripts/release/checks.mjs","else if (name.includes(HOST_BINARY)) problems.push('a binary built or fetched on this machine: ' + name)","","scripts/release/release.test.mjs","pin-host-binary:"],
   ["pin-digest","scripts/release/checks.mjs","(sha256(bytes) === expected ? [] :","(true ? [] :","scripts/release/release.test.mjs","pin-digest:"],
   ["pin-run","scripts/release/checks.mjs","...(doctor.status === 0 ? [] :","...(true ? [] :","scripts/release/release.test.mjs","pin-run:"],
+  ["pin-printed","docs/guide.md","`npx` does not check this sum.","","scripts/release/release.test.mjs","pin-printed:"],
   ["pin-clean","scripts/release/install.mjs","filter(([name]) => !/^npm_config_/i.test(name))","filter(() => true)","scripts/release/release.test.mjs","pin-clean:"]
 ]
 

@@ -72,6 +72,20 @@ test('pin-run: a file that does not answer its version or fails its own doctor i
   assert.equal(runProblems('1.0.0', ok, { status: 1, output: 'FAIL terminal' }).length, 1)
 })
 
+test('pin-printed: every printed release file is one file, with its sum, how to check it and the warning', () => {
+  const read = (name) => fs.readFileSync(new URL('../../' + name, import.meta.url), 'utf8')
+  const guide = read('docs/guide.md')
+  const urls = [guide, read('README.md')].map((text) => text.match(/https:\/\/github\.com\/AnEntrypoint\/sharesies\/releases\/download\/[^\s`")]+/g) ?? [])
+  assert.ok(urls.every((found) => found.length))
+  const all = [...new Set(urls.flat())]
+  assert.equal(all.length, 1, all.join(' '))
+  const [, version, file] = all[0].match(/download\/v([\d.]+)\/(sharesies-[\d.]+\.tgz)$/)
+  assert.equal(file, 'sharesies-' + version + '.tgz')
+  const sum = guide.match(/SHA-256 of that file: `([0-9a-f]{64})`/)[1]
+  assert.ok(guide.includes('echo "' + sum + '  ' + file + '" | sha256sum -c && npx -y -p "$PWD/' + file + '" sharesies'))
+  assert.match(guide, /`npx` does not check this sum/)
+})
+
 test('pin-clean: the install is tried in an empty cache whatever this machine\'s npm settings say', () => {
   const env = cleanEnvironment('/work', { PATH: '/bin', NPM_CONFIG_CACHE: '/shared', npm_config_prefix: '/p', HOME: '/home/me' })
   assert.deepEqual(Object.keys(env).filter((k) => /^npm_config_/i.test(k)), ['npm_config_cache'])

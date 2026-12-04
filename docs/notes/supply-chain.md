@@ -41,6 +41,22 @@ node sharesies.mjs doctor --offline   # checks the wireweave files too
 node sharesies.mjs htop
 ```
 
+## The release file
+
+A release carries `sharesies-<version>.tgz` with every runtime dependency inside at
+the locked version (`pinned-release.md`). The guide prints its address and SHA-256.
+After the tag, on the build host:
+
+```bash
+node scripts/release/pack.mjs vX.Y.Z <empty directory>   # audit, install from the lockfile, pack, try it
+gh release create vX.Y.Z <directory>/sharesies-X.Y.Z.tgz --verify-tag
+gh workflow run release-install.yml -f tag=vX.Y.Z -f sha256=<sum>
+```
+
+Only when all four systems pass: the new address and sum in `docs/guide.md` and
+`README.md`, and the sum in the changelog. `npm audit` finding anything stops the
+first step.
+
 ## The WebRTC binary
 
 `src/native.js` holds the SHA-256 of each release archive of the one

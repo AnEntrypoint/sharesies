@@ -2,6 +2,10 @@
 
 ## 2.0.10
 
+- The release carries `sharesies-2.0.10.tgz`, which installs every dependency at the
+  tested version; the guide shows how to check it. SHA-256
+  `53a82b258ba9c75cce517f1505542435369354ee77c8baad663f90a59f5bba72`.
+  The `npx github:` command works as before.
 - A file whose record names a store and no public address can be deposited. 2.0.9
   does not list such a record.
 - `sharesies store` reads grants and pairs by `wireweave`'s file store rules: the

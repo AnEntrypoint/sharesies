@@ -28,6 +28,13 @@ working on your files).
 **New here?** Read the [user guide](docs/guide.md), and run
 `npx github:AnEntrypoint/sharesies#v2.0.10 doctor` to check your machine.
 
+To run the dependency versions the release was tested with, use the release file
+(its SHA-256 and how to check it are in the [guide](docs/guide.md#the-release-file-the-versions-that-were-tested)):
+
+```bash
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.10/sharesies-2.0.10.tgz htop
+```
+
 ---
 
 ## Why sharesies

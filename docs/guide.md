@@ -22,6 +22,31 @@ run exactly one reviewed version with locked dependencies, follow the pinned ins
 [notes/supply-chain.md](notes/supply-chain.md) and write `node sharesies.mjs`
 where this guide writes `npx github:AnEntrypoint/sharesies#v2.0.10`.
 
+### The release file: the versions that were tested
+
+The command above takes sharesies from the tag, but npm picks the versions of what
+sharesies depends on afresh, including the parts that encrypt your connections, so
+you may run a combination nobody tested. A release also carries one file with
+everything inside at the tested versions. It works wherever this guide writes the
+other command:
+
+```bash
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.10/sharesies-2.0.10.tgz htop
+```
+
+SHA-256 of that file: `53a82b258ba9c75cce517f1505542435369354ee77c8baad663f90a59f5bba72`
+
+`npx` does not check this sum. To check the file and then run the very copy you
+checked (on macOS write `shasum -a 256 -c` for `sha256sum -c`):
+
+```bash
+curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.10/sharesies-2.0.10.tgz && echo "53a82b258ba9c75cce517f1505542435369354ee77c8baad663f90a59f5bba72  sharesies-2.0.10.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.10.tgz" sharesies htop
+```
+
+On Windows, download the file and compare what `Get-FileHash sharesies-2.0.10.tgz` prints. The sum
+protects you against a file swapped on the way or later; whoever controls the GitHub
+repository could change the file and this page together.
+
 ## 2. Check your computer
 
 `doctor` tests this machine and prints one line per check. `ok` is fine, `warn`

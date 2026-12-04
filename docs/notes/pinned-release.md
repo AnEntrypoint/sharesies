@@ -1,6 +1,11 @@
-# A release that installs what was tested (proposal for approval)
+# A release that installs what was tested
 
-Status: **not approved, no code.** Written 2026-12-04 from measurements on 2.0.9.
+Status: **approved and built 2026-12-04; first file on v2.0.10.** Proposed from
+measurements on 2.0.9.
+
+Added on approval: `npm audit` stops a release; a hosted install check for the
+released file only; the SHA-256 printed beside the command, with the statement that
+`npx` does not check it; the `github:` form keeps working.
 
 ## The problem, measured
 
@@ -55,17 +60,23 @@ can move a tag, and a URL carries no hash for npx to check. A dependency that wa
 already bad when locked is shipped as it is. Fixes in dependencies reach users only
 with a new release, so `npm audit` has to be part of making one.
 
-Not tried: install on x64, macOS or Windows (the packages of the other native
-libraries carry binaries for all of them, listed in the file); `--web` from a
-bundled install.
+## What v2.0.10 showed
 
-## Decisions (recommendation first)
+The file is 14.4 MB. On GitHub's runners, installed from the release into an empty
+cache, `--version`, `doctor --offline` and the comparison of the whole tree with the
+lockfile passed on Linux x64, macOS arm64, macOS x64 and Windows x64. On this host a
+downloaded copy passed the printed check line and the same comparison.
 
-1. **A file on the GitHub release.** Alternative: publish to the npm registry with a
-   shrinkwrap, which needs an account of the owner's and cannot be withdrawn after
-   three days.
-2. **Print the new command** in the guide, README and Zellous, once one release has
-   carried both and it has run on a second system. Zellous prints it from one
-   constant.
-3. **Turn on immutable releases** for the repository if the owner's GitHub plan has
-   it, so a published file cannot be swapped. To be checked by the owner.
+`npx ./sharesies-X.tgz` does not work: npm resolves a relative path against a parent
+project and runs an absolute one as a command. The check line uses `-p`.
+
+Not tried: `--web` from a bundled install, and a shared terminal from it on any of
+the hosted systems.
+
+## Decisions
+
+1. A file on the GitHub release (approved).
+2. The new command is printed once one release has carried both and it has run on a
+   second system (approved; true of v2.0.10, so the guide and README print it).
+   Zellous prints from a constant of its own.
+3. Immutable releases are the owner's setting; asked.
