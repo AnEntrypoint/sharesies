@@ -1,6 +1,9 @@
 # Pending validation
 
-Pending: the 2.0.5 window (2.0.3 sources, forced test exit) before its tag.
+Nothing is pending. 2.0.5 is tagged on e13d9f0; 2.0.4 is withdrawn. On that tree: npm
+test 274/274, node scripts/red-checks.mjs 207 red, web/e2e-browser-check.mjs
+pass, web/forward-browser.mjs 1/1 and its 3 browser red checks, no stray process,
+and `npx github:AnEntrypoint/sharesies#v2.0.5 --version` answered 2.0.5.
 
 Not witnessed: the Zellous page has no controls for a forwarded share, so its read
 grant was signed by calling the page library and the guest was Node; no
