@@ -54,6 +54,7 @@ A BOT WITH INCOMING WEBHOOKS (posts to Zellous channels its grant names):
   bot --pair <code> --name <name>  Pair with the code from Zellous, Bots
   bot                      Run it again later
   bot rotate <label>       New token for one webhook; the old one stops
+  bot service              Print a systemd user unit that keeps it running
   --hook <label>[=channel] Another webhook (first run makes "main")
   --hmac                   New webhooks also need a signed body
   --listen <address:port>  Default 127.0.0.1:8787, this machine only
@@ -64,6 +65,7 @@ A BOT WITH INCOMING WEBHOOKS (posts to Zellous channels its grant names):
 A FILE STORE for the channels its grant names (you keep what members deposit):
   store --pair <code> --name <name>  Pair with a code from Zellous
   store                    Run it again later
+  store service            Print a systemd user unit that keeps it running
   store list | add <file> | remove <hash> | release <hash> | approve <npub>
   --quarantine on|off      Hold new deposits until you release them
   --approve-depositors on|off  Each new depositor waits for your approval
@@ -324,6 +326,6 @@ const isMain = (() => {
 if (isMain) {
   main().catch((err) => {
     process.stderr.write('sharesies fatal: ' + (err && err.message ? err.message : err) + '\n')
-    process.exit(1)
+    process.exit(err?.exitStatus ?? 1)
   })
 }

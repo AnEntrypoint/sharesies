@@ -1,3 +1,4 @@
+import { serviceCommand } from '../service.js'
 import { runBot } from './run.js'
 import { botFile, loadBot, rotateHook } from './store.js'
 import { requireTerminal, showOnce } from './prompts.js'
@@ -12,7 +13,11 @@ export async function botCommand(args) {
     process.stdout.write('The old address of this webhook answers 404 from now on.\n')
     return null
   }
-  if (action !== undefined) throw new Error('bot takes options only, or: rotate <label>; to share a program named bot use --app bot')
+  if (action === 'service' && label === undefined) {
+    serviceCommand('bot', args)
+    return null
+  }
+  if (action !== undefined) throw new Error('bot takes options only, or: rotate <label> | service; to share a program named bot use --app bot')
   const saved = loadBot(botFile(args.botFile))
   const adds = !saved || !Object.keys(saved.hooks).length || (args.hooks ?? []).some((h) => !Object.hasOwn(saved.hooks, h.split('=')[0]))
   if (adds) requireTerminal()

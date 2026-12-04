@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { forGood } from '../exit-status.js'
 import { stateDir } from '../identity.js'
 import { readPrivate, writePrivate } from '../private-file.js'
 
@@ -10,7 +11,7 @@ export const storeDir = (env = process.env) => path.join(stateDir(env), 'store-f
 export function loadStore(file) {
   const store = readPrivate(file, 'the store file holds the store key')
   if (store === null) return null
-  if (store?.v !== 1 || !HEX64.test(store.key ?? '') || typeof store.dir !== 'string') throw new Error(file + ' is not a store file')
+  if (store?.v !== 1 || !HEX64.test(store.key ?? '') || typeof store.dir !== 'string') throw forGood(file + ' is not a store file')
   return store
 }
 
@@ -20,6 +21,6 @@ const SWITCH = { on: true, off: false }
 
 export function switched(value, held, flag) {
   if (value === undefined) return held === true
-  if (!Object.hasOwn(SWITCH, value)) throw new Error(flag + ' takes on or off')
+  if (!Object.hasOwn(SWITCH, value)) throw forGood(flag + ' takes on or off')
   return SWITCH[value]
 }

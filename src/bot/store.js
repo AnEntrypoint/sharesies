@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
+import { forGood } from '../exit-status.js'
 import { stateDir } from '../identity.js'
 import { readPrivate, writePrivate } from '../private-file.js'
 
@@ -13,7 +14,7 @@ export const digestOf = (token) => createHash('sha256').update(token).digest()
 export function loadBot(file) {
   const bot = readPrivate(file, 'the bot file holds the bot key')
   if (bot === null) return null
-  if (bot?.v !== 1 || !HEX64.test(bot.key ?? '') || typeof bot.hooks !== 'object') throw new Error(file + ' is not a bot file')
+  if (bot?.v !== 1 || !HEX64.test(bot.key ?? '') || typeof bot.hooks !== 'object') throw forGood(file + ' is not a bot file')
   return bot
 }
 

@@ -61,6 +61,7 @@ export function createBotPolicy({ relays, server, bot, admin, now = Date.now, pr
 
   return {
     state,
+    readable: () => lastGoodRead !== null && now() - lastGoodRead < staleMs,
     permit,
     perMinute: (channel) => windows(channel, Math.floor(now() / 1000)).sort((a, b) => b.made - a.made)[0]?.perMinute ?? 0,
     slowmode: (channel) => policy.slowmodeFor(state(), bot, channel) || 0,

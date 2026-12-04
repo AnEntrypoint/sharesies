@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { createAuditLog } from '../audit.js'
+import { forNow, forGood, stoppingOnError } from '../exit-status.js'
 import { stateDir } from '../identity.js'
 import { roomForHost } from '../invite.js'
 import { LIMITS } from '../limits.js'
@@ -32,7 +33,7 @@ async function paired(opts, saved, file, print, now) {
   const name = opts.name ?? saved?.name
   if (!name) throw new Error('--pair needs --name "<what the store is called>"')
   const made = await pairStore({ code: opts.pair, name, key: saved ? Buffer.from(saved.key, 'hex') : undefined, confirm: opts.confirmPairing ?? confirmStore, print, now, retryMs: opts.retryMs })
-  if (saved && (saved.admin !== made.admin || saved.server !== made.server)) throw new Error(file + ' belongs to a store paired with another admin or server; give this one its own --store-file and --store-dir')
+  if (saved && (saved.admin !== made.admin || saved.server !== made.server)) throw forGood(file + ' belongs to a store paired with another admin or server; give this one its own --store-file and --store-dir')
   return { ...saved, v: 1, key: Buffer.from(made.key).toString('hex'), name, admin: made.admin, server: made.server, relays: made.relays, dir: saved?.dir ?? path.resolve(opts.storeDir ?? storeDir()) }
 }
 
@@ -43,19 +44,19 @@ export async function runStore(opts = {}) {
   let saved = loadStore(file)
   const settings = (held) => ({ quarantine: switched(opts.quarantine, held?.quarantine, '--quarantine'), approve: switched(opts.approveDepositors, held?.approve, '--approve-depositors') })
   settings(saved)
-  if (saved && opts.storeDir !== undefined && path.resolve(opts.storeDir) !== saved.dir) throw new Error('this store keeps its files in ' + saved.dir)
+  if (saved && opts.storeDir !== undefined && path.resolve(opts.storeDir) !== saved.dir) throw forGood('this store keeps its files in ' + saved.dir)
   if (opts.pair !== undefined) {
     saved = await paired(opts, saved, file, print, now)
     saveStore(file, { ...saved, ...settings(saved) })
   }
-  if (!saved) throw new Error('no store yet: make a code in Zellous and run: sharesies store --pair <code> --name "<name>"')
+  if (!saved) throw forGood('no store yet: make a code in Zellous and run: sharesies store --pair <code> --name "<name>"')
   saved = { ...saved, ...settings(saved) }
   saveStore(file, saved)
 
   const key = Buffer.from(saved.key, 'hex')
   const store = publicKeyOf(key)
-  const own = turnSetting({ turn: opts.turn, turnConfig: opts.turnConfig })
-  const disk = openDisk(saved.dir, { running: true, ...(opts.floor === undefined ? {} : { floor: opts.floor }) })
+  const own = stoppingOnError(() => turnSetting({ turn: opts.turn, turnConfig: opts.turnConfig }))
+  const disk = stoppingOnError(() => openDisk(saved.dir, { running: true, ...(opts.floor === undefined ? {} : { floor: opts.floor }) }))
   const local = createAuditLog({ file: opts.auditLog || path.join(stateDir(), 'audit.log') })
 
   let host = null
@@ -67,9 +68,11 @@ export async function runStore(opts = {}) {
   while (!rules.grant() || rules.health() !== 'full') {
     if (Date.now() > deadline) {
       const why = rules.refusal()
+      const refused = rules.health() === 'full'
       rules.close()
       relays.close()
-      throw new Error('this store cannot serve: ' + (why === 'ok' ? 'the relays cannot be read' : why) + '; check the server settings in Zellous, or pair again')
+      if (refused) throw forGood('this store cannot serve: ' + why + '; check the server settings in Zellous, or pair again')
+      throw forNow('this store cannot serve: the relays cannot be read')
     }
     await pause(200)
   }

@@ -3,6 +3,7 @@ import { Bans } from 'wireweave/bans'
 import { policy } from 'wireweave'
 import path from 'node:path'
 import { createAuditLog } from '../audit.js'
+import { RETRY, STOP, forNow, forGood, stoppingOnError, withStatus } from '../exit-status.js'
 import { stateDir } from '../identity.js'
 import { createRelaySet } from '../zellous/relays.js'
 import { MAX_RELAYS, allowedRelay, publicKeyOf, sign } from '../zellous/events.js'
@@ -16,6 +17,7 @@ import { createWebhook, proxyHeaderName } from './webhook.js'
 export const DEFAULT_LISTEN = '127.0.0.1:8787'
 const GRANT_WAIT_MS = 20000
 const FLUSH_MS = 20000
+const PASSING_LISTEN = new Set(['EADDRINUSE', 'EADDRNOTAVAIL'])
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost'])
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -23,13 +25,13 @@ export function parseListen(text = DEFAULT_LISTEN) {
   const at = text.lastIndexOf(':')
   const host = text.slice(0, at).replace(/^\[|\]$/g, '')
   const port = Number(text.slice(at + 1))
-  if (at < 1 || !host || !Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--listen needs address:port, e.g. ' + DEFAULT_LISTEN)
+  if (at < 1 || !host || !Number.isInteger(port) || port < 0 || port > 65535) throw forGood('--listen needs address:port, e.g. ' + DEFAULT_LISTEN)
   return { host, port }
 }
 
 const wantedHooks = (list, granted) => (list ?? []).map((text) => {
   const [label, channel = granted.length === 1 ? granted[0] : ''] = text.split('=')
-  if (!granted.includes(channel)) throw new Error('--hook ' + label + ' needs =<channel>, one of: ' + granted.join(', '))
+  if (!granted.includes(channel)) throw forGood('--hook ' + label + ' needs =<channel>, one of: ' + granted.join(', '))
   return { label, channel }
 })
 
@@ -52,21 +54,21 @@ export async function runBot(opts = {}) {
   const print = opts.print ?? ((line) => console.log(line))
   const reveal = opts.reveal ?? showOnce()
   const file = botFile(opts.botFile)
-  const proxyHeader = proxyHeaderName(opts.trustProxyHeader)
+  const proxyHeader = stoppingOnError(() => proxyHeaderName(opts.trustProxyHeader))
   let saved = loadBot(file)
 
   if (opts.pair !== undefined) {
     const name = opts.name ?? saved?.name
     if (!name) throw new Error('--pair needs --name "<the name its posts carry>"')
     const paired = await pairBot({ code: opts.pair, name, key: saved ? Buffer.from(saved.key, 'hex') : undefined, confirm: opts.confirmPairing ?? confirmBot, print, now, retryMs: opts.retryMs })
-    if (saved && saved.admin !== paired.admin) throw new Error(file + ' belongs to a bot paired with someone else; give this one its own --bot-file')
+    if (saved && saved.admin !== paired.admin) throw forGood(file + ' belongs to a bot paired with someone else; give this one its own --bot-file')
     saved = {
       v: 1, key: Buffer.from(paired.key).toString('hex'), name, admin: paired.admin, server: paired.server, relays: paired.relays,
       listen: opts.listen ?? saved?.listen ?? DEFAULT_LISTEN, hooks: saved?.server === paired.server ? saved.hooks : {}
     }
     saveBot(file, saved)
   }
-  if (!saved) throw new Error('no bot yet: make a code in Zellous (server menu, Bots) and run: sharesies bot --pair <code> --name "<name>"')
+  if (!saved) throw forGood('no bot yet: make a code in Zellous (server menu, Bots) and run: sharesies bot --pair <code> --name "<name>"')
 
   const key = Buffer.from(saved.key, 'hex')
   const bot = publicKeyOf(key)
@@ -80,9 +82,11 @@ export async function runBot(opts = {}) {
   rules.start()
   while (!rules.channels().length || rules.permit(rules.channels()[0]) === 'unreadable') {
     if (Date.now() > deadline) {
+      const refused = rules.readable() && !rules.channels().length
       rules.close()
       relays.close()
-      throw new Error('no grant that lets this bot post can be read; check Bots in Zellous, or pair again')
+      if (refused) throw forGood('no grant lets this bot post; check Bots in Zellous, or pair again')
+      throw forNow('the grant of this bot cannot be read: too few relays answered')
     }
     await pause(200)
   }
@@ -105,7 +109,7 @@ export async function runBot(opts = {}) {
   if (!wanted.length && !Object.keys(saved.hooks).length) wanted.push({ label: 'main', channel: granted[0] })
   for (const { label, channel } of wanted) {
     if (!Object.hasOwn(saved.hooks, label)) made.push(newHook(saved, label, channel, { hmac: !!opts.hmac }))
-    else if (saved.hooks[label].channel !== channel) throw new Error('webhook ' + label + ' already posts in ' + saved.hooks[label].channel + '; give another one another name')
+    else if (saved.hooks[label].channel !== channel) throw forGood('webhook ' + label + ' already posts in ' + saved.hooks[label].channel + '; give another one another name')
   }
   saved.listen = opts.listen ?? saved.listen
 
@@ -157,7 +161,7 @@ export async function runBot(opts = {}) {
     log: print
   })
   await new Promise((resolve, reject) => {
-    server.once('error', (err) => reject(new Error('cannot listen on ' + listen.host + ':' + listen.port + ' (' + err.code + ')')))
+    server.once('error', (err) => reject(withStatus(PASSING_LISTEN.has(err.code) ? RETRY : STOP, new Error('cannot listen on ' + listen.host + ':' + listen.port + ' (' + err.code + ')'))))
     server.listen(listen.port, listen.host, resolve)
   })
   const port = server.address().port

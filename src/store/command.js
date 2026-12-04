@@ -1,10 +1,11 @@
 import { nip19 } from 'nostr-tools'
+import { serviceCommand } from '../service.js'
 import { runStore } from './run.js'
 import { loadStore, storeFile } from './settings.js'
 import { openDisk } from './disk.js'
 
 const HEX64 = /^[0-9a-f]{64}$/
-const USAGE = 'store takes options only, or: list | add <file> | remove <hash> | release <hash> | approve <npub>; to share a program named store use --app store'
+const USAGE = 'store takes options only, or: service | list | add <file> | remove <hash> | release <hash> | approve <npub>; to share a program named store use --app store'
 
 function pubkeyOf(text) {
   if (HEX64.test(text)) return text
@@ -42,6 +43,10 @@ const ACTIONS = {
 
 export async function storeCommand(args, { print = (line) => console.log(line) } = {}) {
   const [, action, subject, ...rest] = args.positionals
+  if (action === 'service' && subject === undefined) {
+    serviceCommand('store', args)
+    return null
+  }
   if (action !== undefined) {
     const run = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null
     if (!run || rest.length || (action === 'list') !== (subject === undefined)) throw new Error(USAGE)

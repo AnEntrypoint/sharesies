@@ -165,9 +165,9 @@ const CHECKS = [
   ["bot-markup", "src/bot/render.js", ".replace(UNSEEN, '')", "", "src/bot/bot.test.mjs", "bot-markup"],
   ["bot-replay", "src/bot/webhook.js", "if (id && delivered(key)) return answer(res, 200, { ok: true, duplicate: true })", "", "src/bot/bot.test.mjs", "bot-replay"],
   ["bot-file-private", "src/private-file.js", "(fs.fstatSync(handle).mode & 0o077)", "false", "src/bot/bot.test.mjs", "bot-file-private"],
-  ["bot-shown-once", "src/bot/prompts.js", "if (!output.isTTY) throw new Error('a webhook token", "if (false) throw new Error('a webhook token", "src/bot/bot.test.mjs", "bot-shown-once"],
+  ["bot-shown-once", "src/bot/prompts.js", "if (!output.isTTY) throw forGood('a webhook token", "if (false) throw new Error('a webhook token", "src/bot/bot.test.mjs", "bot-shown-once"],
   ["bot-confirm", "src/bot/pair.js", "if ((await confirm(who)) !== true) throw new Error('pairing refused at this machine')", "", "src/bot/guards.test.mjs", "bot-confirm:"],
-  ["bot-confirm-tty", "src/bot/prompts.js", "if (!input.isTTY) throw new Error('pairing must be confirmed by typing at a terminal')", "", "src/bot/guards.test.mjs", "bot-confirm-terminal"],
+  ["bot-confirm-tty", "src/bot/prompts.js", "if (!input.isTTY) throw forGood('pairing must be confirmed by typing at a terminal')", "", "src/bot/guards.test.mjs", "bot-confirm-terminal"],
   ["bot-confirm-yes", "src/bot/prompts.js", "answer.trim() === 'yes'", "true", "src/bot/guards.test.mjs", "bot-confirm-terminal"],
   ["bot-one-admin", "src/bot/run.js", "if (saved && saved.admin !== paired.admin) throw", "if (false) throw", "src/bot/guards.test.mjs", "bot-one-admin"],
   ["bot-hook-channel", "src/bot/run.js", "else if (saved.hooks[label].channel !== channel) throw", "else if (false) throw", "src/bot/guards.test.mjs", "bot-hook-channel"],
@@ -320,7 +320,22 @@ const CHECKS = [
   ["pin-digest","scripts/release/checks.mjs","(sha256(bytes) === expected ? [] :","(true ? [] :","scripts/release/release.test.mjs","pin-digest:"],
   ["pin-run","scripts/release/checks.mjs","...(doctor.status === 0 ? [] :","...(true ? [] :","scripts/release/release.test.mjs","pin-run:"],
   ["pin-printed","docs/guide.md","`npx` does not check this sum.","","scripts/release/release.test.mjs","pin-printed:"],
-  ["pin-clean","scripts/release/install.mjs","filter(([name]) => !/^npm_config_/i.test(name))","filter(() => true)","scripts/release/release.test.mjs","pin-clean:"]
+  ["pin-clean","scripts/release/install.mjs","filter(([name]) => !/^npm_config_/i.test(name))","filter(() => true)","scripts/release/release.test.mjs","pin-clean:"],
+  ["service-home","src/service.js","    'ProtectHome=tmpfs',\n","","src/service.test.mjs","service-home:"],
+  ["service-home","src/service.js","if (within(home, bound)) throw","if (false) throw","src/service.test.mjs","service-home:"],
+  ["service-sandbox","src/service.js","    'NoNewPrivileges=yes',\n","","src/service.test.mjs","service-sandbox:"],
+  ["service-path","src/service.js","if (!PLAIN.test(text)) throw","if (false) throw","src/service.test.mjs","service-path:"],
+  ["service-secret","src/service.js","if (args[name] !== undefined) throw","if (false) throw","src/service.test.mjs","service-secret:"],
+  ["service-npx","src/service.js","if (script.split('/').includes('_npx')) throw","if (false) throw","src/service.test.mjs","service-npx:"],
+  ["service-restart","src/service.js","    'RestartPreventExitStatus=' + STOP,\n","","src/service.test.mjs","service-restart:"],
+  ["service-token","src/bot/prompts.js","throw forGood('a webhook token","throw new Error('a webhook token","src/service.test.mjs","service-token:"],
+  ["service-token","sharesies.mjs","process.exit(err?.exitStatus ?? 1)","process.exit(1)","src/service.test.mjs","service-token:"],
+  ["service-exit-files","src/private-file.js","throw forGood(holds","throw new Error(holds","src/service.test.mjs","service-exit-files:"],
+  ["service-exit-revoked","src/bot/run.js","if (refused) throw forGood(","if (false) throw forGood(","src/service.test.mjs","service-exit-revoked:"],
+  ["service-exit-relays","src/bot/run.js","const refused = rules.readable() && !rules.channels().length","const refused = true","src/service.test.mjs","service-exit-relays:"],
+  ["service-exit-listen","src/bot/run.js","PASSING_LISTEN.has(err.code) ? RETRY : STOP","STOP","src/service.test.mjs","service-exit-listen:"],
+  ["service-exit-store-revoked","src/store/run.js","if (refused) throw forGood(","if (false) throw forGood(","src/service.test.mjs","service-exit-store-revoked:"],
+  ["service-exit-store-relays","src/store/run.js","const refused = rules.health() === 'full'","const refused = true","src/service.test.mjs","service-exit-store-relays:"]
 ]
 
 const wanted = process.argv.slice(2)

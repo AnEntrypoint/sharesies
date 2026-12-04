@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
+import { forGood } from './exit-status.js'
 
 export function readPrivate(file, holds) {
   let handle
@@ -8,11 +9,11 @@ export function readPrivate(file, holds) {
     handle = fs.openSync(file, 'r')
   } catch (err) {
     if (err.code === 'ENOENT') return null
-    throw new Error(file + ' cannot be read (' + err.code + ')')
+    throw forGood(file + ' cannot be read (' + err.code + ')')
   }
   try {
     if (process.platform !== 'win32' && (fs.fstatSync(handle).mode & 0o077)) {
-      throw new Error(holds + ' and is open to other users; run: chmod 600 ' + file)
+      throw forGood(holds + ' and is open to other users; run: chmod 600 ' + file)
     }
     try {
       return JSON.parse(fs.readFileSync(handle, 'utf8'))
