@@ -101,6 +101,13 @@ gets no unit (`service-home-elsewhere`). `scripts/release/unit-check.mjs`
 Not covered: a system that restricts user namespaces. A system unit installed by an
 administrator with `User=` would confine the program there; not built.
 
+Seen on those runners (runs 47384872198 and 47386339463): both units started, were
+confined as above, were started again after a kill, ended 75 and recovered by
+themselves, ended 78 once revoked and stayed stopped. Each of systemd 249 and 259
+passed one whole run. On 249 several store deposit and fetch round trips by guests
+outside the service failed before one succeeded; the same round trip run 40 times on
+the build host, outside a service, never failed. The cause is not known.
+
 ## What this host can check
 
 `systemd-analyze verify` reads the unit without complaint (`service-verify`) and

@@ -346,7 +346,10 @@ paired, a file of its own is wrong, or the server no longer grants it anything.
 `systemctl --user restart sharesies-store.service`. After a new release, install it
 into the same folder and write the service file again.
 
-If it does not start, `journalctl` shows the reason. The program checks that the
+The two service files were started on GitHub's test machines with Ubuntu 22.04, and
+with a newer Ubuntu once its restriction was lifted: each came back after being
+killed, tried again while its port or its relays were unavailable, and stayed stopped
+once its grant was revoked. If one does not start, `journalctl` shows the reason. The program checks that the
 system really did confine it and stops if not.
 
 ### macOS and Windows
