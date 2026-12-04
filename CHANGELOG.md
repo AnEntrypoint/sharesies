@@ -1,15 +1,19 @@
 # Changelog
 
-## Unreleased
+## 2.0.4
 
-- `--pair` hosts ask relays for much less, so that relays stop rate limiting
-  them: on a share with five filters, 2 messages to a relay per read instead of
+Before moving a Zellous setup here, note the audit format change below: a Zellous
+that does not read it shows less in its audit log. Neither change below stopped
+relay.nostrcheck.me from rate limiting a host.
+
+- `--pair` hosts ask relays for much less: on a share with five filters, 2 messages to a relay per read instead of
   24, with the full history paged once a minute and after a new filter or
   connection. A removal that a relay neither pushes nor lists among its newest
   events is found within a minute instead of 20 seconds. A pairing host asks every
   10 seconds instead of every 2, and takes a pushed answer at once.
 - The signed audit log under `--pair` sends records made close together as one
-  event, so relays get fewer messages. Typing being enabled, panic, share end and
+  event, so relays get fewer messages (11 audit events became 4 in a live terminal
+  share). Typing being enabled, panic, share end and
   forwarded requests go at once; other records can wait up to 10 seconds, and are
   lost from relays (not from the local log) if the host is killed in that time.
   A Zellous that does not read batches yet shows each as one row naming the kinds
