@@ -30,8 +30,10 @@
   a killed `cat` because the descriptor blocks.
 - A synchronous child inside `tt-native`'s exit callback, then a new terminal in the
   same turn or from `setImmediate`, aborts Node (`uv__io_poll` assertion, 15 of 15
-  runs; the cause inside libuv is not established). `src/session.js` announces the
-  exit from a timer after draining.
+  runs with a terminal opened synchronously; through the session's own factory and
+  supervisor it is rare, one failed run of a test, none in 3200 terminals; the
+  cause inside libuv is not established). `src/session.js` announces the exit from
+  a timer after draining.
 - Tried 2026-12-04 and not taken: `node-datachannel` 0.33.7 aborts or segfaults
   in `cleanup()` after a TURN gather (6 of 6, 0.32.3 none in the same probe) and
   moves its binaries to npm platform packages, which `src/native.js` would have
