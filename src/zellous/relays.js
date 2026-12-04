@@ -8,6 +8,7 @@ const MAX_MESSAGE_BYTES = 256 * 1024
 const PAGE_LIMIT = 500
 const MAX_PAGES = 200
 const MAX_ANSWER = 5000
+const RENEW_MS = 300000
 
 const shaped = (event) => typeof event?.id === 'string' && typeof event.sig === 'string' && Array.isArray(event.tags) && event.tags.every(Array.isArray)
 
@@ -22,7 +23,7 @@ const addressOf = (event) => (event.kind === 0 || (event.kind >= 30000 && event.
   ? [event.kind, event.pubkey, tagOf(event, 'd') ?? ''].join(' ')
   : event.id)
 
-export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSocket, maxEvents = MAX_EVENTS, maxPages = MAX_PAGES } = {}) {
+export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSocket, maxEvents = MAX_EVENTS, maxPages = MAX_PAGES, renewMs = RENEW_MS, now = Date.now } = {}) {
   const events = new Map()
   let overflowed = false
   let closed = false
@@ -49,7 +50,7 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     return event
   }
 
-  const relays = [...new Set(urls)].map((url) => ({ url, socket: null, subs: new Map(), pagers: [], outbox: [], timer: null }))
+  const relays = [...new Set(urls)].map((url) => ({ url, socket: null, subs: new Map(), pagers: [], watch: null, outbox: [], timer: null }))
 
   const send = (relay, message) => {
     if (relay.socket?.readyState !== 1) return false
@@ -79,6 +80,7 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
         if (event) sub.collect(event)
       }
       if (type === 'EOSE' && sub) sub.done()
+      if (type === 'CLOSED' && relay.watch && id === relay.watch.id) relay.watch.lost = true
     })
     socket.on('error', () => {})
     socket.on('close', () => {
@@ -146,8 +148,7 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     return false
   }
 
-  async function read(relay, id, filters, timeoutMs) {
-    if (!(await request(relay, id, filters, timeoutMs))) return false
+  async function readPages(relay, filters, timeoutMs) {
     const pager = { id: relay.pagers.pop() ?? 'g' + ++counter }
     try {
       for (const filter of filters) if (!(await exhaust(relay, pager, filter, timeoutMs))) return false
@@ -157,30 +158,32 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     }
   }
 
-  let live = null
+  const stillWatching = (watch, asked) => !!watch && watch.asked === asked && !watch.lost && now() - watch.since < renewMs
 
-  const dropEverywhere = (id) => {
-    for (const relay of relays) drop(relay, id)
-  }
-
-  async function readAll(id, filters, timeoutMs) {
-    const results = await Promise.all(relays.map((relay) => read(relay, id, filters, timeoutMs)))
-    return overflowed ? 0 : results.filter(Boolean).length
-  }
-
-  async function probe(filters, timeoutMs = 5000) {
-    const id = 'p' + ++counter
-    const previous = live
-    live = id
-    const answered = await readAll(id, filters, timeoutMs)
-    if (previous) dropEverywhere(previous)
+  async function keepWatching(relay, filters, timeoutMs) {
+    const asked = JSON.stringify(filters)
+    if (stillWatching(relay.watch, asked)) return true
+    const watch = { id: 'p' + ++counter, asked, since: now(), lost: false }
+    const previous = relay.watch
+    relay.watch = watch
+    const answered = !!(await request(relay, watch.id, filters, timeoutMs))
+    if (!answered) watch.lost = true
+    if (previous) drop(relay, previous.id)
     return answered
   }
 
+  async function readAll(read) {
+    const results = await Promise.all(relays.map(read))
+    return overflowed ? 0 : results.filter(Boolean).length
+  }
+
+  const probe = (filters, timeoutMs = 5000) =>
+    readAll(async (relay) => (await keepWatching(relay, filters, timeoutMs)) && readPages(relay, filters, timeoutMs))
+
   async function lookup(filters, timeoutMs = 5000) {
     const id = 'l' + ++counter
-    const answered = await readAll(id, filters, timeoutMs)
-    dropEverywhere(id)
+    const answered = await readAll(async (relay) => !!(await request(relay, id, filters, timeoutMs)) && readPages(relay, filters, timeoutMs))
+    for (const relay of relays) drop(relay, id)
     return answered
   }
 

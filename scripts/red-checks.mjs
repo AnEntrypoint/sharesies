@@ -378,6 +378,13 @@ const CHECKS = [
   ["inventory-witness","src/bot/proxy.test.mjs","bot-proxy-off:","bot-proxy-gone:","src/inventory.test.mjs","inventory-features:"],
   ["inventory-destination","src/forward/serve.js","stun:stun.l.google.com:19302","stun:stun.example.net:19302","src/inventory.test.mjs","inventory-destinations:"],
   ["pty-drain-next","src/session.js","      setTimeout(() => this._handleExit(code), 0)","      this._handleExit(code)","src/pty-drain.test.mjs","pty-drain-next:"],
+  ["idle-push","src/zellous/relays.js","    if (stillWatching(relay.watch, asked)) return true\n","","src/zellous/relays.test.mjs","idle-push:"],
+  ["idle-paged","src/zellous/relays.js","(await keepWatching(relay, filters, timeoutMs)) && readPages(relay, filters, timeoutMs))","keepWatching(relay, filters, timeoutMs))","src/zellous/relays.test.mjs","idle-paged:"],
+  ["idle-closed","src/zellous/relays.js","      if (type === 'CLOSED' && relay.watch && id === relay.watch.id) relay.watch.lost = true\n","","src/zellous/relays.test.mjs","idle-closed:"],
+  ["idle-reconnect","src/zellous/relays.js","      for (const [id, sub] of relay.subs) send(relay, ['REQ', id, ...sub.filters])\n","","src/zellous/relays.test.mjs","idle-reconnect:"],
+  ["idle-renew","src/zellous/relays.js"," && now() - watch.since < renewMs","","src/zellous/relays.test.mjs","idle-renew:"],
+  ["idle-filters","src/zellous/relays.js","watch.asked === asked && ","","src/zellous/relays.test.mjs","idle-filters:"],
+  ["idle-unanswered","src/zellous/relays.js","    if (!answered) watch.lost = true\n","","src/zellous/relays.test.mjs","idle-unanswered:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A paired share, a bot and a store keep their policy subscription open instead of
+  asking for everything anew every 20 seconds. They still read it all in pages
+  every 20 seconds, so a removal is seen no later than before.
+
 ## 2.0.14
 
 - Fixed: a program that opened its next terminal as one ended could abort Node.

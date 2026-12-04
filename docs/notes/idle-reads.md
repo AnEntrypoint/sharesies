@@ -1,6 +1,6 @@
 # Reading the policy less at rest
 
-Status: note, nothing built. Approved to build on one condition: **a removal must
+Status: built as proposed, counted in `maturity-2026-12.md`. Approved on one condition: **a removal must
 not become slower than it is today.**
 
 ## What a host does now
@@ -73,6 +73,7 @@ read, so it is a question for Zellous and not part of this step.
 | I4 | A socket reconnects without a subscription | reconnecting sends it again | `idle-reconnect` |
 | I5 | A relay forgets the subscription in silence | renewed every 5 minutes | `idle-renew` |
 | I6 | Filters change (a new guest, a new channel) and the old ones stay | changed filters replace the subscription | `idle-filters` |
+| I7 | A subscription that was never answered is taken for open | it is asked for again | `idle-unanswered` |
 
 Counted before and after: requests, closes, events and bytes a minute for each
 relay, by `scripts/maturity/window.sh`.

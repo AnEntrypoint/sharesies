@@ -63,7 +63,7 @@ function scripted(answer = () => true) {
     close() { this.readyState = 3 }
   }
   const of = (type) => sent.filter((m) => m[0] === type && m[1].startsWith('g'))
-  return { Socket, sockets, pages: () => of('REQ').map((m) => m[1]), closes: () => of('CLOSE').map((m) => m[1]) }
+  return { Socket, sent, sockets, pages: () => of('REQ').map((m) => m[1]), closes: () => of('CLOSE').map((m) => m[1]) }
 }
 
 const threeFilters = [{ kinds: [1] }, { kinds: [2] }, { kinds: [3] }]
@@ -98,6 +98,98 @@ test('cap-pager-retire: a late answer to a page that timed out does not finish t
   assert.equal(await next, 0)
   answering = true
   assert.equal(await set.probe(threeFilters, 300), 1)
+})
+
+const watchRequests = (relay) => relay.sent.filter((m) => m[0] === 'REQ' && m[1].startsWith('p'))
+
+async function watched(t, { answer, renewMs, clock = { at: 0 } } = {}) {
+  const relay = scripted(answer)
+  const set = createRelaySet(['ws://relay'], { WebSocketImpl: relay.Socket, renewMs, now: () => clock.at })
+  t.after(() => set.close())
+  await settle(20)
+  return { relay, set, clock, asked: () => watchRequests(relay).map((m) => m[1]), closed: () => relay.sent.filter((m) => m[0] === 'CLOSE' && m[1].startsWith('p')).map((m) => m[1]) }
+}
+
+test('idle-push: the subscription stays open across reads and a removal pushed between them arrives at once', { timeout: 30000 }, async (t) => {
+  const net = await startRelays()
+  t.after(() => net.close())
+  const w = createWorld()
+  for (const relay of net.relays) relay.events.push(w.roles(), w.grant(w.owner, { user: w.guest.pubkey }, 'input', { at: -50 }))
+  const sent = []
+  for (const relay of net.relays) relay.wss.on('connection', (socket) => socket.on('message', (raw) => sent.push(JSON.parse(raw.toString()))))
+  const set = createRelaySet(net.urls)
+  const sharer = createRelaySet(net.urls)
+  t.after(() => { set.close(); sharer.close() })
+  await settle()
+  const wanted = filters({ events: [w.roles()], delegation: w.delegation, now: Date.now(), verify: verifyEvent })
+  for (let n = 0; n < 3; n += 1) assert.equal(await set.probe(wanted, 5000), 3)
+  assert.equal(sent.filter((m) => m[0] === 'REQ' && m[1].startsWith('p')).length, 3, 'one subscription a relay for three reads')
+  assert.equal(sent.filter((m) => m[0] === 'CLOSE').length, 0)
+  const removal = w.grant(w.owner, { user: w.guest.pubkey }, 'view', { revoked: true })
+  sharer.publish(removal)
+  await until(() => set.events().some((e) => e.id === removal.id), 'the removal to arrive without another read', 3000)
+})
+
+test('idle-paged: a removal no relay pushes is still read at the next read', { timeout: 30000 }, async (t) => {
+  const net = await startRelays(1)
+  t.after(() => net.close())
+  const w = createWorld()
+  net.relays[0].events.push(w.roles())
+  const set = createRelaySet(net.urls)
+  t.after(() => set.close())
+  await settle()
+  const wanted = filters({ events: [w.roles()], delegation: w.delegation, now: Date.now(), verify: verifyEvent })
+  assert.equal(await set.probe(wanted, 5000), 1)
+  const removal = w.adminRevoke(w.owner, w.guest.pubkey)
+  net.relays[0].events.push(removal)
+  await settle()
+  assert.ok(!set.events().some((e) => e.id === removal.id), 'nothing pushed it')
+  assert.equal(await set.probe(wanted, 5000), 1)
+  assert.ok(set.events().some((e) => e.id === removal.id))
+})
+
+test('idle-closed: a subscription the relay closed is opened again at the next read', async (t) => {
+  const { relay, set, asked, closed } = await watched(t)
+  await set.probe(threeFilters)
+  relay.sockets[0].say(['CLOSED', asked()[0], 'error: shutting down'])
+  await set.probe(threeFilters)
+  assert.equal(asked().length, 2)
+  assert.deepEqual(closed(), [asked()[0]])
+})
+
+test('idle-reconnect: a new socket is sent the open subscription', async (t) => {
+  const { relay, set, asked } = await watched(t)
+  await set.probe(threeFilters)
+  relay.sockets[0].emit('open')
+  assert.deepEqual(asked(), [asked()[0], asked()[0]])
+})
+
+test('idle-renew: the subscription is asked for again after five minutes, in case a relay forgot it', async (t) => {
+  const { set, clock, asked } = await watched(t)
+  await set.probe(threeFilters)
+  clock.at = 299000
+  await set.probe(threeFilters)
+  assert.equal(asked().length, 1)
+  clock.at = 300000
+  await set.probe(threeFilters)
+  assert.equal(asked().length, 2)
+})
+
+test('idle-filters: changed filters replace the open subscription', async (t) => {
+  const { relay, set, asked, closed } = await watched(t)
+  await set.probe(threeFilters)
+  await set.probe(threeFilters.slice(0, 2))
+  assert.deepEqual(watchRequests(relay).map((m) => m.length - 2), [3, 2])
+  assert.deepEqual(closed(), [asked()[0]])
+})
+
+test('idle-unanswered: a subscription that was never answered is asked for again', async (t) => {
+  let answering = false
+  const { set, asked } = await watched(t, { answer: (message) => answering || !message[1].startsWith('p') })
+  assert.equal(await set.probe(threeFilters, 100), 0)
+  answering = true
+  assert.equal(await set.probe(threeFilters, 300), 1)
+  assert.equal(asked().length, 2)
 })
 
 test('cap-paging: a revocation behind more than 500 newer events is still read', { timeout: 60000 }, async (t) => {

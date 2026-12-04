@@ -1,5 +1,11 @@
 # Pending validation
 
+Since 2.0.14, not released:
+
+- The open policy subscription (`idle-reads.md`): witnesses `idle-*` in
+  `src/zellous/relays.test.mjs`, red checks of the same names; the counts follow
+  from a `scripts/maturity/window.sh` window.
+
 2.0.14, release windows and hosted runs pending; the printed file stays 2.0.13:
 
 - `release-live-sandbox.yml` (by hand): the deployed Zellous page against the
