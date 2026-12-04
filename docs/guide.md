@@ -355,7 +355,8 @@ system really did confine it and stops if not.
 
 Since 2.0.12. It works where a user's service cannot, and changes no protection of
 the system. It needs `sudo`, and a `node` installed for the whole machine, not one
-inside a home folder, with `/opt` writable by root only, as it normally is. The
+inside a home folder, with `/opt` writable by root only, as it normally is (a `+` in
+`ls -ld /opt` means an access list, which may let others write). The
 service runs as an account of its own that cannot log in. For a store (for a bot write
 `bot` everywhere, and keep the webhook address it shows you):
 

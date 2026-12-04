@@ -37,7 +37,10 @@ jobs:
           sudo chmod -R a+rX,go-w /usr/lib/node-for-all
           for tool in node npm npx; do sudo ln -sfn "/usr/lib/node-for-all/bin/$tool" "/usr/local/bin/$tool"; done
           ls -ld / /opt /usr /usr/lib /usr/local /usr/local/bin
+          getfacl -p /opt
+          sudo setfacl -b -k /opt
           sudo chmod 755 /opt
+          getfacl -p /opt
       - shell: bash
         env:
           TAG: ${{ inputs.tag }}
