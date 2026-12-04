@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.11
 
 - `sharesies bot service` and `sharesies store service` print a systemd user unit that
   keeps the program running with an empty home and a read only system. Started that

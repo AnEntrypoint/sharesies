@@ -8,11 +8,11 @@ windows. Peers find each other over
 
 ```
 # You (the host)
-npx github:AnEntrypoint/sharesies#v2.0.10 htop            # guests watch
-npx github:AnEntrypoint/sharesies#v2.0.10 --input htop    # also print an invite that can type
+npx github:AnEntrypoint/sharesies#v2.0.11 htop            # guests watch
+npx github:AnEntrypoint/sharesies#v2.0.11 --input htop    # also print an invite that can type
 
 # Your friend
-npx github:AnEntrypoint/sharesies#v2.0.10 --connect <invite>
+npx github:AnEntrypoint/sharesies#v2.0.11 --connect <invite>
 ```
 
 Friends without a terminal can join **from a browser** with `--web`, see
@@ -26,7 +26,7 @@ working on your files).
 ---
 
 **New here?** Read the [user guide](docs/guide.md), and run
-`npx github:AnEntrypoint/sharesies#v2.0.10 doctor` to check your machine.
+`npx github:AnEntrypoint/sharesies#v2.0.11 doctor` to check your machine.
 
 To run the dependency versions the release was tested with, use the release file
 (its SHA-256 and how to check it are in the [guide](docs/guide.md#the-release-file-the-versions-that-were-tested)):
@@ -64,13 +64,13 @@ before it has been checked.
 ### Share an app (host)
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.10 htop                      # guests read-only
-npx github:AnEntrypoint/sharesies#v2.0.10 --input --cwd . vim       # one invite can type, work in this directory
-npx github:AnEntrypoint/sharesies#v2.0.10 --invite ana --invite bo:input htop   # one invite per person
-npx github:AnEntrypoint/sharesies#v2.0.10 --expires 30m htop        # default 4h, at most 7d
-npx github:AnEntrypoint/sharesies#v2.0.10 --key <32+ random chars> htop   # same invites every run
-npx github:AnEntrypoint/sharesies#v2.0.10 --input --sandbox --shell # a shell, contained
-npx github:AnEntrypoint/sharesies#v2.0.10 --input --danger-shell --shell   # a shell as you
+npx github:AnEntrypoint/sharesies#v2.0.11 htop                      # guests read-only
+npx github:AnEntrypoint/sharesies#v2.0.11 --input --cwd . vim       # one invite can type, work in this directory
+npx github:AnEntrypoint/sharesies#v2.0.11 --invite ana --invite bo:input htop   # one invite per person
+npx github:AnEntrypoint/sharesies#v2.0.11 --expires 30m htop        # default 4h, at most 7d
+npx github:AnEntrypoint/sharesies#v2.0.11 --key <32+ random chars> htop   # same invites every run
+npx github:AnEntrypoint/sharesies#v2.0.11 --input --sandbox --shell # a shell, contained
+npx github:AnEntrypoint/sharesies#v2.0.11 --input --danger-shell --shell   # a shell as you
 ```
 
 | Flag | Meaning |
@@ -92,7 +92,7 @@ While sharing, press `Ctrl+]` in the host terminal: `l` list guests, `k N` kick,
 ### Join a session (guest)
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.10 --connect <invite>
+npx github:AnEntrypoint/sharesies#v2.0.11 --connect <invite>
 ```
 
 A guest who joins late is shown the current screen. A read-only guest leaves with Ctrl+C. The command exits 1 with a reason if the
@@ -101,7 +101,7 @@ host never answers, the connection drops or the host ends your access.
 #### Watch several sessions in one terminal
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.10 --connect <invite-a> --connect <invite-b>
+npx github:AnEntrypoint/sharesies#v2.0.11 --connect <invite-a> --connect <invite-b>
 ```
 
 Press `Ctrl+]` and then:
@@ -119,10 +119,10 @@ background sessions. Switching replays the session's recent output (256 KiB).
 ### Running from a local clone
 
 ```bash
-git clone --branch v2.0.10 https://github.com/AnEntrypoint/sharesies.git
+git clone --branch v2.0.11 https://github.com/AnEntrypoint/sharesies.git
 cd sharesies
 npm install
-npm start -- htop     # equivalent to `npx github:AnEntrypoint/sharesies#v2.0.10 htop`
+npm start -- htop     # equivalent to `npx github:AnEntrypoint/sharesies#v2.0.11 htop`
 ```
 
 ---
@@ -158,7 +158,7 @@ Limits and threats: `docs/notes/web-forwarding-host.md`.
 ## Bots with incoming webhooks
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.10 bot --pair <code> --name "Build robot"
+npx github:AnEntrypoint/sharesies#v2.0.11 bot --pair <code> --name "Build robot"
 ```
 
 A program that posts to Zellous channels when its webhook is called. See
@@ -168,7 +168,7 @@ A program that posts to Zellous channels when its webhook is called. See
 ## Browser / GitHub Pages client
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.10 --web htop     # also reachable from a browser over WebRTC
+npx github:AnEntrypoint/sharesies#v2.0.11 --web htop     # also reachable from a browser over WebRTC
 ```
 
 The host prints a second invite — a link, not a command:
@@ -187,7 +187,7 @@ joins the same WebRTC room directly (via
 WebRTC binding) — there is no separate relay process to keep alive, and one
 seed is a single invite for both transports.
 
-`--web` is opt-in: plain `npx github:AnEntrypoint/sharesies#v2.0.10 <app>` stays
+`--web` is opt-in: plain `npx github:AnEntrypoint/sharesies#v2.0.11 <app>` stays
 HyperDHT-only and never loads the WebRTC binary.
 
 > **`--web` needs a native binary** from the
@@ -208,7 +208,7 @@ npm run build:web  # one-off production build
 ```
 
 Then serve `web/` with any static file server and open it with `#<invite>`
-from a locally running `npx github:AnEntrypoint/sharesies#v2.0.10 --web <app>`.
+from a locally running `npx github:AnEntrypoint/sharesies#v2.0.11 --web <app>`.
 
 ### NAT traversal tuning
 
@@ -220,10 +220,10 @@ beyond a plain polyfilled `RTCPeerConnection`: it constructs
 peer directly, unlocking tuning the standard WebRTC API doesn't expose:
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.10 --web --rtc-port-range 50000-51000 htop
+npx github:AnEntrypoint/sharesies#v2.0.11 --web --rtc-port-range 50000-51000 htop
 # pin ICE to a fixed UDP range — port-forward that range on a strict NAT
 
-npx github:AnEntrypoint/sharesies#v2.0.10 --web --rtc-udp-mux htop
+npx github:AnEntrypoint/sharesies#v2.0.11 --web --rtc-udp-mux htop
 # share one UDP port across every browser peer — fewer ports to open on a
 # firewall when several friends join at once. Verified: this is safe across
 # separate processes/machines (the real deployment shape); it specifically
@@ -231,7 +231,7 @@ npx github:AnEntrypoint/sharesies#v2.0.10 --web --rtc-udp-mux htop
 # the default — don't combine it with running two sharesies --web instances
 # on the same host.
 
-npx github:AnEntrypoint/sharesies#v2.0.10 --web --rtc-proxy socks5://user:pass@proxyhost:1080 htop
+npx github:AnEntrypoint/sharesies#v2.0.11 --web --rtc-proxy socks5://user:pass@proxyhost:1080 htop
 # route WebRTC ICE through a SOCKS5/HTTP proxy — for networks that block
 # direct UDP/TCP egress entirely
 ```
