@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.9
 
 - Under `--pair`, "End share" by an admin who is not the sharer now ends the share
   and the program. Before, it only cut the guests off.

@@ -2,9 +2,9 @@
 
 Status: approved 2026-12-04 with all five decisions below as recommended and three
 additions: the admin is told plainly what they take on, an optional quarantine and an
-optional approval of each new depositor. The host side is in `src/store/`. Not in a
-release. Zellous has no capability type for it yet, so no browser can pair with it,
-deposit or fetch.
+optional approval of each new depositor. The host side is in `src/store/`, in 2.0.9.
+Zellous has written its contract (zellous `docs/notes/file-store.md`) and not built
+it, so no browser can pair with a store, deposit or fetch.
 
 The admin who runs a store keeps what members deposit on their own computer and
 answers for it. A member who connects over WebRTC shows that computer their network
@@ -91,6 +91,10 @@ Limits not in the grant: 30 requests a minute and 100 MB a minute for a person,
 silent for 60 s dropped, 1 GB of disk left free.
 
 ## What Zellous (wireweave) has to add
+
+Zellous's contract takes these shapes and adds a server wide `cap-host:store`: a grant
+counts for a channel only while its issuer holds that, `view` and `upload` there. It
+decides where the two notes differ, and the host follows it once `wireweave` has it.
 
 The shapes below are what `src/store/` reads and writes today. They are provisional:
 once wireweave owns the capability type, the host takes its resolver and pairing.

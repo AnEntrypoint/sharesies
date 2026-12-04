@@ -78,7 +78,7 @@ Zellous page is checked by `web/zellous-live-check.mjs`, run by hand.
 dropped and the share stayed live. Since the pinned `wireweave` commit
 `fb3d0d9`, `delegationState` calls a share under such an unlifted block ended, so
 the host ends it and the program with it (`term-admin-end`). A block on everyone by
-the sharer only cuts access. Releases up to 2.0.8 keep the earlier behaviour.
+the sharer only cuts access. 2.0.9 is the first release that does; 2.0.8 and earlier keep running.
 
 ## relay.nostrcheck.me
 
