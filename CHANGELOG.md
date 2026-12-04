@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A program hosting with `--web` or `--pair` through the SDK could stay alive for
+  ever after its share stopped, if it had dropped a browser peer: the WebRTC
+  library lost the report that a data channel had closed. The `sharesies` command
+  ends its process itself and did not hang.
+
 ## 2.0.5
 
 2.0.4 is withdrawn. Use 2.0.5, which is 2.0.3 plus a test script change: both

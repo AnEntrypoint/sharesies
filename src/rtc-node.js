@@ -84,8 +84,14 @@ export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, 
     } catch {
       throw new Error('the WebRTC library refused the connection settings; check the TURN and proxy settings')
     }
-    return new PolyfillRTCPeerConnection({ peerConnection: nativePc })
+    return closingAfterItsChannels(new PolyfillRTCPeerConnection({ peerConnection: nativePc }))
   }
+}
+
+function closingAfterItsChannels(pc) {
+  const close = pc.close.bind(pc)
+  pc.close = () => { setImmediate(close) }
+  return pc
 }
 
 // Reports whether an open peer connection actually punched through directly

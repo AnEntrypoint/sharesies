@@ -1,6 +1,8 @@
 # Pending validation
 
-Nothing is pending. 2.0.5 is tagged on e13d9f0; 2.0.4 is withdrawn. On that tree: npm
+Pending: the data channel close order (`rtc-close-order`, `rtc-close-exit`).
+
+2.0.5 is tagged on e13d9f0; 2.0.4 is withdrawn. On that tree: npm
 test 274/274, node scripts/red-checks.mjs 207 red, web/e2e-browser-check.mjs
 pass, web/forward-browser.mjs 1/1 and its 3 browser red checks, no stray process,
 and `npx github:AnEntrypoint/sharesies#v2.0.5 --version` answered 2.0.5.

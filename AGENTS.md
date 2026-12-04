@@ -1,9 +1,13 @@
 # sharesies
 
-- `npm test` forces each test file to exit: a process that used WebRTC sometimes
-  stays alive after all its tests passed, on a referenced native `async` handle
-  (seen in `src/forward/e2e`, `src/zellous/keyboard` and `src/turn` tests under
-  the full run; one sat for 11 hours). The handle's owner is not identified.
+- `npm test` forces each test file to exit, as a backstop.
+- In `node-datachannel` 0.32.3, closing a connection and then one of its channels
+  in the same turn loses the channel's closed report; the native callback waiting
+  for it keeps the process alive (2 of 80 bare tries). Its polyfill delays a
+  channel close by a turn and wireweave closes channels, then the connection, so
+  `src/rtc-node.js` delays the connection close too. `src/rtc-close.mjs` hung 6 of
+  6 times without that. A `src/turn.test.mjs` process once sat for 11 hours; it
+  calls `cleanup()` and that hang is not explained.
 - `npm test` runs every `*.test.mjs`; `src/e2e.test.mjs` uses a real PTY, a local
   HyperDHT testnet and a local nostr relay, and needs the node-datachannel
   binary (fetched on first use).
