@@ -148,6 +148,7 @@ const CHECKS = [
   ['stray-settle', 'scripts/strays.mjs', 'while (found.length && Date.now() < deadline) {', 'while (false) {', 'src/strays.test.mjs', 'stray-settle'],
   ['guide-tag', 'src/server.js', "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION", "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'", 'src/guide.test.mjs', 'guide-tag'],
   ['guide-tag', 'docs/notes/supply-chain.md', 'git clone --branch v', 'git clone --branch main', 'src/guide.test.mjs', 'guide-tag'],
+  ['deadline-blocked', 'src/deadline.mjs', "process.kill(process.pid, 'SIGKILL')", '0', 'src/deadline.test.mjs', 'deadline-blocked'],
   ['rtc-close-order', 'src/rtc-node.js', 'return closingAfterItsChannels(new PolyfillRTCPeerConnection({ peerConnection: nativePc }))', 'return new PolyfillRTCPeerConnection({ peerConnection: nativePc })', 'src/rtc-close.test.mjs', 'rtc-close-order'],
   ['cap-live-lookup', 'src/zellous/pair.js', 'await relays.lookup([{ kinds: [0]', 'await relays.probe([{ kinds: [0]', 'src/zellous/relays.test.mjs', 'cap-live-lookup'],
   ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],

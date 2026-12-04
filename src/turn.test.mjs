@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import dgram from 'node:dgram'
 import { installRtcGlobals, makeNativePeerConnectionFactory } from './rtc-node.js'
+import { dieAfter } from './deadline.mjs'
+
+dieAfter(120000)
 
 const COOKIE = 0x2112a442
 const ALLOCATE = 0x0003

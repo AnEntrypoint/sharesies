@@ -8,7 +8,12 @@
   `src/rtc-node.js` delays the connection close too. `src/rtc-close.mjs` stayed
   alive in 13 of 18 runs without that, too seldom for a red check; the red check
   is `rtc-close-order`. A `src/turn.test.mjs` process once sat for 11 hours; it
-  calls `cleanup()` and that hang is not explained.
+  then called `cleanup()`. Not reproduced (5244 runs, 408 with its safeguard
+  removed), so not explained, and it still calls it: without, the file does not
+  end by itself (36 of 36). `--test-timeout` does not stop
+  a file stuck in one call, and a killed `node --test` leaves that file's process
+  running; a test that calls into native code that can block takes
+  `src/deadline.mjs`, which kills it from another thread.
 - `npm test` runs every `*.test.mjs`; `src/e2e.test.mjs` uses a real PTY, a local
   HyperDHT testnet and a local nostr relay, and needs the node-datachannel
   binary (fetched on first use).

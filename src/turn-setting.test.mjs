@@ -10,6 +10,9 @@ import { installRtcGlobals, makeNativePeerConnectionFactory, nativeIceServers } 
 import { scrubbedEnv } from './sandbox.js'
 import { startTurn } from './turn-fixture.mjs'
 import { hostIceServers, turnServer, turnSetting } from './turn.js'
+import { dieAfter } from './deadline.mjs'
+
+dieAfter(300000)
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const gatherer = fileURLToPath(new URL('./turn-doctor.mjs', import.meta.url))
