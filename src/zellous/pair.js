@@ -4,7 +4,9 @@ import { checkDelegation, createAnswer, pairId, parsePairCode, randomSessionId }
 import { createRelaySet } from './relays.js'
 import { plainText } from 'wireweave/terminal-filter'
 
-const RETRY_MS = 2000
+const RETRY_MS = 10000
+const READ_MS = 2000
+const LOOK_MS = 200
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function profileName(relays, pubkey) {
@@ -29,8 +31,12 @@ export async function pairHost({ code: text, cap, label, scopes, port, dht = '',
     print('Fingerprint: ' + answer.fingerprint.join(' '))
     print('Confirm in Zellous only if it shows the same six words.')
     const pair = pairId(code.nonce)
+    let askAt = 0
     while (now() < code.expiry * 1000) {
-      await found.probe([{ kinds: [KIND], authors: [code.user], '#r': [session], limit: 20 }], retryMs)
+      if (performance.now() >= askAt) {
+        askAt = performance.now() + retryMs
+        await found.probe([{ kinds: [KIND], authors: [code.user], '#r': [session], limit: 20 }], Math.min(retryMs, READ_MS))
+      }
       for (const event of found.events()) {
         const checked = checkDelegation(event, { owner: code.user, offer: answer.offer, pair, now })
         if (!checked.delegation) continue
@@ -38,7 +44,7 @@ export async function pairHost({ code: text, cap, label, scopes, port, dht = '',
         relays.add(event)
         return { delegation: checked.delegation, delegationEvent: event, sessionKey, relays }
       }
-      await pause(retryMs)
+      await pause(LOOK_MS)
     }
     throw new Error('no signed delegation arrived before the pairing code expired')
   } finally {

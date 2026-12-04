@@ -1,6 +1,7 @@
 # Pending validation
 
-Nothing is pending. The 2.0.3 window on 6535f1c ran npm test 274/274 and the
+Pending: the lighter relay reads (`cap-requests`, `cap-reread`, `cap-reconnect`,
+`pair-pushed`) and the live check on that tree. The 2.0.3 window on 6535f1c ran npm test 274/274 and the
 `guide-tag`, `supply-*` and `cap-live-lookup` red checks, and
 `npx github:AnEntrypoint/sharesies#v2.0.3 --version` answered 2.0.3.
 `web/zellous-live-check.mjs` passed on 4832c4f against the

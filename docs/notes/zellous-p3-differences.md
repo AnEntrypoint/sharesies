@@ -51,8 +51,11 @@ when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
    refusal holds until a newer grant. There is no "mute requests" at the host.
 7. **Paging (P6).** Each filter is read back from the newest event until nothing
    older comes, so a relay that silently returns few events a request is still
-   read to the end, at most 200 requests a filter. This costs about three
-   requests a filter on every probe. A read that cannot be finished is not a good
+   read to the end, at most 200 requests a filter. Paging costs about three
+   requests a filter, so a relay is paged for a filter when the filter is new, the
+   connection is new, or a minute has passed; any other probe is one request and
+   one close. A removal a relay neither pushes nor returns in its newest page is
+   therefore found within a minute. A read that cannot be finished is not a good
    read. More events in one second than a relay returns at once cannot be paged
    to. A guest is asked only for their own session key events.
 8. **HyperDHT guests.** The delegation carries `dht`, but only WebRTC guests are
@@ -68,8 +71,8 @@ clock, pairing over a local relay, and one run with a real PTY, three local
 relays and real WebRTC guests. Red checks `cap-*`, `term-*`, `pair-delegation`
 and `host-ask`. Not covered: `term-impostor`, `term-escape` on the guest side,
 `term-chrome`, `term-card`, `term-flood`, `cap-host`, `cap-csp`,
-`cap-thirdparty` and `term-pair-stranger` belong to the Zellous UI. No real
-Zellous page has talked to this host yet.
+`cap-thirdparty` and `term-pair-stranger` belong to the Zellous UI. The deployed
+Zellous page is checked by `web/zellous-live-check.mjs`, run by hand.
 
 ## Attack pass on the host
 

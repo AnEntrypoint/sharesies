@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `--pair` hosts ask relays for much less, so that relays stop rate limiting
+  them: on a share with five filters, 2 messages to a relay per read instead of
+  24, with the full history paged once a minute and after a new filter or
+  connection. A removal that a relay neither pushes nor lists among its newest
+  events is found within a minute instead of 20 seconds. A pairing host asks every
+  10 seconds instead of every 2, and takes a pushed answer at once.
+
 ## 2.0.3
 
 ### Security: removals under `--pair` in 2.0.1 and 2.0.2
