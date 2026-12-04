@@ -13,14 +13,14 @@ You need [Node.js](https://nodejs.org) 18 or newer. Nothing else has to be
 installed first:
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.5 doctor
+npx github:AnEntrypoint/sharesies#v2.0.6 doctor
 ```
 
-`#v2.0.5` names a release. Keep it, or put a newer release there: without it you
+`#v2.0.6` names a release. Keep it, or put a newer release there: without it you
 get `main`, which takes each commit as it is made, before it has been checked. To
 run exactly one reviewed version with locked dependencies, follow the pinned install in
 [notes/supply-chain.md](notes/supply-chain.md) and write `node sharesies.mjs`
-where this guide writes `npx github:AnEntrypoint/sharesies#v2.0.5`.
+where this guide writes `npx github:AnEntrypoint/sharesies#v2.0.6`.
 
 ## 2. Check your computer
 
@@ -64,7 +64,7 @@ Then make it readable by you alone, or sharesies refuses to use it:
 
 ```bash
 chmod 600 ~/.sharesies/turn.json
-npx github:AnEntrypoint/sharesies#v2.0.5 doctor
+npx github:AnEntrypoint/sharesies#v2.0.6 doctor
 ```
 
 `doctor` must print `ok   TURN: a relay was granted by …`. A warning there means
@@ -90,10 +90,10 @@ users of your computer can see the commands you run.
 ## 3. Share a terminal with an invite
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.5 htop              # people can watch
-npx github:AnEntrypoint/sharesies#v2.0.5 --input htop      # and one invite that can type
-npx github:AnEntrypoint/sharesies#v2.0.5 --invite ana --invite bo:input htop   # one each
-npx github:AnEntrypoint/sharesies#v2.0.5 --web htop        # also a link for a browser
+npx github:AnEntrypoint/sharesies#v2.0.6 htop              # people can watch
+npx github:AnEntrypoint/sharesies#v2.0.6 --input htop      # and one invite that can type
+npx github:AnEntrypoint/sharesies#v2.0.6 --invite ana --invite bo:input htop   # one each
+npx github:AnEntrypoint/sharesies#v2.0.6 --web htop        # also a link for a browser
 ```
 
 sharesies prints the invites, then starts the program in your terminal. Send an
@@ -147,7 +147,7 @@ The Zellous screens for this are still being built, so their wording may differ.
 
 1. In Zellous, ask for a pairing code. It starts with `zpair1` and lasts five
    minutes.
-2. Run `npx github:AnEntrypoint/sharesies#v2.0.5 --pair <code> htop`. Add `--input` if
+2. Run `npx github:AnEntrypoint/sharesies#v2.0.6 --pair <code> htop`. Add `--input` if
    anyone should be able to type.
 3. sharesies shows whose code it is. Type `yes` only if that is you. Never run a
    code someone else sent you: its owner would control the share.
@@ -190,7 +190,7 @@ This works only through Zellous, and **the Zellous page that shows the app is no
 released yet**.
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.5 --pair <code> --forward 3000 --forward-label "my preview"
+npx github:AnEntrypoint/sharesies#v2.0.6 --pair <code> --forward 3000 --forward-label "my preview"
 ```
 
 Start your app first. Pairing is the same as above.

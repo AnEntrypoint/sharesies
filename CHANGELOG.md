@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.6
 
 - A program hosting with `--web` or `--pair` through the SDK could stay alive for
   ever after its share stopped, if it had dropped a browser peer: the WebRTC
