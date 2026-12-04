@@ -1,0 +1,295 @@
+import { execFile, spawn } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as nostrTools from 'nostr-tools'
+import * as xstate from 'xstate'
+import { createFSM, createStoreGuest } from 'wireweave'
+import { botWorld, call } from '../../src/bot/fixtures.mjs'
+import { contentFor, storeWorld } from '../../src/store/fixtures.mjs'
+import { loadStore, saveStore } from '../../src/store/settings.js'
+import { sign } from '../../src/zellous/events.js'
+import { installRtcGlobals } from '../../src/rtc-node.js'
+import { STOP, RETRY } from '../../src/exit-status.js'
+import { digestProblems } from './checks.mjs'
+import { download } from './install.mjs'
+
+const repository = fileURLToPath(new URL('../../', import.meta.url))
+const [source, expected] = process.argv.slice(2)
+const prepareOnly = process.env.PREPARE_ONLY === '1'
+if (!source || (source !== 'checkout' && !/^[0-9a-f]{64}$/.test(expected ?? ''))) {
+  console.error('usage: node scripts/release/unit-check.mjs checkout | <release file url> <sha256>')
+  process.exit(2)
+}
+
+const home = os.homedir()
+const base = path.join(home, 'sharesies-unit-check')
+const folder = path.join(base, 'program')
+const units = path.join(home, '.config', 'systemd', 'user')
+const canary = path.join(home, 'sharesies-unit-canary')
+const PORT = 18787
+const afterwards = []
+const world = { after: (task) => afterwards.push(task) }
+const masked = (text) => String(text).replace(/[0-9a-f]{64}/gi, '<64 hex>')
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const sh = (command, args, { timeoutMs = 120000, ...options } = {}) => new Promise((resolve) => {
+  execFile(command, args, { timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1 << 24, ...options }, (error, stdout, stderr) => resolve({ status: error ? error.code ?? 1 : 0, stdout, output: stdout + stderr }))
+})
+
+async function must(what, command, args, options) {
+  const result = await sh(command, args, options)
+  if (result.status !== 0) throw new Error(what + ' failed: ' + result.output.slice(-1500))
+  return result.stdout
+}
+
+async function until(what, ready, ms = 90000) {
+  const deadline = Date.now() + ms
+  let last = ''
+  for (;;) {
+    try {
+      const found = await ready()
+      if (found) {
+        console.log('ok    ' + what)
+        return found
+      }
+    } catch (err) {
+      last = ': ' + err.message
+    }
+    if (Date.now() > deadline) throw new Error('timed out waiting until ' + what + last)
+    await pause(1000)
+  }
+}
+
+const systemctl = (...args) => must('systemctl ' + args.join(' '), 'systemctl', ['--user', ...args])
+
+async function shown(unit) {
+  const text = await systemctl('show', unit, '-p', 'ActiveState,SubState,MainPID,NRestarts,ExecMainStatus,Result')
+  return Object.fromEntries(text.trim().split('\n').map((line) => line.split('=')))
+}
+
+const running = (unit, not = '0') => async () => {
+  const s = await shown(unit)
+  return s.ActiveState === 'active' && s.MainPID !== '0' && s.MainPID !== not ? s : null
+}
+
+const exitedWith = (unit, status) => async () => {
+  const s = await shown(unit)
+  return s.ActiveState !== 'active' && s.ExecMainStatus === String(status) ? s : null
+}
+
+async function program() {
+  mkdirSync(folder, { recursive: true })
+  if (source === 'checkout') {
+    const archive = path.join(base, 'source.tar')
+    await must('reading the checkout', 'git', ['-C', repository, 'archive', '--format=tar', '-o', archive, 'HEAD'])
+    await must('unpacking', 'tar', ['-xf', archive, '-C', folder])
+    await must('installing', 'npm', ['ci', '--prefix', folder, '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: folder, timeoutMs: 300000 })
+    return path.join(folder, 'sharesies.mjs')
+  }
+  const bytes = await download(source)
+  const swapped = digestProblems(bytes, expected)
+  if (swapped.length) throw new Error(swapped.join())
+  const file = path.join(base, path.basename(new URL(source).pathname))
+  writeFileSync(file, bytes)
+  await must('installing the release file', 'npm', ['install', '--prefix', folder, '--ignore-scripts', '--no-audit', '--no-fund', file], { cwd: folder, timeoutMs: 300000 })
+  return path.join(folder, 'node_modules', 'sharesies', 'sharesies.mjs')
+}
+
+const stateOf = (kind) => path.join(base, kind + '-state')
+
+async function printUnit(script, kind) {
+  const state = stateOf(kind)
+  const unit = await must(kind + ' service', process.execPath, [script, kind, 'service'], { env: { ...process.env, SHARESIES_HOME: state } })
+  const name = 'sharesies-' + kind + '.service'
+  mkdirSync(units, { recursive: true })
+  writeFileSync(path.join(units, name), unit)
+  console.log('ok    the installed program writes ' + name)
+  return name
+}
+
+async function confined(unit, kind) {
+  const { MainPID: pid } = await shown(unit)
+  const root = (...args) => must('looking into the service', 'sudo', args)
+  const status = await root('cat', '/proc/' + pid + '/status')
+  const field = (name) => status.match(new RegExp('^' + name + ':\\s+(\\S+)', 'm'))?.[1]
+  const seen = (await root('ls', '-A', '/proc/' + pid + '/root' + home)).split('\n').filter(Boolean)
+  const mounts = (await root('cat', '/proc/' + pid + '/mountinfo')).split('\n').map((line) => line.split(' '))
+  const topmost = mounts.filter((m) => m[4] === '/').at(-1)
+  const wrong = [
+    field('NoNewPrivs') === '1' ? null : 'NoNewPrivs ' + field('NoNewPrivs'),
+    field('Seccomp') === '2' ? null : 'Seccomp ' + field('Seccomp'),
+    /^0+$/.test(field('CapEff')) ? null : 'CapEff ' + field('CapEff'),
+    seen.length === 1 && seen[0] === path.basename(base) ? null : 'its home holds: ' + seen.join(' '),
+    topmost?.[5].split(',').includes('ro') ? null : 'its root is ' + topmost?.[5]
+  ].filter(Boolean)
+  if (wrong.length) throw new Error(kind + ' is not confined: ' + wrong.join('; '))
+  console.log('ok    the running ' + kind + ' sees only its own folders in the home, a read only system, no capability, a syscall filter')
+}
+
+async function killed(unit, kind, works) {
+  const { MainPID: pid } = await shown(unit)
+  process.kill(Number(pid), 'SIGKILL')
+  const at = Date.now()
+  const back = await until(kind + ' is started again after being killed', running(unit, pid), 150000)
+  console.log('      after ' + Math.round((Date.now() - at) / 1000) + ' s, restarts: ' + back.NRestarts)
+  await works()
+}
+
+async function stays(unit, kind) {
+  await until(kind + ' ends with status ' + STOP + ' once its grant is revoked', exitedWith(unit, STOP), 90000)
+  await pause(100000)
+  const s = await shown(unit)
+  if (s.ActiveState !== 'failed' || s.NRestarts !== '0') throw new Error(kind + ' did not stay stopped: ' + JSON.stringify(s))
+  console.log('ok    ' + kind + ' is still stopped 100 s later, never restarted')
+}
+
+async function bot(script) {
+  const w = await botWorld(world)
+  const state = stateOf('bot')
+  const { bot: paired } = await w.pair({ extra: { botFile: path.join(state, 'bot.json'), auditLog: path.join(state, 'audit.log'), listen: '127.0.0.1:' + PORT } })
+  await paired.stop()
+  const url = w.revealed[0].url.replace(/:\d+\/hook/, ':' + PORT + '/hook')
+  const unit = await printUnit(script, 'bot')
+  if (prepareOnly) return
+  let said = 0
+  const posts = () => until('a call to the webhook of the running bot is posted', async () => {
+    const text = 'call ' + (said += 1)
+    return (await call(url, { body: { text } })).status === 200 && w.posts(paired.pubkey).some((p) => p.content === text)
+  })
+  await systemctl('daemon-reload')
+  await systemctl('enable', '--now', unit)
+  await until('the bot runs under the user service manager', running(unit))
+  await posts()
+  await confined(unit, 'bot')
+  await killed(unit, 'bot', posts)
+
+  await systemctl('stop', unit)
+  const taken = net.createServer()
+  await new Promise((resolve, reject) => taken.once('error', reject).listen(PORT, '127.0.0.1', resolve))
+  await systemctl('start', '--no-block', unit)
+  await until('the bot ends with status ' + RETRY + ' while its port is taken', exitedWith(unit, RETRY), 90000)
+  await new Promise((resolve) => taken.close(resolve))
+  await until('and is started again by itself once the port is free', running(unit), 150000)
+  await posts()
+
+  w.revoke(paired.pubkey)
+  await pause(2000)
+  await systemctl('restart', '--no-block', unit)
+  await stays(unit, 'bot')
+}
+
+async function store(script) {
+  const w = await storeWorld(world)
+  const state = stateOf('store')
+  const key = nostrTools.generateSecretKey()
+  const pubkey = nostrTools.getPublicKey(key)
+  await w.publish(w.admin, w.grantTemplate(pubkey))
+  const file = path.join(state, 'store.json')
+  saveStore(file, { v: 1, key: Buffer.from(key).toString('hex'), name: 'Shelf', admin: w.admin.pubkey, server: w.server, relays: w.net.urls, dir: path.join(state, 'store-files') })
+  await atATerminal(script, state)
+  const unit = await printUnit(script, 'store')
+  if (prepareOnly) return
+  await installRtcGlobals()
+  let n = 0
+  const deposits = () => until('a member deposits at the running store and another fetches the file', async () => {
+    const content = contentFor('file ' + (n += 1) + ' ' + 'x'.repeat(40000))
+    const record = await w.record(w.member, content, { stores: [pubkey], urls: [] })
+    const guests = []
+    const join = async (who) => {
+      const guest = createStoreGuest({
+        store: pubkey, server: w.server, relays: w.net.urls, exp: Math.floor(Date.now() / 1000) + 3600, nostrTools, xstate, fsm: createFSM(xstate), joinMs: 20000,
+        sign: async (t) => sign(who.secret, { kind: t.kind, createdAt: t.created_at, tags: t.tags, content: t.content })
+      })
+      guests.push(guest)
+      await guest.join()
+      return guest
+    }
+    try {
+      const member = await join(w.member)
+      await member.deposit({ channel: 'general', file: record.id, sha256: content.sha256, bytes: new Uint8Array(content.bytes) })
+      const other = await join(w.other)
+      return Buffer.from(await other.fetch({ channel: 'general', sha256: content.sha256, size: content.size })).equals(content.bytes)
+    } finally {
+      for (const guest of guests) await guest.leave()
+    }
+  }, 120000)
+  await systemctl('daemon-reload')
+  await systemctl('enable', '--now', unit)
+  await until('the store runs under the user service manager', running(unit))
+  await deposits()
+  await confined(unit, 'store')
+  await killed(unit, 'store', deposits)
+
+  await systemctl('stop', unit)
+  const saved = loadStore(file)
+  saveStore(file, { ...saved, relays: ['ws://127.0.0.1:1', 'ws://127.0.0.1:2', 'ws://127.0.0.1:3'] })
+  await systemctl('start', '--no-block', unit)
+  await until('the store ends with status ' + RETRY + ' while it cannot read the relays', exitedWith(unit, RETRY), 90000)
+  saveStore(file, saved)
+  await until('and is started again by itself once they can be read', running(unit), 150000)
+  await deposits()
+
+  await w.publish(w.admin, w.grantTemplate(pubkey, { revoked: true }, Math.floor(Date.now() / 1000) + 1))
+  await systemctl('restart', '--no-block', unit)
+  await stays(unit, 'store')
+}
+
+function atATerminal(script, state) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [script, 'store'], { env: { ...process.env, SHARESIES_HOME: state }, stdio: ['ignore', 'pipe', 'pipe'] })
+    let output = ''
+    const limit = setTimeout(() => child.kill('SIGKILL'), 120000)
+    const take = (data) => {
+      output += data
+      if (output.includes(' serves: ')) child.kill('SIGINT')
+    }
+    child.stdout.on('data', take)
+    child.stderr.on('data', take)
+    child.on('exit', () => {
+      clearTimeout(limit)
+      if (output.includes(' serves: ')) {
+        console.log('ok    the installed store runs once outside the service')
+        resolve()
+      } else reject(new Error('the store did not start: ' + output.slice(-1500)))
+    })
+  })
+}
+
+async function finish(code) {
+  if (!prepareOnly) {
+    for (const unit of ['sharesies-bot.service', 'sharesies-store.service']) await sh('systemctl', ['--user', 'disable', '--now', unit])
+  }
+  for (const task of afterwards.reverse()) await Promise.race([task(), pause(10000)])
+  process.exit(code)
+}
+
+async function failed(err) {
+  console.log('FAIL  ' + masked(err.message))
+  if (!prepareOnly) {
+    for (const unit of ['sharesies-bot.service', 'sharesies-store.service']) {
+      console.log('--- ' + unit)
+      console.log(masked((await sh('systemctl', ['--user', 'status', unit, '--no-pager', '-n', '0'])).output.slice(-1500)))
+      console.log(masked((await sh('sudo', ['journalctl', '_SYSTEMD_USER_UNIT=' + unit, '+', 'USER_UNIT=' + unit, '--no-pager', '-n', '40', '-o', 'cat'])).output.slice(-3000)))
+      console.log(readFileSync(path.join(units, unit), 'utf8'))
+    }
+  }
+  await finish(1)
+}
+
+setTimeout(() => failed(new Error('the check ran out of time')), 840000).unref()
+
+try {
+  mkdirSync(base, { recursive: true, mode: 0o700 })
+  writeFileSync(canary, 'not for the service\n')
+  const script = await program()
+  const ended = await Promise.allSettled([bot(script), store(script)])
+  const broken = ended.filter((r) => r.status === 'rejected')
+  if (broken.length) throw new Error(broken.map((r) => r.reason.message).join(' | '))
+  console.log(prepareOnly ? 'PREPARED' : 'UNIT_OK ' + (await must('systemd version', 'systemctl', ['--version'])).split('\n')[0])
+  await finish(0)
+} catch (err) {
+  await failed(err)
+}
