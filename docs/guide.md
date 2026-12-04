@@ -31,27 +31,27 @@ everything inside at the tested versions. It works wherever this guide writes th
 other command:
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.10/sharesies-2.0.10.tgz htop
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.12/sharesies-2.0.12.tgz htop
 ```
 
-SHA-256 of that file: `53a82b258ba9c75cce517f1505542435369354ee77c8baad663f90a59f5bba72`
+SHA-256 of that file: `eb4c3d4c7d77742811aff3028574851ba4b0b7e6116847ba962683c8bb89bfd4`
 
 `npx` does not check this sum. To check the file and then run the very copy you
 checked (on macOS write `shasum -a 256 -c` for `sha256sum -c`):
 
 ```bash
-curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.10/sharesies-2.0.10.tgz && echo "53a82b258ba9c75cce517f1505542435369354ee77c8baad663f90a59f5bba72  sharesies-2.0.10.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.10.tgz" sharesies htop
+curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.12/sharesies-2.0.12.tgz && echo "eb4c3d4c7d77742811aff3028574851ba4b0b7e6116847ba962683c8bb89bfd4  sharesies-2.0.12.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.12.tgz" sharesies htop
 ```
 
-On Windows, download the file and compare what `Get-FileHash sharesies-2.0.10.tgz` prints. The sum
+On Windows, download the file and compare what `Get-FileHash sharesies-2.0.12.tgz` prints. The sum
 protects you against a file swapped on the way or later; whoever controls the GitHub
 repository could change the file and this page together.
 
-Sharing from the 2.0.10 file was tried on GitHub's test machines with Linux x64,
+Sharing from the 2.0.12 file was tried on GitHub's test machines with Linux x64,
 macOS on Apple and Intel processors and Windows x64: a program shared from a terminal,
 a guest in a second terminal and a guest in Chrome on the web page, each seeing the
-program and typing into it. Not tried there: sharing through Zellous, `bot`, `store`
-and `--sandbox`.
+program and typing into it. Not tried there: sharing through Zellous and `--sandbox`;
+for `bot` and `store` see section 8.
 
 ## 2. Check your computer
 
@@ -353,8 +353,7 @@ system really did confine it and stops if not.
 
 ### A service set up by an administrator
 
-Since 2.0.12; until the release file printed above is 2.0.12 or later, it does not
-have these commands. It works where a user's service cannot, and changes no protection of
+Since 2.0.12. It works where a user's service cannot, and changes no protection of
 the system. It needs `sudo`, and a `node` installed for the whole machine, not one
 inside a home folder, with `/opt` writable by root only, as it normally is (a `+` in
 `ls -ld /opt` means an access list, which may let others write). The

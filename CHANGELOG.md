@@ -14,6 +14,8 @@
 - A shared program or store that is stopped and started again can be reached at once:
   it no longer leaves a goodbye on the relays that closed the connection of a later
   guest.
+- `sharesies-2.0.12.tgz` SHA-256
+  `eb4c3d4c7d77742811aff3028574851ba4b0b7e6116847ba962683c8bb89bfd4`.
 
 ## 2.0.11
 
