@@ -202,9 +202,8 @@ test('atk-relay-garbage: a relay sending broken messages cannot crash the host',
 
 test('atk-relay-unasked: events nobody asked for are not held and cannot close the share', { timeout: 60000 }, async (t) => {
   const junk = (w) => Array.from({ length: 150 }, (_, i) => w.event(person(), 'junk:' + i, {}))
-  let list = null
+  const list = junk(createWorld())
   const { set, answered } = await against(t, (w, send, id) => {
-    list ??= junk(w)
     for (const event of list) send(['EVENT', id, event])
     send(['EOSE', id])
   }, { maxEvents: 100 })
