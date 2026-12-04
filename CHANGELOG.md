@@ -4,6 +4,8 @@
 
 - Under `--sandbox` the banner names the version of bubblewrap or Docker, and warns
   when it is not one the settings were tried with. The audit log records it.
+- Guide and help say that Zellous lets people type only into a program in
+  bubblewrap or Docker on Linux.
 
 ## 2.0.13
 

@@ -61,9 +61,13 @@ setTimeout(() => {
 const appFile = path.join(scratch, 'echo-app.mjs')
 fs.writeFileSync(appFile, "process.stdout.write('READY-' + (40 + 2) + '\\n')\nlet held = ''\nprocess.stdin.on('data', (d) => { held += d; const lines = held.split(/[\\r\\n]/); held = lines.pop(); for (const line of lines) if (line) process.stdout.write('GOT<' + line.toUpperCase() + '>\\n') })\n")
 
-const runHost = (words) => {
+const standIn = path.join(scratch, 'stand-in')
+fs.mkdirSync(standIn)
+fs.writeFileSync(path.join(standIn, 'bwrap'), '#!/bin/sh\n[ "$1" = --version ] && { echo "bubblewrap 0.11.1"; exit 0; }\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n', { mode: 0o755 })
+
+const runHost = (words, { before = [] } = {}) => {
   const command = [process.execPath, entry, ...words].map((w) => "'" + w + "'").join(' ')
-  const child = spawn('script', ['-qfec', command, '/dev/null'], { detached: true, cwd: scratch, env: { PATH: process.env.PATH, HOME: scratch, SHARESIES_HOME: path.join(scratch, 'home'), TERM: 'xterm', COLUMNS: '100', LINES: '30' } })
+  const child = spawn('script', ['-qfec', command, '/dev/null'], { detached: true, cwd: scratch, env: { PATH: [...before, process.env.PATH].join(path.delimiter), HOME: scratch, SHARESIES_HOME: path.join(scratch, 'home'), TERM: 'xterm', COLUMNS: '100', LINES: '30' } })
   const host = { child, text: '', exited: false }
   child.stdout.on('data', (d) => { host.text += strip(String(d)) })
   child.stderr.on('data', (d) => { host.text += strip(String(d)) })
@@ -120,22 +124,33 @@ try {
     check('the share dialog prints the command of a release file', RELEASE_FILE.test(printed), printed)
     return printed.match(/--pair (zpair1[0-9a-z]+)/)[1]
   }
-  const pairWith = async (words, { typing = false } = {}) => {
-    const host = runHost(['--pair', await openShare(), ...words])
+  const pairAnswered = async (words, where) => {
+    const host = runHost(['--pair', await openShare(), ...words], where)
     await must('the host reads the code and asks', () => host.text.includes('Type yes to continue'), 60000, host.tail)
     host.type('yes\r')
     await must('the page shows the answer', async () => (await owner.locator('#pairWords').count()) === 1, 60000, async () => host.tail() + ' | ' + await owner.locator('#pairStatus').innerText())
     const shown = (await owner.locator('#pairWords').innerText()).trim()
     check('the six words match at both ends', host.text.includes('Fingerprint: ' + shown), shown + ' | ' + host.tail())
     const dialog = (await owner.locator('#shareTerminalModal').innerText()).replace(/\s+/g, ' ')
+    return { host, dialog }
+  }
+  const pairWith = async (words, { typing = false, ...where } = {}) => {
+    const { host, dialog } = await pairAnswered(words, where)
     if (typing) await owner.locator('#pairTyping').check()
     await owner.locator('#pairConfirm').click()
     await owner.locator('#pairEnd').waitFor()
     return { host, dialog }
   }
 
+  at = 'typing without a sandbox'
+  const bare = await pairAnswered(['--input', process.execPath, appFile])
+  check('without a sandbox the page offers viewing only and says how to allow typing', await owner.locator('#pairTyping').isDisabled() && /not in a sandbox.*viewing only.*--sandbox/i.test(bare.dialog), bare.dialog)
+  await owner.locator('#pairClose').click()
+  bare.host.stop()
+
   at = 'terminal pairing'
-  const { host } = await pairWith(['--input', process.execPath, appFile], { typing: true })
+  console.log('      typing is walked with a stand-in for bubblewrap that contains nothing')
+  const { host } = await pairWith(['--input', '--sandbox', process.execPath, appFile], { typing: true, before: [standIn] })
   await must('the host takes the signed share and starts', () => /Ctrl\+C closes sharesies|Ctrl\+\]/.test(host.text), 60000, host.tail)
   await owner.locator('#pairClose').click()
   host.type('own-line\r')

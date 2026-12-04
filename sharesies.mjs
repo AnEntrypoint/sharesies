@@ -39,7 +39,8 @@ CONTAINMENT (without it an input guest acts as you on this machine):
 
 SHARE THROUGH ZELLOUS (access comes from signed grants, not invites):
   --pair <code> <app>      Pair with your own browser using the zpair1... code
-                           it shows; add --input to offer typing
+                           it shows; add --input to offer typing (Zellous allows it
+                           only with --sandbox, on Linux)
 
 FORWARD ONE LOCAL WEB APP TO ZELLOUS (the app sees guests as this computer):
   --pair <code> --forward <port>   Share 127.0.0.1:<port>, read only
