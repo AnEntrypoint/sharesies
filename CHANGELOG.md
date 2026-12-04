@@ -1,10 +1,25 @@
 # Changelog
 
-## Unreleased
+## 2.0.3
 
-- Under `--pair`, a removal, kick or ban after someone had asked to type could
-  take up to 20 seconds to reach the host: looking up their name for the question
-  replaced the subscription that listens for it. It now arrives at once.
+### Security: removals under `--pair` in 2.0.1 and 2.0.2
+
+Affected: 2.0.1 and 2.0.2. 2.0.0 has no `--pair`. Upgrade to 2.0.3.
+
+After the host asked you about someone's request to type (or for full access to a
+forwarded port), it could miss changes to the share for up to 20 seconds: looking
+up that person's name replaced the subscription that listens for them. In that
+time a viewer you or an admin had removed, kicked or banned could keep watching;
+one who could type could keep typing into the program, which in a shell without a
+sandbox is running commands as you; a person with full access to a port could
+keep sending requests. Making someone read only and ending the share were delayed
+the same way. The change now arrives at once.
+
+### Also
+
+- Install from a tag (`npx github:AnEntrypoint/sharesies#v2.0.3`): `main` takes
+  every commit as it is made, before it has been checked. The commands sharesies
+  prints name its own version's tag.
 
 ## 2.0.2
 

@@ -26,7 +26,7 @@ import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
 // unrelated package named `sharesies` is), so invites must name the GitHub repo.
-export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'
+export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION
 
 export const SHELL_WARNING = 'without a sandbox, sharing a shell with input lets every holder of an input invite run any command as you'
 

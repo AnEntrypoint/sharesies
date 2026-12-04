@@ -4,6 +4,8 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from '../sharesies.mjs'
+import { RUN_COMMAND } from './server.js'
+import { VERSION } from './version.js'
 import { TURN_FILE, TURN_PASSWORD, TURN_USERNAME, turnSetting } from './turn.js'
 
 const guide = readFileSync(new URL('../docs/guide.md', import.meta.url), 'utf8')
@@ -23,4 +25,16 @@ test('guide-turn: the TURN settings file the guide shows is accepted, and its na
   chmodSync(file, 0o600)
   assert.equal(turnSetting({ env: { SHARESIES_HOME: home } }).source, file)
   for (const name of [TURN_FILE, TURN_USERNAME, TURN_PASSWORD]) assert.ok(section.includes(name), name)
+})
+
+test('guide-tag: every install command names the release being described, not main', () => {
+  const tagged = 'npx github:AnEntrypoint/sharesies#v' + VERSION
+  assert.equal(RUN_COMMAND, tagged)
+  for (const name of ['README.md', 'docs/guide.md', 'docs/notes/supply-chain.md']) {
+    const text = readFileSync(new URL('../' + name, import.meta.url), 'utf8')
+    const commands = text.match(/npx github:AnEntrypoint\/sharesies\S*/g)
+    assert.ok(commands.length, name)
+    for (const command of commands) assert.ok(command.replace(/[`).,]+$/, '') === tagged, name + ': ' + command)
+    for (const [, branch] of text.matchAll(/--branch (\S+)/g)) assert.equal(branch, 'v' + VERSION, name)
+  }
 })
