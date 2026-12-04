@@ -1,23 +1,20 @@
 # Pending validation
 
-Pending: the hosted sharing witness on Windows and macOS arm64 (Actions run
-47380844687). 2.0.10 is tagged on 7e2043b and carries the release file. After it, not
-tagged: `bot service`, `store service` and the exit statuses (8481dd2).
+Pending, 2.0.11 (tag on a1bf794, release file SHA-256 2d789b7f31ca73d925fb644d3c62d061c2d7076b9aac1a91b9ba732b3e086285):
+the hosted install check (Actions run 47393804385; Linux x64 had passed) and sharing
+check (47393810936) of that file, and the service witness (47393678285) with room for
+every retry and each failed attempt printed. Only after the first two pass: print the
+2.0.11 file address and sum in the guide and README, add the sum to the changelog, and
+have Zellous move `SHARESIES_TAG` and `SHARESIES_SHA256`. Until then both name 2.0.10.
 
-- Release window on 7e2043b: npm test 348/348, `node --test` 348/348, 301 red and 3
+- Release window on a1bf794: npm test 373/373, `node --test` 373/373, 331 red and 3
   browser red, browser check pass, forward 1/1, installed from the commit, `npm audit`
-  clean, no stray process.
-- The file (SHA-256 53a82b258ba9c75c…), packed from the tag: installed from the release
-  into an empty cache on Linux x64, macOS arm64, macOS x64 and Windows x64 (Actions
-  run 47374575660).
-- On 8481dd2: npm test 369/369; the 111 red checks that touch `bot`, `store`, the
-  entry point or the new files (114 rows) red; no stray process. The unit was read by
-  `systemd-analyze verify` and rated 2.1 by `security --offline`. It has never been
-  started: no user service manager runs on the build host.
-- Sharing from the release file (`scripts/release/share-check.mjs`: the installed
-  command in a terminal, a guest in a second terminal, a guest in Chrome on the
-  deployed web page, public network): 10 of 10 steps on the build host; hosted Linux
-  x64 and macOS x64 passed.
+  clean, no stray process. The file, downloaded again from the release, has the packed sum.
+- Sharing from the 2.0.10 file passed on hosted Linux x64, macOS arm64 and x64 and
+  Windows x64 (run 47384048877); on Windows the checker then had to be stopped while
+  removing its folder, changed since.
+- The service files on real user managers: see `docs/notes/service-hardening.md`. A store
+  round trip on systemd 249 failed intermittently; open.
 - web/zellous-live-check.mjs against the deployed page on aa2dfd6, running the program
   installed from the 2.0.10 release file: 78 ok, pass (terminal, forwarded share, bot);
   the page prints the release file command.
