@@ -1,6 +1,8 @@
 # Pending validation
 
-Nothing is pending. The 2.0.2 window on tree 2529310 ran npm test 270/270 and
+Pending: removals heard during a name lookup (`cap-live-lookup`), the stray
+sweep (`stray-scan`), shorter terminal test deadlines, then
+`web/zellous-live-check.mjs` on the committed tree. The 2.0.2 window on tree 2529310 ran npm test 270/270 and
 the lock red checks. Last full window, on tree 55ae427: npm test 270/270,
 node scripts/red-checks.mjs 202 red, web/e2e-browser-check.mjs pass,
 web/forward-browser.mjs 1/1 and its 3 browser red checks. It covers the sharer's

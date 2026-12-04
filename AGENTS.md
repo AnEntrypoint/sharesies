@@ -16,6 +16,11 @@
   50 under load): it closes the terminal right after its exit callback.
   `src/pty-drain.js` reads what is left inside that callback (Linux only), through
   a killed `cat` because the descriptor blocks.
+- Tried 2026-12-04 and not taken: `node-datachannel` 0.33.7 aborts or segfaults
+  in `cleanup()` after a TURN gather (6 of 6, 0.32.3 none in the same probe) and
+  moves its binaries to npm platform packages, which `src/native.js` would have
+  to pin instead; `tt-native` 1.3.1 loses instant output as often as 1.1.1 (11 and
+  14 of 1600) and still passes terminal masters to other apps.
 - `tt-native` does not close PTY masters on exec, so an app gets no hangup when
   its host dies (`src/supervisor.js` kills it instead) and a host spawned under
   `tt-native` never sees its terminal hang up.
