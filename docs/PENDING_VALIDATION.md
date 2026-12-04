@@ -1,27 +1,29 @@
 # Pending validation
 
-Nothing is pending. 2.0.9 is tagged on d2fc5f9. After it, not tagged: the store on
-`wireweave`'s file store rules (pin 5db9d4d, 4f26c56).
+Nothing is pending. 2.0.10 is tagged on 7e2043b and carries the release file.
 
-- On 4f26c56: npm test 348/348. Window: the 165 rows that depend on the pin, the
-  store, forwarding or the terminal host; one was broken (`store-view-private`, its
-  safeguard line had moved), pointed at the new line and red since, no stray process.
-- zellous `scripts/ship/store-vectors.mjs` run against this tree: all ok but
-  `store-peer`, which calls `storeAnswer` without awaiting it.
-- Release window on d2fc5f9: npm test 346/346, `node --test` without a forced exit
-  346/346, web/e2e-browser-check.mjs pass, web/forward-browser.mjs 1/1, 300 red and 3
-  browser red of 303 rows, installed from the commit it answers 2.0.9 and runs
-  `store`, no stray process.
-- web/zellous-live-check.mjs against the deployed page, on the code that is in 2.0.9
-  but for its version: terminal and forwarded share with the second admin's "End
-  share" ending the program, and the bot part alone.
+- Release window on 7e2043b: npm test 348/348, `node --test` 348/348, 301 red and 3
+  browser red, browser check pass, forward 1/1, installed from the commit, `npm audit`
+  clean, no stray process.
+- The file (SHA-256 53a82b258ba9c75c…), packed from the tag: installed from the release
+  into an empty cache on Linux x64, macOS arm64, macOS x64 and Windows x64 (Actions
+  run 47374575660); a downloaded copy passed the printed check line on the build host.
+- On ee61ed9, after the documents print it: npm test 355/355, the pin red checks red.
+- Not tried: `--web` or a shared terminal from the release file on a hosted system.
+- `docs/notes/service-hardening.md` is a note, no code.
+- The store by clicks was run by Zellous (their `scripts/ship/store-live.mjs`, 9
+  checks, against ae94d74, their 09f1e25): pair, deposit, fetch from a second browser,
+  removal, audit. Not seen by clicks: a held deposit and sending a file again after the
+  store lost it.
+- web/zellous-live-check.mjs was last run on the code of 2.0.9 but for its version
+  (terminal, forwarded share, bot).
 
-Not witnessed: no page can pair with, deposit at or fetch from a store, so its guests
-were Node, over real WebRTC with relays on this machine only; no page opens a forwarded
-app yet, so its guest was Node; a GitHub event, a signature and the proxy header were
-sent to the bot by tests only, with no real proxy in front of it; no public TURN server
-has granted this host a relay, no real TURN server such as coturn has been used with
-the own TURN setting (a stand-in relays in the tests), `--sandbox` and `doctor` have
-not run against a real sandbox tool, and port takeover detection has run on Linux
-only. A HyperDHT guest that stops reading was simulated by stalling the host side
-stream, and a stalled WebRTC channel by a stand-in reporting a full buffer.
+Not witnessed: no page opens a forwarded app yet, so its guest was Node; a GitHub
+event, a signature and the proxy header were sent to the bot by tests only, with no
+real proxy in front of it; no public TURN server has granted this host a relay, no
+real TURN server such as coturn has been used with the own TURN setting (a stand-in
+relays in the tests), `--sandbox` and `doctor` have not run against a real sandbox
+tool, and port takeover detection has run on Linux only. A HyperDHT guest that stops
+reading was simulated by stalling the host side stream, and a stalled WebRTC channel
+by a stand-in reporting a full buffer.
+
