@@ -24,6 +24,8 @@
   when it is not one the settings were tried with. The audit log records it.
 - Guide and help say that Zellous lets people type only into a program in
   bubblewrap or Docker on Linux.
+- Release file `sharesies-2.0.14.tgz`, SHA-256
+  `13dbc1831722fee822face0e492ffdd964a02e7d3e7558dabd73b91c572c7f79`.
 
 ## 2.0.13
 

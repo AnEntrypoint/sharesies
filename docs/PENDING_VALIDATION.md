@@ -11,7 +11,13 @@ Since 2.0.14, not released:
   `src/zellous/relays.test.mjs`, red checks of the same names; the counts follow
   from a `scripts/maturity/window.sh` window.
 
-2.0.14, release windows and hosted runs pending; the printed file stays 2.0.13:
+2.0.14 (tag on c0011fc, release file SHA-256
+13dbc1831722fee822face0e492ffdd964a02e7d3e7558dabd73b91c572c7f79): `window.sh
+checks` 399/399 twice, `red 1/2` 183 and `red 2/2` 182 rows red; install run
+47447502439 and sharing run 47447507597 passed on all four systems, the guide's
+service commands from the file on both Ubuntu versions (47447519865). The file is
+printed. The live page with a real bubblewrap (47447513833): every step passed but
+one whose wording Zellous had changed that hour; run again after the fix.
 
 - `release-live-sandbox.yml` (by hand): the deployed Zellous page against the
   released file with the real bubblewrap of a hosted runner, throwaway
