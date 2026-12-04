@@ -10,7 +10,7 @@ and README, add the sum to the changelog, and have Zellous move `SHARESIES_TAG` 
 Not released: no goodbye from a stopping host, `system-service`, `webrtc-binary`. The
 guide's installation commands for the system service have not been run as written.
 
-- Windows on 74b6401: `window.sh checks` (npm test 384/384, `node --test` 384/384,
+- Gate windows on 74b6401: `window.sh checks` (npm test 384/384, `node --test` 384/384,
   browser check pass, forward 1/1, 3 browser red, installed from the commit, `npm audit`
   clean), `red 1/2` 173 and `red 2/2` 172 rows red, no stray process in any.
 - Service units on real user and system managers: run 47399023648, four jobs passed.
