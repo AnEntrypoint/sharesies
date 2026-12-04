@@ -387,6 +387,8 @@ const CHECKS = [
   ["idle-unanswered","src/zellous/relays.js","    if (!answered) watch.lost = true\n","","src/zellous/relays.test.mjs","idle-unanswered:"],
   ["stun-host","src/rtc-node.js","signalingSeed, relays, iceServers = STUN_SERVERS } = {}) {","signalingSeed, relays, iceServers } = {}) {","src/stun.test.mjs","stun-host:"],
   ["stun-web","web/src/rtc-browser.js","iceServers: STUN_SERVERS, ","","src/stun.test.mjs","stun-web:"],
+  ["term-pair-danger","src/zellous/prompts.js","    ...withoutSandbox(who),\n","","src/zellous/pairing.test.mjs","term-pair-danger:"],
+  ["term-pair-danger-asked","src/zellous/pair.js","scopes, port, sandbox }","scopes, port }","src/zellous/pairing.test.mjs","term-pair-danger-asked:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

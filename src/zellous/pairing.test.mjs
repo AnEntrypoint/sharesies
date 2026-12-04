@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { checkDelegation, createAnswer, encodePairCode, fingerprint, pairId, pairMac, parsePairCode } from './pairing.js'
 import { pairHost } from './pair.js'
-import { confirmOnTerminal } from './prompts.js'
+import { confirmOnTerminal, pairingSummary } from './prompts.js'
 import { KIND, contentOf, dTag, sign } from './events.js'
 import { createRelaySet } from './relays.js'
 import { createWorld, person, startRelays } from './fixtures.mjs'
@@ -55,6 +55,24 @@ test('term-pair-reverse: nothing is published unless the person at this machine 
   assert.equal(net.relays[0].events.length, 0)
   await assert.rejects(confirmOnTerminal(shown, { input: { isTTY: false } }), /typing at a terminal/)
   net.close()
+})
+
+test('term-pair-danger: before sharing with input and no sandbox the question says what typing there means', () => {
+  const who = { npub: 'npub1x', name: '', cap: 'terminal', scopes: ['view', 'input'] }
+  assert.match(pairingSummary({ ...who, sandbox: { active: false, dangerConfirmed: true } }), /no sandbox \(--danger-shell\): whoever you let type acts as you on this machine/)
+  assert.match(pairingSummary({ ...who, sandbox: { active: false, dangerConfirmed: false } }), /watch only/)
+  assert.doesNotMatch(pairingSummary({ ...who, sandbox: { active: true, kind: 'bwrap' } }), /no sandbox/)
+  assert.doesNotMatch(pairingSummary({ ...who, scopes: ['view'], sandbox: { active: false } }), /no sandbox/)
+})
+
+test('term-pair-danger-asked: the host hands the question what contains the program', { timeout: 30000 }, async (t) => {
+  const net = await startRelays()
+  t.after(() => net.close())
+  const code = makeCode(person().pubkey, [net.urls[0]])
+  const sandbox = { active: false, kind: null, dangerConfirmed: true }
+  let shown = null
+  await assert.rejects(pairHost({ code: code.text, cap: 'terminal', label: 'bash', scopes: ['view', 'input'], sandbox, confirm: async (who) => { shown = who; return false } }), /refused/)
+  assert.deepEqual(shown.sandbox, sandbox)
 })
 
 test('pair-flow: the host answers a code and takes the delegation the browser signs for it', { timeout: 30000 }, async () => {

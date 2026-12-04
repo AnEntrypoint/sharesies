@@ -162,9 +162,15 @@ try {
 
   at = 'typing without a sandbox'
   const bare = await pairAnswered(['--input', appNode, appFile])
-  check('without a sandbox the page offers viewing only and says how to allow typing', await owner.locator('#pairTyping').isDisabled() && /not in a sandbox.*viewing only.*--sandbox/i.test(bare.dialog), bare.dialog)
+  check('without a sandbox or the danger flag the page lets people watch only and says how to allow typing', await owner.locator('#pairTyping').isDisabled() && /not in a sandbox.*only watch.*--sandbox.*--danger-shell/i.test(bare.dialog), bare.dialog)
   await owner.locator('#pairClose').click()
   bare.host.stop()
+
+  at = 'typing accepted without a sandbox'
+  const accepted = await pairAnswered(['--input', '--danger-shell', appNode, appFile])
+  check('with the danger flag the page offers typing and says what it means', await owner.locator('#pairTyping').isEnabled() && /not sandboxed.*acts as you/i.test(accepted.dialog), accepted.dialog)
+  await owner.locator('#pairClose').click()
+  accepted.host.stop()
 
   at = 'terminal pairing'
   console.log(REAL ? '      typing is walked with the bubblewrap of this machine' : '      typing is walked with a stand-in for bubblewrap that contains nothing')

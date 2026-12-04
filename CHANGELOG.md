@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Zellous now also lets people type into a program shared with `--input
+  --danger-shell` and no sandbox, and warns them. Guide and help say so, and the
+  question asked before pairing now says what typing there means.
 - `--web`, a paired terminal share, a store, `doctor` and the browser client ask two
   STUN servers (Google and Cloudflare) in place of four from three companies.
 - A paired share, a bot and a store keep their policy subscription open instead of

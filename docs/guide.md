@@ -179,9 +179,11 @@ The Zellous screens for this are still being built, so their wording may differ.
 1. In Zellous, ask for a pairing code. It starts with `zpair1` and lasts five
    minutes.
 2. Run `npx github:AnEntrypoint/sharesies#v2.0.14 --pair <code> htop`. Add `--input` if
-   anyone should be able to type, and `--sandbox` with it: Zellous lets people type
-   only into a program that runs in bubblewrap or Docker on Linux. Anything else,
-   also with `--danger-shell`, gets viewing only there.
+   anyone should be able to type, with one of two things beside it. `--sandbox` on
+   Linux runs the program in bubblewrap or Docker. `--danger-shell` shares it with
+   no sandbox, on any system: whoever you let type then acts as you on that
+   machine, and Zellous warns them of it. With neither, or under another sandbox,
+   people can only watch.
 3. sharesies shows whose code it is. Type `yes` only if that is you. Never run a
    code someone else sent you: its owner would control the share.
 4. It then shows six words. Confirm in Zellous only if Zellous shows the same

@@ -6,6 +6,13 @@ import { policy } from 'wireweave'
 import { plainText } from 'wireweave/terminal-filter'
 import { sensitiveService } from '../forward/rules.js'
 
+const withoutSandbox = (who) => {
+  if (who.cap !== 'terminal' || !who.scopes.includes('input') || who.sandbox?.active) return []
+  return [who.sandbox?.dangerConfirmed
+    ? 'There is no sandbox (--danger-shell): whoever you let type acts as you on this machine.'
+    : 'There is no sandbox and no --danger-shell: Zellous will let people watch only.']
+}
+
 export function pairingSummary(who) {
   const gives = {
     terminal: who.scopes.includes('input') ? 'watch this terminal, and type into it after you confirm each person here' : 'watch this terminal',
@@ -16,6 +23,7 @@ export function pairingSummary(who) {
     '  ' + who.npub,
     '  published name: ' + (who.name || '(none)'),
     'That person controls the share, and people they grant can ' + gives + '.',
+    ...withoutSandbox(who),
     ...(who.cap === 'forward' && sensitiveService(who.port) ? ['Warning: port ' + who.port + ' is usually ' + sensitiveService(who.port) + '.'] : []),
     'Run this only with a code you made yourself.'
   ].join('\n')

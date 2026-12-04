@@ -151,8 +151,9 @@ install script and native binary.
 
 `sharesies --pair <code> <app>` takes the `zpair1...` code your own Zellous page
 shows, asks you to confirm whose it is, and then lets in only people who hold a
-signed grant. Such a share does not use HyperDHT. `--input` offers typing, which Zellous allows only together with
-`--sandbox` on Linux (bubblewrap or Docker); you still confirm each person at this
+signed grant. Such a share does not use HyperDHT. `--input` offers typing, which Zellous allows together with
+`--sandbox` on Linux (bubblewrap or Docker), or with `--danger-shell` and no
+sandbox, where whoever types acts as you; you still confirm each person at this
 terminal with `Ctrl+]` then `y`. No invites are printed. Zellous's own half is
 not released yet. Details: `docs/notes/zellous-p3-differences.md`.
 

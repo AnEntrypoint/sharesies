@@ -20,7 +20,7 @@ export async function pairHost({ code: text, cap, label, scopes, port, dht = '',
   if (typeof confirm !== 'function') throw new Error('pairing needs a confirmation at this machine')
   const found = createRelaySet(code.relays, { WebSocketImpl })
   try {
-    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await profileName(found, code.user), cap, label, scopes, port }
+    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await profileName(found, code.user), cap, label, scopes, port, sandbox }
     if ((await confirm(who)) !== true) throw new Error('pairing refused at this machine')
     const sessionKey = generateSecretKey()
     const session = randomSessionId()

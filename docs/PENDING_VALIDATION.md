@@ -2,6 +2,8 @@
 
 Since 2.0.14, not released:
 
+- The pairing question says what typing without a sandbox means: witnesses and red
+  checks `term-pair-danger`, `term-pair-danger-asked`.
 - Two STUN servers: witnesses `stun-host`, `stun-web`, `turn-servers`, red checks
   `stun-host`, `stun-web`, `turn-servers`, `turn-granted`; a connection through public
   STUN follows from a live check.

@@ -29,7 +29,8 @@ WHO MAY DO WHAT:
   --expires <time>         Stop sharing after 30m, 2h, 1d ... (default 4h, max 7d)
   --key <32+ characters>   Same invites and host key on every run
   --identity <file>        Keep the host key in this file (created if missing)
-  --danger-shell           Share a shell with input without a sandbox
+  --danger-shell           Share a shell with input without a sandbox (through
+                           Zellous, typing into any program without one)
 
 CONTAINMENT (without it an input guest acts as you on this machine):
   --sandbox                Run the app in bubblewrap or docker,
@@ -39,8 +40,8 @@ CONTAINMENT (without it an input guest acts as you on this machine):
 
 SHARE THROUGH ZELLOUS (access comes from signed grants, not invites):
   --pair <code> <app>      Pair with your own browser using the zpair1... code
-                           it shows; add --input to offer typing (Zellous allows it
-                           only with --sandbox, on Linux)
+                           it shows; add --input to offer typing (Zellous also
+                           wants --sandbox on Linux, or --danger-shell)
 
 FORWARD ONE LOCAL WEB APP TO ZELLOUS (the app sees guests as this computer):
   --pair <code> --forward <port>   Share 127.0.0.1:<port>, read only
