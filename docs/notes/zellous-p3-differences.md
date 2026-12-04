@@ -105,6 +105,9 @@ ignored. A page that gets no answer is closed and its id is not used again, so a
 late answer cannot finish a later read (`cap-pager-retire`). When anything is read
 has not changed.
 
+Since 2.0.7 the default list, which comes from wireweave, has `x.kojira.io` in its
+place (zellous `docs/notes/relays.md`).
+
 ## Attack pass on the host
 
 - A guest's delegation event is added to the relay set only once that guest is
