@@ -11,7 +11,11 @@ import { createWorld, fakeRelays, fakeSurface } from './fixtures.mjs'
 const PEER = 'b'.repeat(64)
 
 test('term-sandbox-report: the host says what contains it, and never calls an unwitnessed sandbox witnessed', () => {
-  assert.deepEqual(sandboxReport({ kind: 'bwrap' }, { shell: true, dangerShell: true }), { active: true, kind: 'bwrap', witnessed: false, shell: true, dangerConfirmed: false })
+  assert.deepEqual(sandboxReport({ kind: 'chroot' }, { shell: true, dangerShell: true, platform: 'linux' }), { active: true, kind: 'chroot', witnessed: false, shell: true, dangerConfirmed: false })
+  for (const kind of ['bwrap', 'docker']) {
+    assert.equal(sandboxReport({ kind }, { shell: true, platform: 'linux' }).witnessed, true, kind)
+    assert.equal(sandboxReport({ kind }, { shell: true, platform: 'darwin' }).witnessed, false, kind)
+  }
   assert.deepEqual(sandboxReport(null, { shell: true, dangerShell: true }), { active: false, kind: null, witnessed: false, shell: true, dangerConfirmed: true })
 })
 

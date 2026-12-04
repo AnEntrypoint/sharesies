@@ -417,13 +417,21 @@ they can read your files and keys, send them away, delete things, install
 software and reach machines on your network. They can also change the log of what
 happened. The new empty folder and the cleaned environment do not stop this.
 
-`--sandbox` runs the program inside bubblewrap, firejail or Docker, without
-network, and refuses to share if none of them starts. Run `doctor` first: it must
-say `ok` for at least one. What the boxed program prints is also cleaned before
-your own terminal shows it, so it cannot set your clipboard or your window title;
-programs that ask the terminal questions get no answer. Even then the program can read some system files, a
-sandbox can have faults, and this project has not yet verified its settings
-against the real tools.
+Use 2.0.13 or later for this. `--sandbox` runs the program inside bubblewrap or
+Docker, without network, and refuses to share if neither starts. Run `doctor` first: it must say `ok` for at
+least one. What the boxed program prints is also cleaned before your own terminal
+shows it, so it cannot set your clipboard or your window title; programs that ask
+the terminal questions get no answer. Even then the program can read some system
+files (with bubblewrap `/usr` and `/etc`), and a sandbox can have faults.
+firejail is not offered any more: set up as sharesies set it up, a guest inside
+could reach the Docker socket and other sockets of yours.
+
+On GitHub's test machines with Ubuntu 22.04 and a newer Ubuntu, a guest typing
+into a shell in either box failed to read the sharer's home or other programs, to
+write outside the working folder, to reach the network or Docker, to signal or
+write into anything outside, to act on the sharer's terminal, or to leave something
+running. **That does not cover your machine**: your versions, settings, a Docker
+image of your choosing, macOS or Windows, or a fault in the tool or the system.
 
 ### Do not share a shell with input
 

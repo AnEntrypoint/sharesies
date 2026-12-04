@@ -32,7 +32,7 @@ WHO MAY DO WHAT:
   --danger-shell           Share a shell with input without a sandbox
 
 CONTAINMENT (without it an input guest acts as you on this machine):
-  --sandbox                Run the app in bubblewrap, firejail or docker,
+  --sandbox                Run the app in bubblewrap or docker,
                            whichever works here; refuse to share if none does
   --sandbox-kind <name>    Require one of ${SANDBOX_KINDS.join(', ')}
   --sandbox-image <image>  Docker image, already pulled (default debian:stable-slim)

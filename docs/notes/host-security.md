@@ -69,7 +69,7 @@ safeguard and requires the named test to fail.
 | A10 | Another browser guest writes into my terminal | Frames from peers other than the host key are ignored | none known | `host-key` |
 | A11 | The shared program reads host secrets | The child gets an allow list of variables, a fresh empty `HOME` and, unless `--cwd` is given, a fresh empty working directory | **Not a sandbox.** The program runs as the host user: absolute paths, `/proc/<host pid>/environ`, the network and the audit log are all reachable by anyone who can make it run commands | `env-scrub`, `jail` |
 | A12 | A shell is shared with input by accident | Sharing a shell with any input invite is refused unless `--sandbox` is active or `--danger-shell` is given | Detection is by program name. Editors, pagers and REPLs can start shells, so an input invite to them is the same as a shell | `shell-confirm` |
-| A17 | The host believes the app is contained when it is not | `--sandbox` starts a trial program in bubblewrap, firejail or docker before sharing and refuses to share if none runs it; the banner and audit log name the one used | The trial shows the sandbox starts, not that it holds. Strength is the tool's own | `sandbox-missing`, `sandbox-probe` |
+| A17 | The host believes the app is contained when it is not | `--sandbox` starts a trial program in bubblewrap or docker before sharing and refuses to share if none runs it; the banner and audit log name the one used | The trial shows the sandbox starts, not that it holds on this machine; `sandbox-witness.md` says where the settings held. Strength is the tool's own | `sandbox-missing`, `sandbox-probe`, `sandbox-withdrawn`, `sandbox-own-terminal` |
 | A18 | A hostile host attacks its guests: sequences that loop the terminal for ever, huge sizes, sessions in the background drawing over the one in front, terminal modes left on, fragments that never complete, malformed records | Repeat counts are cut to 500 and other parameters to 65535, the web guest clamps sizes to 500 by 200, background output waits until its session is in front, leaving a session switches terminal modes off, and no guest or host keeps fragments from the channel it never reads | The host chooses what the screen says, and receives whatever is typed into its session. Floods slow the guest that watches them | `atk-background-screen`, `atk-terminal-*`, `atk-host-*`, `atk-fragments-*` |
 | A19 | The sharer's TURN password leaks into a log, a report, the screen or the shared program | It is read from a file only the sharer may read, or from the environment; an address carrying it is refused; errors never quote settings; the shared program's environment never gets it; guests are never sent it | An uncontained shared program runs as the sharer and can read the file and the host process environment. The TURN server learns addresses and volume | `turn-*` |
 | A20 | A removal reaches the relays but not the host, because another read took over the listening subscription | Only the grants read owns that subscription; one-off reads such as a name lookup close their own | A relay that does not push to open subscriptions is caught only by the next read, up to 20 s later | `cap-live-lookup` |
@@ -100,14 +100,12 @@ directory and fresh HOME writable:
 | Tool | Reads it can still make |
 | --- | --- |
 | bubblewrap | `/usr`, `/etc` and the system library directories, read only |
-| firejail | every world readable file outside your home, read only |
 | docker | only the image and the working directory, mounted at `/work` |
 
 A sandbox is not a guarantee against a kernel or sandbox escape. `--cwd` makes
-that directory writable inside it. The build host has no working sandbox
-(bubblewrap lacks user namespaces, firejail is absent, no docker daemon), so the
-three command lines are tested with stand-ins and **have not been witnessed
-against the real tools**.
+that directory writable inside it. The build host has no working sandbox, so its
+tests use stand-ins; both command lines were tried against the real tools on hosted
+Ubuntu runners (`sandbox-witness.md`). firejail was withdrawn after that trial.
 
 ## Revocation timing
 

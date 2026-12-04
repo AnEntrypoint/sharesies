@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-22.04]
-        kind: [bwrap, firejail, docker]
+        kind: [bwrap, docker]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -33,7 +33,6 @@ jobs:
           sudo chown "$(id -u):$(id -g)" /srv/sharesies-sandbox-check
           case "$KIND" in
             bwrap) sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap ;;
-            firejail) sudo apt-get update -qq && sudo apt-get install -y -qq firejail ;;
             docker) docker pull -q node:22-bookworm-slim ;;
           esac
       - shell: bash

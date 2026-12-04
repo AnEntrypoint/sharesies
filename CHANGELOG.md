@@ -1,11 +1,25 @@
 # Changelog
 
-## Unreleased
+## 2.0.13
 
-- **Security, `--sandbox`:** what a contained program printed reached the sharer's
-  own terminal unfiltered, so a guest inside the sandbox could set the sharer's
-  clipboard or send their terminal other control sequences. It is now filtered as
-  guests' copies are.
+### Security: `--sandbox` in 2.0.0 to 2.0.12
+
+Upgrade to 2.0.13. Tried against the real tools for the first time:
+
+- **firejail let a guest out.** Inside it a guest could use the docker socket (root
+  on the machine if you are in the docker group), sockets in `/tmp` where `tmux` and
+  ssh agents keep theirs, and other sockets of yours, and could keep the share open
+  after the shell had gone. firejail was also picked by itself where bubblewrap did
+  not start. It is not offered any more. If you shared input with someone you do not
+  trust under firejail, treat what your account could reach as exposed.
+- Under any sandbox, what the contained program printed reached your own terminal
+  unfiltered, so a guest could set your clipboard or send your terminal other
+  control sequences. It is now filtered as guests' copies are.
+- bubblewrap and docker stopped every attempt on GitHub's Ubuntu 22.04 and a newer
+  Ubuntu (`docs/notes/sandbox-witness.md`). That does not cover your machine.
+
+### Also
+
 - A newer `wireweave`: presence is read in the order its sender gave it, so a guest
   is no longer cut off by an old goodbye that a slow relay hands over late.
 - The commands that write a service file, in the guide and printed by the program,

@@ -80,7 +80,7 @@ npx github:AnEntrypoint/sharesies#v2.0.12 --input --danger-shell --shell   # a s
 | `--cwd dir`, `--pass-env NAME` | what the app can see by default |
 | `--audit-log file`, `--audit-content` | log of joins, leaves, input counts and refusals; typed content only on request |
 | `--identity file` | keep the host key (automatic with `--key`) |
-| `--sandbox`, `--sandbox-kind name`, `--sandbox-image ref` | run the app in bubblewrap, firejail or docker |
+| `--sandbox`, `--sandbox-kind name`, `--sandbox-image ref` | run the app in bubblewrap or docker |
 | `--danger-shell` | share a shell with input without a sandbox |
 | `--turn url`, `--turn-config file` | your own TURN server for `--web` and `--pair` ([guide](docs/guide.md#your-own-turn-server)) |
 | `--bootstrap host:port` | use a private DHT (host and guests) |
@@ -274,9 +274,8 @@ Read [the host threat model](docs/notes/host-security.md). In short: an invite i
 a bearer secret, and a read-only guest sees everything on screen.
 
 **Without a sandbox, an input guest acts as you on your machine.** The scrubbed
-environment and empty directory are not a sandbox. `--sandbox` uses bubblewrap,
-firejail or docker if one of them works, says which, and refuses to share if none
-does. A shell with an input invite is refused unless `--sandbox` is active or you
+environment and empty directory are not a sandbox. `--sandbox` uses bubblewrap
+or docker if one of them works, says which, and refuses to share if neither does. A shell with an input invite is refused unless `--sandbox` is active or you
 type `--danger-shell`.
 
 ---

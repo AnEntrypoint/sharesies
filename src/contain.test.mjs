@@ -22,14 +22,19 @@ const BROKEN = 'echo "no permission to create a namespace" >&2; exit 1'
 
 test('sandbox: nothing usable refuses and says what was found', posix, (t) => {
   const { env } = tools(t, { bwrap: BROKEN })
-  assert.throws(() => findSandbox('auto', { env }), /nothing was shared.*bubblewrap: no permission.*firejail: not installed.*docker: not installed/)
+  assert.throws(() => findSandbox('auto', { env }), /nothing was shared.*bubblewrap: no permission.*docker: not installed/)
   assert.throws(() => findSandbox('chroot', { env }), /unknown sandbox/)
 })
 
 test('sandbox: one that cannot start is passed over for one that can', posix, (t) => {
-  const { env } = tools(t, { bwrap: BROKEN, firejail: RUNS_AFTER_DASHES })
-  assert.equal(findSandbox('auto', { env, userHome: '/home/someone' }).title, 'firejail')
-  assert.throws(() => findSandbox('firejail', { env, userHome: os.tmpdir() }), /--cwd cannot be inside it/)
+  const { env } = tools(t, { bwrap: BROKEN, docker: 'exit 0' })
+  assert.equal(findSandbox('auto', { env }).title, 'docker')
+})
+
+test('sandbox-withdrawn: firejail is neither picked nor taken when asked for, even where it starts', posix, (t) => {
+  const { env } = tools(t, { firejail: RUNS_AFTER_DASHES })
+  assert.throws(() => findSandbox('auto', { env }), /no usable sandbox, nothing was shared/)
+  assert.throws(() => findSandbox('firejail', { env }), /not offered any more.*docker socket.*nothing was shared/)
 })
 
 test('sandbox: the app is started through the sandbox with no network and no capabilities', posix, async (t) => {

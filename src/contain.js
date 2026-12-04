@@ -5,11 +5,16 @@ import { randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 
 export const DEFAULT_IMAGE = 'debian:stable-slim'
-export const WITNESSED_SANDBOXES = Object.freeze([])
+export const WITNESSED_SANDBOXES = Object.freeze(['bwrap', 'docker'])
+const WITNESSED_PLATFORM = 'linux'
+const WITHDRAWN = {
+  firejail: 'firejail is not offered any more: set up as sharesies set it up, a guest inside could use the docker socket and other sockets of yours'
+}
 
-export function sandboxReport(sandbox, { shell, dangerShell }) {
+export function sandboxReport(sandbox, { shell, dangerShell, platform = process.platform }) {
   const kind = sandbox?.kind ?? null
-  return { active: !!kind, kind, witnessed: WITNESSED_SANDBOXES.includes(kind), shell: !!shell, dangerConfirmed: !kind && !!dangerShell }
+  const witnessed = platform === WITNESSED_PLATFORM && WITNESSED_SANDBOXES.includes(kind)
+  return { active: !!kind, kind, witnessed, shell: !!shell, dangerConfirmed: !kind && !!dangerShell }
 }
 const PROBE_TIMEOUT_MS = 15000
 const SYSTEM_DIRS = ['/bin', '/sbin', '/lib', '/lib32', '/lib64']
@@ -45,16 +50,6 @@ function bubblewrap(file, { command, args, home, cwd }) {
   }
 }
 
-function firejail(file, { command, args, home, cwd, userHome }) {
-  if (!path.relative(userHome, cwd).startsWith('..')) throw new Error('firejail hides your home directory, so --cwd cannot be inside it')
-  const writable = [...new Set([home, cwd])].map((dir) => '--read-write=' + dir)
-  return {
-    command: file,
-    args: ['--quiet', '--noprofile', '--net=none', '--caps.drop=all', '--nonewprivs', '--noroot', '--seccomp', '--private-dev',
-      '--read-only=/', ...writable, '--blacklist=' + userHome, '--blacklist=/run/user', '--', command, ...args]
-  }
-}
-
 function docker(file, { command, args, cwd, env, image, tty }) {
   const name = 'sharesies-' + randomBytes(8).toString('hex')
   const user = process.getuid ? ['--user', process.getuid() + ':' + process.getgid()] : []
@@ -70,7 +65,6 @@ function docker(file, { command, args, cwd, env, image, tty }) {
 
 const KINDS = {
   bwrap: { title: 'bubblewrap', binary: 'bwrap', build: bubblewrap },
-  firejail: { title: 'firejail', binary: 'firejail', build: firejail },
   docker: { title: 'docker', binary: 'docker', build: docker }
 }
 
@@ -96,6 +90,7 @@ function attempt(kind, { env, userHome, image }) {
 }
 
 export function findSandbox(wanted = 'auto', { env = process.env, userHome = os.homedir(), image = DEFAULT_IMAGE } = {}) {
+  if (Object.hasOwn(WITHDRAWN, wanted)) throw new Error(WITHDRAWN[wanted] + '; nothing was shared')
   if (wanted !== 'auto' && !KINDS[wanted]) throw new Error('unknown sandbox "' + wanted + '": use auto, ' + SANDBOX_KINDS.join(', '))
   const reasons = []
   for (const kind of wanted === 'auto' ? SANDBOX_KINDS : [wanted]) {

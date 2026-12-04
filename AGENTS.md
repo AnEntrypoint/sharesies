@@ -14,9 +14,13 @@
 - `node scripts/red-checks.mjs [id ...]` removes one safeguard at a time and
   requires its test to pass first and fail without it. It edits source files in
   place and restores them.
-- The build host has no working sandbox: `bwrap` lacks user namespaces,
-  firejail is absent and no docker daemon runs. `src/contain.test.mjs` uses
-  stand-ins.
+- The build host has no working sandbox: `bwrap` lacks user namespaces and no
+  docker daemon runs. `src/contain.test.mjs` uses stand-ins; the real tools are
+  tried by `release-sandbox.yml` (`docs/notes/sandbox-witness.md`). Do not run its
+  probe on a real machine: it writes into every terminal it can open.
+- A change to a `--sandbox` command line needs that workflow again before
+  `WITNESSED_SANDBOXES` may keep naming the tool.
+- firejail's `--read-only=/` leaves every unix socket usable.
 - Separate processes on a local HyperDHT testnet often fail to connect on the
   build host (plain hyperdht shows it too). Tests keep guests in the process
   that owns the testnet.

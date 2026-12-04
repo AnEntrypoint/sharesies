@@ -107,7 +107,7 @@ const CHECKS = [
   ['fwd-pair-only', 'src/forward/serve.js', 'if (!opts.pair) throw new Error(\'forwarding is shared only through Zellous: add --pair <code>\')', '', 'src/forward/serve.test.mjs', 'fwd-pair-only'],
   ['fwd-lifetime', 'src/forward/serve.js', 'if (expiresMs > MAX_EXPIRY_MS) throw new Error(\'a forwarding share lasts at most 24 hours\')', '', 'src/forward/serve.test.mjs', 'fwd-lifetime'],
   ['cap-overflow', 'src/zellous/relays.js', 'return overflowed ? 0 : results.filter(Boolean).length', 'return results.filter(Boolean).length', 'src/zellous/relays.test.mjs', 'cap-overflow'],
-  ['term-sandbox-report', 'src/contain.js', 'witnessed: WITNESSED_SANDBOXES.includes(kind)', 'witnessed: !!kind', 'src/zellous/announce.test.mjs', 'term-sandbox-report'],
+  ['term-sandbox-report', 'src/contain.js', 'WITNESSED_SANDBOXES.includes(kind)\n', '!!kind\n', 'src/zellous/announce.test.mjs', 'term-sandbox-report'],
   ['term-sandbox-announce', 'src/zellous/host.js', ', ...(sandbox ? { sandbox } : {}) }', '  }', 'src/zellous/announce.test.mjs', 'term-sandbox-announce'],
   ['cap-challenge', 'src/zellous/handshake.js', 'if (!HEX64.test(peerKey) || answer.content !== peerKey) return { reason: \'answer from another connection\' }', '', 'src/zellous/handshake.test.mjs', 'cap-challenge'],
   ['cap-guestkey', 'src/zellous/handshake.js', 'if (event.created_at > seconds + SKEW_S || c.exp > event.created_at + MAX_GUEST_S + 60) return null', '', 'src/zellous/handshake.test.mjs', 'cap-guestkey'],
@@ -366,7 +366,9 @@ const CHECKS = [
   ["sandbox-own-terminal","src/session.js","this.ownTerminal = contained ? createTerminalFilter() : (data) => data","this.ownTerminal = (data) => data","src/contain.test.mjs","sandbox-own-terminal:"],
   ["sandbox-own-terminal-wired","src/server.js","    contained: !!sandbox,\n","","src/contain.test.mjs","sandbox-own-terminal:"],
   ["pin-sandbox-verdict","scripts/release/sandbox-attempts.mjs","const ok = succeeded !== contained","const ok = true","scripts/release/release.test.mjs","pin-sandbox-verdict:"],
-  ["pin-sandbox-untried","scripts/release/sandbox-attempts.mjs","if (typeof succeeded !== 'boolean') return","if (false) return","scripts/release/release.test.mjs","pin-sandbox-verdict:"]
+  ["pin-sandbox-untried","scripts/release/sandbox-attempts.mjs","if (typeof succeeded !== 'boolean') return","if (false) return","scripts/release/release.test.mjs","pin-sandbox-verdict:"],
+  ["sandbox-withdrawn","src/contain.js","if (Object.hasOwn(WITHDRAWN, wanted)) throw","if (false) throw","src/contain.test.mjs","sandbox-withdrawn:"],
+  ["term-sandbox-platform","src/contain.js","platform === WITNESSED_PLATFORM && ","","src/zellous/announce.test.mjs","term-sandbox-report"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2))

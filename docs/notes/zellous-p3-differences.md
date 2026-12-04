@@ -23,8 +23,10 @@ Zellous has to match these, or say what it wants instead.
 
 The host puts `sandbox: {active, kind, witnessed, shell, dangerConfirmed}` in
 its pairing answer (outside the MAC input, covered by the event signature) and in
-every `WATCHERS` frame of a terminal share. `witnessed` is false for every kind
-until one has run against the real tool; `dangerConfirmed` means `--danger-shell`
+every `WATCHERS` frame of a terminal share. From 2.0.13 `witnessed` is true
+for `bwrap` and `docker` on Linux, tried against the real tools on hosted runners
+(`sandbox-witness.md`), and false elsewhere; it says nothing about the sharer's own
+versions or settings. `firejail` is no longer a kind. `dangerConfirmed` means `--danger-shell`
 was given and nothing contains the app. Zellous should offer shell input only
 when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
 

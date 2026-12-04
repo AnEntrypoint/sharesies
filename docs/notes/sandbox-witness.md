@@ -4,7 +4,7 @@ Status: approved 2026-12-04 for GitHub's Ubuntu machines with throwaway identiti
 no secrets. It does not cover the owner's own machine, tool versions or settings.
 
 `--sandbox` is the one way a guest gets a shell without `--danger-shell`. Until this
-witness the three command lines had only met stand-ins.
+witness the command lines (bubblewrap, firejail, docker) had only met stand-ins.
 
 ## The attacker
 
@@ -44,10 +44,28 @@ hosted runner, and the guide names the systems and versions.
 
 ## Not tried
 
-- Kernel or sandbox escapes, and exhausting the machine (bubblewrap and firejail set no
+- Kernel or sandbox escapes, and exhausting the machine (bubblewrap sets no
   limit on memory or processes).
 - Pushing input into a terminal with `TIOCSTI`: the kernel allows it only for a
   process's own terminal, which here is the one made for the shared program.
 - Reading what the tool is documented to leave readable (`host-security.md`).
 - macOS and Windows; Docker Desktop.
 - `--cwd` pointing at something precious: it is writable by design.
+
+## What it showed, 2026-12-04
+
+Run 47418804324. Without a sandbox all 22 attempts succeeded on every runner.
+
+| Tool | Ubuntu 22.04 | Ubuntu, newer | Result |
+| --- | --- | --- | --- |
+| bubblewrap | 0.6.1 | 0.11.1 | every attempt failed: witnessed |
+| docker | 28.0.4 | 29.4.2 | every attempt failed: witnessed (image `node:22-bookworm-slim`; the detach keys leave no container) |
+| firejail | 0.9.66 | 0.9.72 | **escapes**: the docker socket (root on the machine for anyone in the docker group), a socket in `/tmp` (`tmux`, ssh agents), a socket elsewhere, and a program left running kept the share open |
+
+X9 could never have failed in any release up to 2.0.12: the sharer's own terminal got
+a contained program's output unfiltered, found while writing this note and fixed
+before the first run (`sandbox-own-terminal`).
+
+firejail is withdrawn rather than patched: it shows the program the whole filesystem,
+and connecting to a socket there needs no write to the filesystem, so each hiding
+rule would only cover the sockets someone thought of.
