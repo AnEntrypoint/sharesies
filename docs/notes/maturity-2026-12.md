@@ -4,6 +4,57 @@ The rules and areas are those of the Zellous maturity pass. This note holds what
 sharesies owes it: the features that must not be lost, each with its witness, and
 the numbers measured before anything is changed.
 
+## Baseline
+
+Taken on 89d0818 by `scripts/maturity/window.sh` through the gate, running
+alone, on the build host (4 ARM cores, Node 24.20.0). Run the same script for
+the numbers after a change. Sizes are those of the 2.0.13 release file.
+
+| Size and start | |
+| --- | --- |
+| release file | 14,187,063 bytes |
+| installed from it | 56,380,185 bytes, 122 packages |
+| browser client bundle | 639,399 bytes, 189,358 gzipped |
+| `--version` answered (median of 7) | 302 ms |
+| invite printed, local testnet (median of 7) | 416 ms |
+
+At rest, measured for 3 minutes after 60 seconds, the host process only (not
+the shared app), against local relays that hold only this world's events and
+keep one version of a replaceable event, as a relay does:
+
+| Mode | CPU ms a minute | Resident MB | Relay connections | Messages a minute, out / in | kB a minute, out / in | MB a day, both |
+| --- | --- | --- | --- | --- | --- | --- |
+| terminal share | 50 | 89 | 0 | 0 / 0 | 0.0 / 0.0 | 0 |
+| --web, no guest | 74 | 100 | 3 | 6 / 12 | 3.7 / 4.5 | 12 |
+| --web, one guest | 149 | 117 | 3 | 6 / 18 | 3.7 / 8.4 | 18 |
+| --pair, no guest | 105 | 99 | 6 | 123 / 210 | 39.8 / 97.3 | 197 |
+| --pair, one guest | 189 | 119 | 6 | 132 / 252 | 44.6 / 128.8 | 250 |
+| bot | 52 | 90 | 4 | 108 / 207 | 25.4 / 85.9 | 160 |
+| store | 78 | 101 | 6 | 105 / 165 | 28.3 / 56.2 | 122 |
+
+A paired mode used three relays, a bot four, `--web` three. Not measured: UDP to
+HyperDHT and STUN, bytes on a data channel while a guest watches, real relays,
+and memory over days.
+
+## Ranked changes, before any is made
+
+By gain over cost. None of these is done.
+
+1. Privacy: a paired terminal share listens on HyperDHT, which publishes the
+   sharer's address there, although a paired share admits browser guests only
+   (`zellous-p3-differences.md`, 8). Not listening takes nothing away; the
+   `dht` field of the pairing answer is signed content others read, so it stays.
+2. Bandwidth: a paired share, a bot and a store read their whole policy again
+   every 20 seconds, which is nearly all of the table above. Less re-reading must
+   not make a removal later than it is now, so it needs its own note first, and
+   probably a change in `wireweave`.
+3. Privacy: a paired terminal share and `--web` ask four STUN servers of three
+   companies, a forwarding share asks one.
+4. Bandwidth: paired modes hold two connections to each relay, one for policy and
+   one for signalling.
+5. Maturity: close the "Not witnessed" column below, starting with the
+   forwarding flags from the command line.
+
 ## Feature manifest
 
 A row may be added and not removed. `src/inventory.test.mjs` fails when a flag

@@ -7,8 +7,8 @@ Since 2.0.13, not released:
   audit) and sandbox run 47428242889 held on all four systems.
 - Feature manifest and outside hosts (`docs/notes/maturity-2026-12.md`): witness
   `src/inventory.test.mjs`, red checks `inventory-flag`, `inventory-witness` and
-  `inventory-destination`; baseline numbers pending a `scripts/maturity/window.sh`
-  window.
+  `inventory-destination`, all red on 89d0818. Baseline numbers taken on 89d0818
+  (window `sharesies-baseline`, passed).
 
 2.0.13 (tag on 71aa67b, release file SHA-256 227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639):
 install run 47425771439 and sharing run 47425777908 passed on all four systems; the
