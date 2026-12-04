@@ -1,6 +1,15 @@
 const PART = /^([1-9])\/([1-9])$/
+const PIN = 'pin'
+const LIBRARY = 'node_modules/wireweave/'
 
-export function selected(rows, wanted) {
+export const callsLibrary = (file, read) => file.startsWith(LIBRARY) || /(from |import\()'wireweave[/']/.test(read(file))
+
+export function selected(rows, wanted, read) {
+  if (wanted.length === 1 && wanted[0] === PIN) {
+    const calling = rows.filter((row) => !row[6] && callsLibrary(row[1], read))
+    if (!calling.length) throw new Error('no red check touches the library')
+    return calling
+  }
   const part = wanted.length === 1 ? PART.exec(wanted[0]) : null
   if (part) {
     const [index, count] = [Number(part[1]), Number(part[2])]

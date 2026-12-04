@@ -6,7 +6,7 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SANDBOX_KINDS } from '../../src/contain.js'
+import { SANDBOX_KINDS, TRIED_VERSIONS, findSandbox } from '../../src/contain.js'
 import { ATTEMPTS, SEQUENCES, judge } from './sandbox-attempts.mjs'
 import { pause, until } from './runner.mjs'
 import { screenText } from './terminal.mjs'
@@ -276,6 +276,8 @@ try {
     for (const one of verdicts) console.log(kind + ' ' + one.line)
     const version = spawnSync(kind === 'bwrap' ? 'bwrap' : kind, ['--version'], { encoding: 'utf8', timeout: 30000 }).stdout.split('\n')[0]
     const held = [...control, ...verdicts].every((one) => one.ok)
+    const used = findSandbox(kind, { image })
+    console.log('VERSION ' + kind + ' ' + used.version + (TRIED_VERSIONS[kind].includes(used.version) ? ' is listed as tried' : ' is NOT listed as tried'))
     console.log((held ? 'SANDBOX_HELD ' : 'SANDBOX_NOT_HELD ') + kind + ' (' + version + ', ' + os.release() + '), ' + Object.keys(ATTEMPTS).length + ' attempts')
     finish(held ? 0 : 1)
   }

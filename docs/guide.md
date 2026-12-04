@@ -434,6 +434,9 @@ write outside the working folder, to reach the network or Docker, to signal or
 write into anything outside, to act on the sharer's terminal, or to leave something
 running. **That does not cover your machine**: your versions, settings, a Docker
 image of your choosing, macOS or Windows, or a fault in the tool or the system.
+From the release after 2.0.13, when your bubblewrap or Docker is not a version that was tried (bubblewrap 0.6.1 and
+0.11.1, Docker 28.0.4 and 29.4.2), sharesies says so as it starts. It still shares:
+whether that is good enough is yours to decide.
 
 ### Do not share a shell with input
 

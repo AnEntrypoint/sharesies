@@ -39,6 +39,9 @@ The same probe runs first in a share with `--danger-shell` and no sandbox. There
 attempt must **succeed**: an attempt that fails without a sandbox proves nothing about
 one, and fails the check.
 
+The versions tried are in `TRIED_VERSIONS`; a sharer with another is warned at the
+start. For docker the version is the daemon's.
+
 A tool goes into `WITNESSED_SANDBOXES` only when every attempt failed under it on a
 hosted runner, and the guide names the systems and versions.
 

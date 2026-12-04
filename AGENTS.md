@@ -57,6 +57,9 @@
   does not end by itself, and `--test-timeout` cannot stop a file stuck in one
   call, while a killed `node --test` leaves that file's process running. A
   `src/turn.test.mjs` process once sat for 11 hours calling it.
+- After a new `wireweave` pin run `window.sh red pin` too: the red checks that edit
+  the library and those of every file that calls it. A pin once left a safeguard of
+  ours testing nothing.
 - A release is checked in separate gate tickets, one after the other because the red
   checks edit sources in place: `scripts/release/window.sh checks`, then `red 1/2` and
   `red 2/2`, each with `WINDOW_DIR` set. None may run beside another.

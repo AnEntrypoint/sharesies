@@ -21,7 +21,7 @@ import { VERSION } from './version.js'
 import { pairHost } from './zellous/pair.js'
 import { confirmOnTerminal, describeSubject } from './zellous/prompts.js'
 import { createZellousHost } from './zellous/host.js'
-import { findSandbox, sandboxReport } from './contain.js'
+import { findSandbox, sandboxReport, sandboxWarning } from './contain.js'
 import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
@@ -275,6 +275,7 @@ export async function runServer(opts = {}) {
   audit.record('session-start', {
     version: VERSION,
     sandbox: sandbox?.kind ?? null,
+    sandboxVersion: sandbox?.version ?? null,
     app: path.basename(command),
     host: hostKey,
     webHost: rtc?.hostKey ?? null,
@@ -287,7 +288,7 @@ export async function runServer(opts = {}) {
   console.log('------------------------------------------------------')
   console.log('App:       ' + (args.length ? `${command} ${args.join(' ')}` : command))
   console.log('Directory: ' + jail.cwd)
-  console.log('Sandbox:   ' + (sandbox ? sandbox.title : 'none (guests with input act as you on this machine)'))
+  console.log('Sandbox:   ' + (sandbox ? [sandbox.title, sandbox.version].filter(Boolean).join(' ') : 'none (guests with input act as you on this machine)'))
   console.log('Host key:  ' + hostKey)
   console.log('Expires:   ' + new Date(expiresAt).toISOString())
   console.log('Audit log: ' + audit.file)
@@ -304,6 +305,8 @@ export async function runServer(opts = {}) {
   }
   console.log('')
   if (allowsInput && !sandbox) console.log('Warning: whoever holds an input invite acts as you inside this app.')
+  const untried = sandboxWarning(sandbox)
+  if (untried) console.log('Warning: ' + untried + '.')
   console.log('The session ends when the app exits. Ctrl+C closes sharesies.')
   if (localTTY) console.log('Ctrl+] manages guests (list, kick, revoke, panic).')
   console.log('')

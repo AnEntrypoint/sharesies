@@ -368,10 +368,15 @@ const CHECKS = [
   ["pin-sandbox-verdict","scripts/release/sandbox-attempts.mjs","const ok = succeeded !== contained","const ok = true","scripts/release/release.test.mjs","pin-sandbox-verdict:"],
   ["pin-sandbox-untried","scripts/release/sandbox-attempts.mjs","if (typeof succeeded !== 'boolean') return","if (false) return","scripts/release/release.test.mjs","pin-sandbox-verdict:"],
   ["sandbox-withdrawn","src/contain.js","if (Object.hasOwn(WITHDRAWN, wanted)) throw","if (false) throw","src/contain.test.mjs","sandbox-withdrawn:"],
-  ["term-sandbox-platform","src/contain.js","platform === WITNESSED_PLATFORM && ","","src/zellous/announce.test.mjs","term-sandbox-report"]
+  ["term-sandbox-platform","src/contain.js","platform === WITNESSED_PLATFORM && ","","src/zellous/announce.test.mjs","term-sandbox-report"],
+  ["sandbox-version-warn","src/contain.js","if (tried.includes(sandbox.version)) return null","return null","src/contain.test.mjs","sandbox-version:"],
+  ["sandbox-version-platform","src/contain.js","if (platform !== WITNESSED_PLATFORM) return","if (false) return","src/contain.test.mjs","sandbox-version:"],
+  ["sandbox-version-banner","src/server.js","  if (untried) console.log('Warning: ' + untried + '.')\n","","src/contain.test.mjs","sandbox-version-banner:"],
+  ["sandbox-version-audit","src/server.js","    sandboxVersion: sandbox?.version ?? null,\n","","src/contain.test.mjs","sandbox-version-banner:"],
+  ["pin-red-callers","scripts/red-select.mjs","file.startsWith(LIBRARY) || ","","scripts/release/release.test.mjs","pin-red-callers:"]
 ]
 
-const chosen = selected(CHECKS, process.argv.slice(2))
+const chosen = selected(CHECKS, process.argv.slice(2), (file) => fs.readFileSync(root + file, 'utf8'))
 let failures = 0
 let restore = () => {}
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { restore(); process.exit(1) })

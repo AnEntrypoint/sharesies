@@ -125,6 +125,14 @@ test('pin-red-parts: the parts of the red checks hold every row once, and a name
   for (const wanted of [['3/2'], ['nothing'], ['a', 'nothing']]) assert.throws(() => selected(rows, wanted), /there is no part|no red check is named/)
 })
 
+test('pin-red-callers: after a pin the red checks of the library and of every file that calls it are chosen', () => {
+  const files = { 'src/a.js': "import { policy } from 'wireweave'", 'src/b.js': "await import('wireweave/capabilities')", 'src/c.js': "import x from './a.js' // wireweave", 'src/d.js': "import y from '" + ['wireweave', 'other'].join('-') + "'" }
+  const rows = Object.keys(files).concat('node_modules/wireweave/src/e.js').map((file) => [file, file])
+  rows.push(['browser-one', 'src/a.js', '', '', '', '', 'browser'])
+  assert.deepEqual(selected(rows, ['pin'], (file) => files[file]).map((row) => row[0]), ['src/a.js', 'src/b.js', 'node_modules/wireweave/src/e.js'])
+  assert.throws(() => selected([rows[2]], ['pin'], (file) => files[file]), /no red check touches/)
+})
+
 test('pin-service-guide: the commands of the administrator service in the guide can be filled in for a store and for a bot, and nothing is left to guess', () => {
   const blocks = serviceBlocks(fs.readFileSync(new URL('../../docs/guide.md', import.meta.url), 'utf8'))
   assert.equal(blocks.length, 4)

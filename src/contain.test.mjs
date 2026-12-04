@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import createTestnet from 'hyperdht/testnet.js'
-import { findSandbox } from './contain.js'
+import { TRIED_VERSIONS, findSandbox, sandboxWarning } from './contain.js'
 import { runServer } from './server.js'
 import { SharedSession } from './session.js'
 
@@ -100,4 +100,57 @@ test('sandbox-own-terminal: what a contained program prints cannot set the clipb
   assert.ok(contained.includes('onetwothree\x1b[31mred DONE'), JSON.stringify(contained))
   assert.ok(!contained.includes('\x1b]52') && !contained.includes('\x1b[6n'), JSON.stringify(contained))
   assert.ok((await shown({})).includes('\x1b]52;c;cHduZWQ=\x07two\x1b[6n'))
+})
+
+const answering = (version) => '[ "$1" = --version ] && { echo "bubblewrap ' + version + '"; exit 0; }\n' + RUNS_AFTER_DASHES
+
+test('sandbox-version: a version of the tool that was not tried is said to be untried, and so is one that cannot be read', posix, (t) => {
+  const found = (scripts, kind = 'bwrap') => findSandbox(kind, { env: tools(t, scripts).env })
+  const linux = { platform: 'linux' }
+  const tried = found({ bwrap: answering('0.11.1') })
+  assert.equal(tried.version, '0.11.1')
+  assert.equal(sandboxWarning(tried, linux), null)
+  assert.match(sandboxWarning(tried, { platform: 'darwin' }), /tried on Linux only/)
+  assert.match(sandboxWarning(found({ bwrap: answering('0.8.0') }), linux), /^bubblewrap 0\.8\.0 has not been tried; .* 0\.6\.1 and 0\.11\.1, /)
+  assert.match(sandboxWarning(found({ bwrap: RUNS_AFTER_DASHES }), linux), /the version of bubblewrap could not be read/)
+  const server = found({ docker: '[ "$1" = version ] && echo 29.4.2; exit 0' }, 'docker')
+  assert.equal(server.version, '29.4.2')
+  assert.equal(sandboxWarning(server, linux), null)
+  assert.equal(sandboxWarning(null, linux), null)
+})
+
+test('sandbox-version-note: the versions called tried are those the witness note records', () => {
+  const note = fs.readFileSync(new URL('../docs/notes/sandbox-witness.md', import.meta.url), 'utf8')
+  for (const [kind, versions] of Object.entries(TRIED_VERSIONS)) {
+    const row = note.split('\n').find((line) => line.startsWith('| ' + (kind === 'bwrap' ? 'bubblewrap' : kind) + ' |'))
+    assert.deepEqual(row.split('|').slice(2, 4).map((cell) => cell.trim()), versions, kind)
+  }
+})
+
+test('sandbox-version-banner: the banner and the audit log say which version contains the app, and warn when it was not tried', posix, async (t) => {
+  const { dir } = tools(t, { bwrap: answering('0.8.0') })
+  const testnet = await createTestnet(3)
+  const path0 = process.env.PATH
+  const home0 = process.env.SHARESIES_HOME
+  process.env.PATH = dir + ':' + path0
+  process.env.SHARESIES_HOME = dir
+  const log = console.log
+  const said = []
+  let host = null
+  t.after(async () => {
+    console.log = log
+    await host?.stop()
+    process.env.PATH = path0
+    if (home0 === undefined) delete process.env.SHARESIES_HOME
+    else process.env.SHARESIES_HOME = home0
+    await testnet.destroy()
+  })
+  console.log = (line) => said.push(String(line))
+  host = await runServer({ command: 'cat', sandbox: 'bwrap', localTTY: false, bootstrap: testnet.bootstrap, auditLog: path.join(dir, 'audit.log') })
+  console.log = log
+  assert.ok(said.includes('Sandbox:   bubblewrap 0.8.0'), said.join('\n'))
+  if (process.platform === 'linux') assert.ok(said.some((line) => /^Warning: bubblewrap 0\.8\.0 has not been tried/.test(line)), said.join('\n'))
+  await host.stop()
+  host = null
+  assert.match(fs.readFileSync(path.join(dir, 'audit.log'), 'utf8'), /"sandboxVersion":"0\.8\.0"/)
 })

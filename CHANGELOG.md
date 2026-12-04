@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Under `--sandbox` the banner names the version of bubblewrap or Docker, and warns
+  when it is not one the settings were tried with. The audit log records it.
+
 ## 2.0.13
 
 ### Security: `--sandbox` in 2.0.0 to 2.0.12

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -u
 cd "$(dirname "$0")/../.."
-part=${1:?usage: window.sh checks | red 1/2 | red 2/2, with WINDOW_DIR set to an empty folder}
+part=${1:?usage: window.sh checks | red 1/2 | red 2/2 | red pin, with WINDOW_DIR set to an empty folder}
 L=${WINDOW_DIR:?}
 export RUN_MARK=release-$$-$(date +%s)
 mark=$RUN_MARK

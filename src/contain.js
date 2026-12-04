@@ -7,6 +7,8 @@ import { spawnSync } from 'node:child_process'
 export const DEFAULT_IMAGE = 'debian:stable-slim'
 export const WITNESSED_SANDBOXES = Object.freeze(['bwrap', 'docker'])
 const WITNESSED_PLATFORM = 'linux'
+export const TRIED_VERSIONS = Object.freeze({ bwrap: ['0.6.1', '0.11.1'], docker: ['28.0.4', '29.4.2'] })
+const VERSION_TIMEOUT_MS = 5000
 const WITHDRAWN = {
   firejail: 'firejail is not offered any more: set up as sharesies set it up, a guest inside could use the docker socket and other sockets of yours'
 }
@@ -64,14 +66,28 @@ function docker(file, { command, args, cwd, env, image, tty }) {
 }
 
 const KINDS = {
-  bwrap: { title: 'bubblewrap', binary: 'bwrap', build: bubblewrap },
-  docker: { title: 'docker', binary: 'docker', build: docker }
+  bwrap: { title: 'bubblewrap', binary: 'bwrap', build: bubblewrap, asksVersion: ['--version'] },
+  docker: { title: 'docker', binary: 'docker', build: docker, asksVersion: ['version', '--format', '{{.Server.Version}}'] }
 }
 
 export const SANDBOX_KINDS = Object.keys(KINDS)
 
+function versionOf(file, args, env) {
+  const asked = spawnSync(file, args, { env, encoding: 'utf8', timeout: VERSION_TIMEOUT_MS })
+  return asked.status === 0 ? /\d+\.\d+\.\d+/.exec(asked.stdout)?.[0] ?? null : null
+}
+
+export function sandboxWarning(sandbox, { platform = process.platform } = {}) {
+  if (!sandbox) return null
+  if (platform !== WITNESSED_PLATFORM) return sandbox.title + ' has been tried on Linux only; here it may hold less'
+  const tried = TRIED_VERSIONS[sandbox.kind]
+  if (tried.includes(sandbox.version)) return null
+  const what = sandbox.version ? sandbox.title + ' ' + sandbox.version + ' has not been tried' : 'the version of ' + sandbox.title + ' could not be read'
+  return what + '; the settings of sharesies were tried with ' + tried.join(' and ') + ', and another version may hold less'
+}
+
 function attempt(kind, { env, userHome, image }) {
-  const { title, binary, build } = KINDS[kind]
+  const { title, binary, build, asksVersion } = KINDS[kind]
   const file = which(binary, env)
   if (!file) return { reason: title + ': not installed' }
   const wrap = (job) => build(file, { env, userHome, image, tty: true, ...job })
@@ -79,7 +95,7 @@ function attempt(kind, { env, userHome, image }) {
   try {
     const trial = wrap({ command: 'true', args: [], home: dir, cwd: dir, tty: false })
     const run = spawnSync(trial.command, trial.args, { env, encoding: 'utf8', timeout: PROBE_TIMEOUT_MS })
-    if (run.status === 0) return { sandbox: { kind, title, wrap } }
+    if (run.status === 0) return { sandbox: { kind, title, wrap, version: versionOf(file, asksVersion, env) } }
     const why = (run.stderr || run.error?.message || 'exit ' + run.status).trim().split('\n')[0]
     return { reason: title + ': ' + why.slice(0, 200) }
   } catch (err) {
