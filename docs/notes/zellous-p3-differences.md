@@ -73,14 +73,12 @@ Zellous page is checked by `web/zellous-live-check.mjs`, run by hand.
 
 ## An admin's "End share"
 
-Witnessed on the live page 2026-12-04 (`web/zellous-live-check.mjs`): "End share"
-by an admin who is not the sharer publishes a block on everyone
-(`zellous-revoke:<session>:*`). The host drops every guest at once, but
-`delegationState` in `wireweave/capabilities` still calls the share live, so it
-stays listed with its bar for sharer and admin and the sharer's program keeps
-running until the sharer ends it or it expires. Wanted there, not copied into the
-host: an unlifted `*` block by an admin ends the share for `delegationState` and
-`shares`. The live check prints this as `open` until it does.
+"End share" by an admin who is not the sharer publishes a block on everyone
+(`zellous-revoke:<session>:*`). Seen on the live page 2026-12-04: every guest was
+dropped and the share stayed live. Since the pinned `wireweave` commit
+`fb3d0d9`, `delegationState` calls a share under such an unlifted block ended, so
+the host ends it and the program with it (`term-admin-end`). A block on everyone by
+the sharer only cuts access. Releases up to 2.0.8 keep the earlier behaviour.
 
 ## relay.nostrcheck.me
 

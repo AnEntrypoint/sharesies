@@ -110,6 +110,7 @@ const CHECKS = [
   ['term-sandbox-announce', 'src/zellous/host.js', ', ...(sandbox ? { sandbox } : {}) }', '  }', 'src/zellous/announce.test.mjs', 'term-sandbox-announce'],
   ['cap-challenge', 'src/zellous/handshake.js', 'if (!HEX64.test(peerKey) || answer.content !== peerKey) return { reason: \'answer from another connection\' }', '', 'src/zellous/handshake.test.mjs', 'cap-challenge'],
   ['cap-guestkey', 'src/zellous/handshake.js', 'if (event.created_at > seconds + SKEW_S || c.exp > event.created_at + MAX_GUEST_S + 60) return null', '', 'src/zellous/handshake.test.mjs', 'cap-guestkey'],
+  ['term-admin-end', 'node_modules/wireweave/src/capabilities/decide.js', 'if (endedByAdmin({', 'if (false && endedByAdmin({', 'src/zellous/host.test.mjs', 'term-admin-end:'],
   ['fwd-grant', 'node_modules/wireweave/src/capabilities/decide.js', 'const mine = grants.filter((g) => covers(g.grantee, subject, state) && mayGrant(g, delegation, state))', 'const mine = grants', 'src/forward/grants.test.mjs', 'fwd-grant'],
   ['fwd-expiry', 'node_modules/wireweave/src/capabilities/decide.js', 'if (!Number.isInteger(c.exp) || c.exp <= seconds) return null', '', 'src/forward/grants.test.mjs', 'fwd-expiry'],
   ['fwd-takedown', 'node_modules/wireweave/src/capabilities/decide.js', 'if (block.admin || block.author === delegation.owner) return true', 'if (block.author === delegation.owner) return true', 'src/forward/grants.test.mjs', 'fwd-takedown'],

@@ -425,12 +425,7 @@ try {
   const after = staying.request('GET', '/after-end')
   await wait(3000)
   check('End share by the other admin cuts every guest off within 5 s', cut < 5000 && after().status !== 200 && !served.includes('GET /after-end'), cut + ' ms ' + JSON.stringify(after()))
-  const gone = await eventually(async () => (await bar(owner).count()) === 0 && (await bar(guest).count()) === 0 && again.host.exited, 20000)
-  console.log((gone ? 'ok    ' : 'open  ') + 'after it: sharer bar "' + (await barText(owner)).replace(/\s+/g, ' ') + '", admin bar "' + (await barText(guest)).replace(/\s+/g, ' ') + '", sharer\'s program ' + (again.host.exited ? 'ended' : 'still running'))
-  if (!gone) {
-    await owner.getByRole('button', { name: /^End the share of/ }).click()
-    await must('the sharer\'s own End share still ends it everywhere', async () => (await bar(owner).count()) === 0 && (await bar(guest).count()) === 0 && again.host.exited, 30000, async () => again.host.tail() + ' | ' + await barText(owner) + ' | ' + await barText(guest))
-  }
+  await must('and it takes the bar away at both ends and ends the sharer\'s program', async () => (await bar(owner).count()) === 0 && (await bar(guest).count()) === 0 && again.host.exited, 20000, async () => again.host.tail() + ' | ' + await barText(owner) + ' | ' + await barText(guest))
   await staying.close()
   await other.close()
   relays.close()

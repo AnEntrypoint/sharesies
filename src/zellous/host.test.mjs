@@ -91,6 +91,19 @@ test('term-revoke: a ban, an admin revoke and a delegation revoke take effect wh
   }
 })
 
+test('term-admin-end: a block on everyone by an admin who is not the sharer ends the share; the sharer\'s own does not', async () => {
+  const mine = await setup()
+  await mine.enter()
+  await mine.add(mine.w.adminRevoke(mine.w.owner, '*'))
+  assert.equal(mine.surface.members.size, 0)
+  assert.ok(!mine.host.ended())
+  mine.done()
+  const theirs = await setup()
+  await theirs.enter()
+  await theirs.add(theirs.w.adminRevoke(theirs.w.admin, '*'))
+  assert.equal(theirs.host.ended(), 'an admin ended the share')
+})
+
 test('cap-grant-deadline: an expired grant stops input on the next message', async () => {
   const t = await setup({ grants: (w) => [w.grant(w.owner, { user: w.guest.pubkey }, 'input', { exp: w.seconds(30) })] })
   await t.enter()
