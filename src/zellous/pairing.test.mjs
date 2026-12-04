@@ -57,28 +57,6 @@ test('term-pair-reverse: nothing is published unless the person at this machine 
   net.close()
 })
 
-test('pair-pushed: a signed share that is pushed is taken at once, without asking the relays again', { timeout: 30000 }, async (t) => {
-  const net = await startRelays()
-  const w = createWorld()
-  const code = makeCode(w.owner.pubkey, [net.urls[0]])
-  const asked = []
-  net.relays[0].wss.on('connection', (socket) => socket.on('message', (raw) => asked.push(JSON.parse(raw))))
-  const browser = createRelaySet([net.urls[0]])
-  t.after(() => { browser.close(); net.close() })
-  const pairing = pairHost({ code: code.text, cap: 'terminal', label: 'htop', scopes: ['view'], confirm: async () => true, retryMs: 20000 })
-  const delegations = () => asked.filter(([type, , filter]) => type === 'REQ' && filter?.['#r']?.length)
-  while (!delegations().length) await new Promise((resolve) => setTimeout(resolve, 50))
-  await new Promise((resolve) => setTimeout(resolve, 500))
-  const event = net.relays[0].events.find((e) => e.tags.some((tag) => tag[1] === dTag.pair(pairId(code.nonce))))
-  const { mac, v, ...fields } = contentOf(event)
-  const before = delegations().length
-  browser.publish(sign(w.owner.secret, { tags: [['d', dTag.delegation(fields.session)], ['s', w.server], ['r', fields.session]], content: { v: 1, ...fields, server: w.server, channel: 'general', admins: [], relays: net.urls, pair: pairId(code.nonce), exp: w.seconds(3600), revoked: false } }))
-  const paired = await Promise.race([pairing, new Promise((resolve) => setTimeout(resolve, 3000, null))])
-  assert.ok(paired, 'the pushed delegation was not taken')
-  assert.equal(delegations().length, before)
-  paired.relays.close()
-})
-
 test('pair-flow: the host answers a code and takes the delegation the browser signs for it', { timeout: 30000 }, async () => {
   const net = await startRelays()
   const w = createWorld()

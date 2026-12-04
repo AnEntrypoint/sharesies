@@ -8,7 +8,6 @@ const MAX_MESSAGE_BYTES = 256 * 1024
 const PAGE_LIMIT = 500
 const MAX_PAGES = 200
 const MAX_ANSWER = 5000
-export const FULL_READ_MS = 60000
 
 const shaped = (event) => typeof event?.id === 'string' && typeof event.sig === 'string' && Array.isArray(event.tags) && event.tags.every(Array.isArray)
 
@@ -23,7 +22,7 @@ const addressOf = (event) => (event.kind === 0 || (event.kind >= 30000 && event.
   ? [event.kind, event.pubkey, tagOf(event, 'd') ?? ''].join(' ')
   : event.id)
 
-export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSocket, maxEvents = MAX_EVENTS, maxPages = MAX_PAGES, fullReadMs = FULL_READ_MS, now = Date.now } = {}) {
+export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSocket, maxEvents = MAX_EVENTS, maxPages = MAX_PAGES } = {}) {
   const events = new Map()
   let overflowed = false
   let closed = false
@@ -50,7 +49,7 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     return event
   }
 
-  const relays = [...new Set(urls)].map((url) => ({ url, socket: null, subs: new Map(), readInFull: new Map(), outbox: [], timer: null }))
+  const relays = [...new Set(urls)].map((url) => ({ url, socket: null, subs: new Map(), outbox: [], timer: null }))
 
   const send = (relay, message) => {
     if (relay.socket?.readyState !== 1) return false
@@ -83,7 +82,6 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     })
     socket.on('error', () => {})
     socket.on('close', () => {
-      relay.readInFull.clear()
       if (closed) return
       relay.timer = setTimeout(() => connect(relay), RECONNECT_MS)
       relay.timer.unref?.()
@@ -119,12 +117,14 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     if (relay.subs.delete(id)) send(relay, ['CLOSE', id])
   }
 
-  async function exhaust(relay, pager, filter, timeoutMs) {
+  async function exhaust(relay, filter, timeoutMs) {
     const seen = new Set()
     let until = null
     let stepped = false
     for (let page = 0; page < maxPages; page++) {
-      const stored = await request(relay, pager, [{ ...filter, ...(until === null ? {} : { until }), limit: PAGE_LIMIT }], timeoutMs)
+      const id = 'g' + ++counter
+      const stored = await request(relay, id, [{ ...filter, ...(until === null ? {} : { until }), limit: PAGE_LIMIT }], timeoutMs)
+      drop(relay, id)
       if (!stored) return false
       const fresh = stored.filter((e) => !seen.has(e.id) && (until === null || e.created_at <= until))
       if (fresh.length) {
@@ -143,26 +143,10 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     return false
   }
 
-  const dueInFull = (relay, filters) => {
-    for (const [key, at] of relay.readInFull) if (now() - at >= fullReadMs) relay.readInFull.delete(key)
-    return filters.filter((filter) => !relay.readInFull.has(JSON.stringify(filter)))
-  }
-
   async function read(relay, id, filters, timeoutMs) {
     if (!(await request(relay, id, filters, timeoutMs))) return false
-    const due = dueInFull(relay, filters)
-    if (!due.length) return true
-    const pager = 'g' + ++counter
-    try {
-      for (const filter of due) {
-        const started = now()
-        if (!(await exhaust(relay, pager, filter, timeoutMs))) return false
-        relay.readInFull.set(JSON.stringify(filter), started)
-      }
-      return true
-    } finally {
-      drop(relay, pager)
-    }
+    for (const filter of filters) if (!(await exhaust(relay, filter, timeoutMs))) return false
+    return true
   }
 
   let live = null

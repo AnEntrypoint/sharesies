@@ -113,28 +113,6 @@ message and byte counts), `input-enabled`, `denied`, `revoke`, `panic`,
 `share-end`. No terminal content. Zellous must say whether these are readable by
 all members or only by admins, since relays make them public by default.
 
-### Batches (format change, the host writes it from 2.0.4; Zellous must read it)
-
-To send relays fewer messages, one kind 4400 event may carry several records. The
-event, its tags and the per reader encryption are unchanged. A record alone keeps
-the old plaintext. Two or more are written as:
-
-```json
-{ "zellous": "audit", "v": 1, "type": "batch", "at": 1700000000,
-  "subject": "<only when every record that names someone names the same one>",
-  "detail": "grant-used, join, input-enabled",
-  "entries": [{ "type": "grant-used", "at": 1700000000, "subject": "<hex>", "scope": "input", "granter": "<hex>" }] }
-```
-
-A reader replaces a `batch` by its `entries`, in order, each with the author and
-standing of the event and its own `at` and `type`; an entry of type `batch` is
-ignored, and so is anything past the 16th. The host writes at most 16 records and
-about 6000 bytes of them in one event; one larger record travels alone.
-`input-enabled`, `panic`, `share-end` and `requests` are sent at once together
-with whatever was waiting; any other record waits until 10 seconds after the
-previous event. A reader that does not know `batch` shows one row with the
-subject, if shared, and the list of types, and loses scopes, reasons and counts.
-
 ## 7. Guest UI obligations
 
 Connect only to the host key named in the grant, render only frames from it,

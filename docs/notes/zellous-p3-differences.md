@@ -16,7 +16,7 @@ Zellous has to match these, or say what it wants instead.
 | Delegation content | the answer's `host,dht,session,cap,port` unchanged, plus `server,channel,scopes,admins,relays,label,pair,exp,revoked` |
 | WebRTC | the host session key is also the signalling key; the room is `roomForHost(host)` as for invites |
 | Frames | `CHALLENGE 9` host to guest `{nonce,session}`; `AUTH 5` guest to host `{delegation,answer}` within 5 s of connecting, so the guest delegation is signed before connecting; `WATCHERS 8` as in the note; `FORWARD 10` |
-| Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}`, or a `batch` of such records ([contract, section 6](zellous-host-contract.md)) |
+| Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}` |
 | Prompt at the host | `Ctrl+]` then `y` or `n`, so typing into the app cannot answer it. Without a terminal on the host nobody is given input |
 
 ## Sandbox report
@@ -51,11 +51,8 @@ when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
    refusal holds until a newer grant. There is no "mute requests" at the host.
 7. **Paging (P6).** Each filter is read back from the newest event until nothing
    older comes, so a relay that silently returns few events a request is still
-   read to the end, at most 200 requests a filter. Paging costs about three
-   requests a filter, so a relay is paged for a filter when the filter is new, the
-   connection is new, or a minute has passed; any other probe is one request and
-   one close. A removal a relay neither pushes nor returns in its newest page is
-   therefore found within a minute. A read that cannot be finished is not a good
+   read to the end, at most 200 requests a filter. This costs about three
+   requests a filter on every probe. A read that cannot be finished is not a good
    read. More events in one second than a relay returns at once cannot be paged
    to. A guest is asked only for their own session key events.
 8. **HyperDHT guests.** The delegation carries `dht`, but only WebRTC guests are

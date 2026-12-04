@@ -1,10 +1,21 @@
 # Changelog
 
-## 2.0.4
+## 2.0.5
 
-Before moving a Zellous setup here, note the audit format change below: a Zellous
-that does not read it shows less in its audit log. Neither change below stopped
-relay.nostrcheck.me from rate limiting a host.
+2.0.4 is withdrawn. Use 2.0.5, which is 2.0.3 plus a test script change: both
+changes 2.0.4 made under `--pair` are taken out again. Each traded safety or
+detail for fewer messages to relays, and neither showed any fewer rate limit
+notices from the relay that sends them (relay.nostrcheck.me):
+
+- Lighter relay reads let a removal that a relay neither pushes nor lists among
+  its newest events go unseen for up to 60 seconds instead of 20.
+- Batched audit records could be lost from relays, up to 10 seconds of them, if
+  the host was killed, and showed less in a Zellous audit log.
+
+Nothing needs to be done in Zellous for audit batches; hosts no longer write them
+once on 2.0.5.
+
+## 2.0.4 (withdrawn)
 
 - `--pair` hosts ask relays for much less: on a share with five filters, 2 messages to a relay per read instead of
   24, with the full history paged once a minute and after a new filter or

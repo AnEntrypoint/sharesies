@@ -10,7 +10,7 @@ import { encodeMessage, readMessage } from './messages.js'
 import { listen, takePort } from './fixtures.mjs'
 import { TAKEN } from './share.js'
 import { FRAME } from '../rtc-protocol.js'
-import { auditRecords, createWorld, startRelays } from '../zellous/fixtures.mjs'
+import { createWorld, startRelays } from '../zellous/fixtures.mjs'
 import { browser, until, pause, zellousGuest } from '../zellous/live-fixtures.mjs'
 
 test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, ignores others and stops on panic', { skip: process.platform === 'win32', timeout: 120000 }, async (t) => {
@@ -63,7 +63,7 @@ test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, i
     await pause(500)
     assert.equal(ticking, after)
     const key = nip44.getConversationKey(w.owner.secret, w.host)
-    const records = () => page.relays.events().filter((e) => e.kind === AUDIT_KIND).flatMap((e) => auditRecords(JSON.parse(nip44.decrypt(JSON.parse(e.content).to[w.owner.pubkey], key))))
+    const records = () => page.relays.events().filter((e) => e.kind === AUDIT_KIND).map((e) => JSON.parse(nip44.decrypt(JSON.parse(e.content).to[w.owner.pubkey], key)))
     await until(async () => {
       await page.relays.probe([{ kinds: [AUDIT_KIND] }], 500)
       return records().some((r) => r.type === 'requests')
