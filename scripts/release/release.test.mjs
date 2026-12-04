@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { contentProblems, digestProblems, driftProblems, runProblems, sha256 } from './checks.mjs'
 import { cleanEnvironment } from './install.mjs'
+import { watched } from './watched.mjs'
 
 const lock = {
   packages: {
@@ -91,4 +92,18 @@ test('pin-clean: the install is tried in an empty cache whatever this machine\'s
   assert.deepEqual(Object.keys(env).filter((k) => /^npm_config_/i.test(k)), ['npm_config_cache'])
   assert.equal(env.npm_config_cache, path.join('/work', 'cache'))
   assert.equal(env.HOME, path.join('/work', 'home'))
+})
+
+test('pin-watched: a check that hangs after its verdict is stopped and keeps that verdict, and silence is not a pass', { timeout: 30000 }, async () => {
+  const judge = (script, limits = {}) => new Promise((resolve) => {
+    let said = ''
+    watched({ argv: ['-e', script], limitMs: 4000, graceMs: 500, write: (text) => { said += text }, leave: (code) => resolve({ code, said }), ...limits })
+  })
+  const hung = 'setInterval(() => {}, 1000); process.stdout.write('
+  assert.equal((await judge(hung + '"SHARE_OK x\\n")')).code, 0)
+  assert.match((await judge(hung + '"SHARE_OK x\\n")')).said, /did not exit by itself/)
+  assert.equal((await judge(hung + '"FAIL  at y\\n")')).code, 1)
+  assert.equal((await judge(hung + '"ok    a step\\n")', { limitMs: 1500 })).code, 1)
+  assert.equal((await judge('process.exit(0)')).code, 1)
+  assert.equal((await judge('process.stdout.write("SHARE_OK x\\n"); process.exitCode = 3')).code, 1)
 })

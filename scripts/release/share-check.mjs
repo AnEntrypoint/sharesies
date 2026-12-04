@@ -1,9 +1,10 @@
 import { createRequire } from 'node:module'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync, writeSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
 import { digestProblems, runProblems } from './checks.mjs'
 import { download, installed, serving } from './install.mjs'
+import { watched } from './watched.mjs'
 import { APP, quoted, screenText } from './terminal.mjs'
 
 const STEP_MS = 90000
@@ -14,6 +15,8 @@ if (!version || !/^[0-9a-f]{64}$/.test(expected ?? '') || !out) {
   process.exit(2)
 }
 
+if (!process.env.SHARE_WORKER) await watched()
+
 const work = path.resolve(out)
 mkdirSync(work, { recursive: true })
 const started = []
@@ -22,14 +25,20 @@ let at = 'download'
 
 const secrets = (text) => text.replace(/[0-9a-f]{64}/gi, '<64 hex>')
 
+const mark = (text) => writeSync(1, 'cleanup: ' + text + '\n')
+
 async function finish(code) {
+  mark('terminals')
   for (const terminal of started) terminal.kill()
+  mark('browser')
   await Promise.race([browser?.close(), new Promise((resolve) => setTimeout(resolve, 5000))]).catch(() => {})
+  mark('files')
   try {
     rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
   } catch (err) {
     console.log('warn  the work directory was left behind: ' + err.code)
   }
+  mark('exit')
   process.exit(code)
 }
 

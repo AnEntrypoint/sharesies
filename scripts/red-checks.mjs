@@ -320,6 +320,7 @@ const CHECKS = [
   ["pin-digest","scripts/release/checks.mjs","(sha256(bytes) === expected ? [] :","(true ? [] :","scripts/release/release.test.mjs","pin-digest:"],
   ["pin-run","scripts/release/checks.mjs","...(doctor.status === 0 ? [] :","...(true ? [] :","scripts/release/release.test.mjs","pin-run:"],
   ["pin-printed","docs/guide.md","`npx` does not check this sum.","","scripts/release/release.test.mjs","pin-printed:"],
+  ["pin-watched","scripts/release/watched.mjs","status === 0 && passed.test(seen) ? 0 : 1","status === 0 ? 0 : 1","scripts/release/release.test.mjs","pin-watched:"],
   ["pin-clean","scripts/release/install.mjs","filter(([name]) => !/^npm_config_/i.test(name))","filter(() => true)","scripts/release/release.test.mjs","pin-clean:"],
   ["service-home","src/service.js","    'ProtectHome=tmpfs',\n","","src/service.test.mjs","service-home:"],
   ["service-home","src/service.js","if (within(home, bound)) throw","if (false) throw","src/service.test.mjs","service-home:"],
