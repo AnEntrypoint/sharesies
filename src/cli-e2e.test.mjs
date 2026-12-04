@@ -12,7 +12,7 @@ import { connectSession } from './client.js'
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const nap = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-test('the CLI host in a real terminal: refuse a bare shell, then list, revoke and panic from its keyboard', { skip: process.platform === 'win32', timeout: 80000 }, async (t) => {
+test('the CLI host in a real terminal: refuse a bare shell, then list, revoke and panic from its keyboard', { skip: process.platform === 'win32', timeout: 55000 }, async (t) => {
   const testnet = await createTestnet(3)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-cli-'))
   const env = { ...process.env, SHARESIES_HOME: dir, SHARESIES_TEST_MARKER: 'inherited' }

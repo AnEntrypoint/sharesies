@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { randomBytes } from 'node:crypto'
+import { MARK, describe, sweep } from './strays.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -139,6 +141,7 @@ const CHECKS = [
   ['atk-verify-host', 'src/zellous/host.js', 'const verify = createVerifier(checkSignature)', 'const verify = (event) => (checkSignature ?? (() => true))(event)', 'src/zellous/attack.test.mjs', 'atk-verify-once'],
   ['atk-grant-shape', 'node_modules/wireweave/src/capabilities/decide.js', 'typeof target.user === \'string\' && HEX64.test(target.user)', 'HEX64.test(target.user || \'\')', 'src/zellous/attack.test.mjs', 'atk-grant-shape'],
   ['atk-relay-garbage', 'src/zellous/relays.js', 'event.tags.every(Array.isArray)', 'true', 'src/zellous/attack.test.mjs', 'atk-relay-garbage'],
+  ['stray-scan', 'scripts/strays.mjs', ".filter((pid) => read('/proc/' + pid + '/environ').split('\\0').includes(entry))", ".filter((pid) => read('/proc/' + pid + '/environ').includes(entry))", 'src/strays.test.mjs', 'stray-scan'],
   ['cap-live-lookup', 'src/zellous/pair.js', 'await relays.lookup([{ kinds: [0]', 'await relays.probe([{ kinds: [0]', 'src/zellous/relays.test.mjs', 'cap-live-lookup'],
   ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],
   ['atk-relay-endless', 'src/zellous/relays.js', 'if (stored && stored.push(event) > MAX_ANSWER) settle(null)', 'stored?.push(event)', 'src/zellous/attack.test.mjs', 'atk-relay-endless'],
@@ -230,7 +233,16 @@ for (const [id, file, safeguard, removed, testFile, pattern, needs] of CHECKS) {
     failures += 1
     continue
   }
-  const witness = () => spawnSync(process.execPath, ['--test', '--test-force-exit', '--test-name-pattern=' + pattern, testFile], { cwd: root, encoding: 'utf8', timeout: 60000 })
+  const witness = () => {
+    const mark = randomBytes(8).toString('hex')
+    const run = spawnSync(process.execPath, ['--test', '--test-force-exit', '--test-name-pattern=' + pattern, testFile], { cwd: root, encoding: 'utf8', timeout: 60000, env: { ...process.env, [MARK]: mark } })
+    const left = sweep(mark)
+    if (left.length) {
+      failures += 1
+      console.log('STRAY ' + id + ': the witness left processes running, now stopped\n' + describe(left))
+    }
+    return run
+  }
   const baseline = witness()
   if (baseline.status !== 0 || !/^(# |ℹ )pass [1-9]/m.test(baseline.stdout)) {
     console.log('VACUOUS ' + id + ': ' + pattern + ' does not pass on the unchanged tree')

@@ -9,7 +9,7 @@ import { createWorld, startRelays } from './fixtures.mjs'
 import { browser, until } from './live-fixtures.mjs'
 import { entry, paired } from './cli-fixtures.mjs'
 
-const posix = { skip: process.platform === 'win32', timeout: 150000 }
+const posix = { skip: process.platform === 'win32', timeout: 55000 }
 
 test('pair-keyboard: after every prompt of a paired terminal share the sharer still types, answers and interrupts', posix, async (t) => {
   const { w, sharer, term, shows, keys, join } = await paired(t, { args: ['--input', '--danger-shell', '--shell'] })
@@ -22,7 +22,7 @@ test('pair-keyboard: after every prompt of a paired terminal share the sharer st
 
   sharer.grant(w.other, 'input')
   const refused = await join(w.other)
-  await shows(/asks to type/, 60000)
+  await shows(/asks to type/, 20000)
   await keys('\x1d', 'n')
   await shows(/refused/, 10000)
   await typed(2)
@@ -30,7 +30,7 @@ test('pair-keyboard: after every prompt of a paired terminal share the sharer st
 
   sharer.grant(w.guest, 'input')
   const allowed = await join(w.guest)
-  await until(() => term.out.split('asks to type').length > 2, 'the second question', 60000)
+  await until(() => term.out.split('asks to type').length > 2, 'the second question', 20000)
   await keys('\x1d', 'y')
   await until(() => allowed.seen.roles.includes('input'), 'input after the yes')
   await typed(3)
@@ -55,7 +55,7 @@ test('pair-keyboard-forward: after every prompt of a paired port share the share
 
   sharer.grant(w.guest, 'full')
   const guest = await join(w.guest)
-  await shows(/asks for full access/, 60000)
+  await shows(/asks for full access/, 20000)
   await keys('\x1d', 'y')
   await until(() => guest.seen.roles.includes('full'), 'full access after the yes')
   await keys('\x1d', 'l')
