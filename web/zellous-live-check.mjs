@@ -442,7 +442,10 @@ try {
   await owner.locator('#botsModal #botChannels label', { hasText: '#general' }).locator('input').check()
   await owner.locator('#botRate').fill('2')
   await owner.locator('#botPair').click()
-  const code = await owner.locator('#botCode').inputValue({ timeout: 15000 })
+  const printed = await owner.locator('#botCommand').inputValue({ timeout: 15000 })
+  const asked = printed.match(/^npx github:AnEntrypoint\/sharesies#v[\d.]+ bot --pair (zpair1[0-9a-z]+) --name "Build robot"$/)
+  check('the dialog prints the tagged bot command with the name', !!asked, printed)
+  const code = asked?.[1] ?? ''
   const program = runHost(['bot', '--pair', code, '--name', 'Build robot', '--listen', '127.0.0.1:0', '--bot-file', path.join(scratch, 'bot.json')])
   await must('the bot program reads the code and asks', () => program.text.includes('Type yes to continue'), 60000, program.tail)
   program.type('yes\r')
