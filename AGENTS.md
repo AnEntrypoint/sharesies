@@ -5,8 +5,9 @@
   in the same turn loses the channel's closed report; the native callback waiting
   for it keeps the process alive (2 of 80 bare tries). Its polyfill delays a
   channel close by a turn and wireweave closes channels, then the connection, so
-  `src/rtc-node.js` delays the connection close too. `src/rtc-close.mjs` hung 6 of
-  6 times without that. A `src/turn.test.mjs` process once sat for 11 hours; it
+  `src/rtc-node.js` delays the connection close too. `src/rtc-close.mjs` stayed
+  alive in 13 of 18 runs without that, too seldom for a red check; the red check
+  is `rtc-close-order`. A `src/turn.test.mjs` process once sat for 11 hours; it
   calls `cleanup()` and that hang is not explained.
 - `npm test` runs every `*.test.mjs`; `src/e2e.test.mjs` uses a real PTY, a local
   HyperDHT testnet and a local nostr relay, and needs the node-datachannel

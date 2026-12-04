@@ -1,11 +1,11 @@
 # Pending validation
 
-Pending: the data channel close order (`rtc-close-order`, `rtc-close-exit`).
-
-2.0.5 is tagged on e13d9f0; 2.0.4 is withdrawn. On that tree: npm
-test 274/274, node scripts/red-checks.mjs 207 red, web/e2e-browser-check.mjs
-pass, web/forward-browser.mjs 1/1 and its 3 browser red checks, no stray process,
-and `npx github:AnEntrypoint/sharesies#v2.0.5 --version` answered 2.0.5.
+Nothing is pending. 2.0.5 is tagged on e13d9f0; 2.0.4 is withdrawn. After it, on
+86a4ede (not tagged): npm test 276/276, `node --test` without a forced exit
+276/276 and ending by itself, web/e2e-browser-check.mjs pass,
+web/forward-browser.mjs 1/1 and its 3 browser red checks, no stray process, 208
+red and one NOT RED: `rtc-close-exit`, whose row was then removed because the
+hang it provokes does not happen every time.
 
 Not witnessed: the Zellous page has no controls for a forwarded share, so its read
 grant was signed by calling the page library and the guest was Node; no

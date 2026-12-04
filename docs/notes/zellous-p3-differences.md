@@ -71,6 +71,32 @@ and `host-ask`. Not covered: `term-impostor`, `term-escape` on the guest side,
 `cap-thirdparty` and `term-pair-stranger` belong to the Zellous UI. The deployed
 Zellous page is checked by `web/zellous-live-check.mjs`, run by hand.
 
+## relay.nostrcheck.me
+
+Its software is public (quentintaranpino/nostrcheck-server, the running version
+is branch 0.7.1). It keeps one budget per client address for all connections
+together: every message counts, REQ and CLOSE like EVENT, with 20 at once and 2 a
+second after that (the default of `maxMessageMinute` 150; what this operator set is
+not published). A message over budget gets `NOTICE rate-limited: too many
+messages` and is dropped without `OK` or `CLOSED`. Read from its code, not
+observed: addresses that keep overflowing are banned for 30 s, and after more than
+50 infractions until the operator lifts it.
+
+Measured 2026-12-04 with a paired host alone on its address (no browser there),
+one minute each: 68 messages to that relay on 3 connections, 44 of them paging
+reads and their closes, 27 in the first 5 s; 2 notices (one CLOSE and one REQ
+dropped, the REQ costing a 5 s wait while pairing). The same run with the host's
+messages to that relay held to 16 at once and 2 a second: 0 notices, and sharing
+began after 8.3 s instead of 9.1 s, the wait moved rather than removed. Pacing is
+not built. With a sharer's and a viewer's Zellous page on the same address the
+live check had counted 10 and 5 notices for the two hosts: the pages spend the
+same budget, and only whoever chooses the page's messages and the default relays
+can change that.
+
+What a sharer sees: nothing on screen. The share starts a few seconds late and
+that relay may miss events. Of the four default policy relays, a quorum is three,
+so while it refuses, the other three must all answer.
+
 ## Attack pass on the host
 
 - A guest's delegation event is added to the relay set only once that guest is
