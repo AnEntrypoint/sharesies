@@ -373,7 +373,10 @@ const CHECKS = [
   ["sandbox-version-platform","src/contain.js","if (platform !== WITNESSED_PLATFORM) return","if (false) return","src/contain.test.mjs","sandbox-version:"],
   ["sandbox-version-banner","src/server.js","  if (untried) console.log('Warning: ' + untried + '.')\n","","src/contain.test.mjs","sandbox-version-banner:"],
   ["sandbox-version-audit","src/server.js","    sandboxVersion: sandbox?.version ?? null,\n","","src/contain.test.mjs","sandbox-version-banner:"],
-  ["pin-red-callers","scripts/red-select.mjs","file.startsWith(LIBRARY) || ","","scripts/release/release.test.mjs","pin-red-callers:"]
+  ["pin-red-callers","scripts/red-select.mjs","file.startsWith(LIBRARY) || ","","scripts/release/release.test.mjs","pin-red-callers:"],
+  ["inventory-flag","sharesies.mjs","  --hmac ","  ","src/inventory.test.mjs","inventory-features:"],
+  ["inventory-witness","src/bot/proxy.test.mjs","bot-proxy-off:","bot-proxy-gone:","src/inventory.test.mjs","inventory-features:"],
+  ["inventory-destination","src/forward/serve.js","stun:stun.l.google.com:19302","stun:stun.example.net:19302","src/inventory.test.mjs","inventory-destinations:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2), (file) => fs.readFileSync(root + file, 'utf8'))

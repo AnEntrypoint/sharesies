@@ -1,5 +1,15 @@
 # Pending validation
 
+Since 2.0.13, not released:
+
+- The banner names the sandbox tool's version and warns about an untried one
+  (d7f7ac8): `window.sh checks` passed (395/395 twice, browser checks, install,
+  audit) and sandbox run 47428242889 held on all four systems.
+- Feature manifest and outside hosts (`docs/notes/maturity-2026-12.md`): witness
+  `src/inventory.test.mjs`, red checks `inventory-flag`, `inventory-witness` and
+  `inventory-destination`; baseline numbers pending a `scripts/maturity/window.sh`
+  window.
+
 2.0.13 (tag on 71aa67b, release file SHA-256 227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639):
 install run 47425771439 and sharing run 47425777908 passed on all four systems; the
 file is printed. Zellous moves `SHARESIES_TAG` and `SHARESIES_SHA256`; the live check
