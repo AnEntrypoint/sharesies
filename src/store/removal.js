@@ -43,7 +43,7 @@ export async function sweep({ policy, disk, now = Date.now, keepMs = KEEP_AFTER_
   disk.change((index) => {
     for (const [hash, entry] of Object.entries(index.files)) {
       const stands = entry.keys.some((key) => named.get(hash)?.has(key))
-      if (!stands && entry.by !== HOST && entry.keys.length && entry.keys.every((key) => gone(policy, grant.channels, key, hash))) {
+      if (!stands && entry.by !== HOST && entry.keys.every((key) => gone(policy, grant.channels, key, hash))) {
         entry.orphanedAt ??= now()
         if (now() - entry.orphanedAt >= keepMs) due.push(hash)
       } else entry.orphanedAt = null

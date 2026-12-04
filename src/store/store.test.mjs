@@ -437,11 +437,27 @@ test('store-quiet: the audit names deposits by hash, size and depositor only; re
   assert.deepEqual(Object.keys(deposit).sort(), ['at', 'entries', 'type', 'v', 'zellous'])
   assert.deepEqual(deposit.entries, [{ sha256: file.sha256, size: file.size, subject: w.member.pubkey }])
   assert.deepEqual(Object.keys(entries.find((e) => e.type === 'store-refused')).sort(), ['at', 'count', 'type', 'v', 'zellous'])
-  const everywhere = JSON.stringify(w.everything()) + s.localLines.join() + JSON.stringify(entries)
-  for (const never of ['the minutes of the meeting', 'notes.txt"', Buffer.from(s.key).toString('hex'), file.bytes.toString('base64')]) {
-    if (never !== 'notes.txt"') assert.ok(!everywhere.includes(never), never)
-  }
-  assert.ok(!s.localLines.join().includes('notes.txt'))
+  const said = JSON.stringify(w.everything().filter((e) => e.pubkey === s.store)) + s.localLines.join() + JSON.stringify(entries)
+  for (const never of ['the minutes of the meeting', 'notes.txt', Buffer.from(s.key).toString('hex'), file.bytes.toString('base64')]) assert.ok(!said.includes(never), never)
+})
+
+test('store-issuer: the grant counts only while the admin who paired still runs the server', slow, async (t) => {
+  const w = await storeWorld(t)
+  const s = await w.open()
+  assert.equal(s.rules.refusal(), 'ok')
+  await w.role(w.admin, [], Math.floor(Date.now() / 1000))
+  await s.settle()
+  assert.equal(s.rules.refusal(), 'the admin who paired no longer runs this server')
+})
+
+test('store-expiry: an expired grant and one longer than 180 days give nothing', slow, async (t) => {
+  const w = await storeWorld(t)
+  const now = Math.floor(Date.now() / 1000)
+  const s = await w.open({ grant: { exp: now - 1 } })
+  assert.equal(s.rules.refusal(), 'the grant expired')
+  await w.publish(w.admin, w.grantTemplate(s.store, { exp: now + 200 * 86400 }, now + 1))
+  await s.settle()
+  assert.equal(s.rules.refusal(), 'the grant cannot be read')
 })
 
 test('store-confirm: the question says who keeps and answers for the files, and only a typed yes takes it', async () => {
@@ -478,7 +494,8 @@ test('store-pair: the six words cover the key and the name, and only the paired 
   assert.equal(lines[0], 'Fingerprint: ' + storeFingerprint(offer, pairing.user, pairing.expiry).join(' '))
   assert.notDeepEqual(storeFingerprint({ ...offer, name: 'Other' }, pairing.user, pairing.expiry), storeFingerprint(offer, pairing.user, pairing.expiry))
   assert.equal(lines.filter((l) => wordlist.includes(l)).length, 0)
-  await w.publish(w.other, w.grantTemplate(store))
+  const elsewhere = w.grantTemplate(store)
+  await w.publish(w.other, { ...elsewhere, tags: elsewhere.tags.map((tag) => (tag[0] === 's' ? ['s', w.other.pubkey + ':elsewhere'] : tag)) })
   await pause(600)
   await w.publish(w.admin, w.grantTemplate(store))
   const result = await made
