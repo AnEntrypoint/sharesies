@@ -1,0 +1,37 @@
+name: Released file installs
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        type: string
+      sha256:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          git show "refs/tags/$TAG:package-lock.json" > "$RUNNER_TEMP/lock.json"
+          node scripts/release/install-check.mjs "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/sharesies-${TAG#v}.tgz" "$SHA256" "$RUNNER_TEMP/lock.json" "$RUNNER_TEMP/work"

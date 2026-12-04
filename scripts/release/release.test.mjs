@@ -1,0 +1,80 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { contentProblems, digestProblems, driftProblems, runProblems, sha256 } from './checks.mjs'
+import { cleanEnvironment } from './install.mjs'
+
+const lock = {
+  packages: {
+    '': { version: '1.0.0' },
+    'node_modules/ms': { version: '2.0.0' },
+    'node_modules/ms/node_modules/inner': { version: '1.1.0' },
+    'node_modules/@scope/part': { version: '3.0.0' },
+    'node_modules/node-datachannel': { version: '0.32.3' },
+    'node_modules/builder': { version: '9.0.0', dev: true }
+  }
+}
+const manifest = { files: ['sharesies.mjs', 'src/*.js', 'README.md'] }
+
+function tree(t, packages) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-release-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  for (const [key, version] of Object.entries(packages)) {
+    fs.mkdirSync(path.join(root, key), { recursive: true })
+    fs.writeFileSync(path.join(root, key, 'package.json'), JSON.stringify({ version }))
+  }
+  return root
+}
+
+const bundled = (over = {}) => ({
+  'node_modules/sharesies': '1.0.0',
+  ...Object.fromEntries(Object.entries({ 'node_modules/ms': '2.0.0', 'node_modules/ms/node_modules/inner': '1.1.0', 'node_modules/@scope/part': '3.0.0', 'node_modules/node-datachannel': '0.32.3', ...over }).map(([k, v]) => ['node_modules/sharesies/' + k, v]))
+})
+
+test('pin-drift: an installed tree is exactly the locked runtime packages, inside sharesies', (t) => {
+  assert.deepEqual(driftProblems(tree(t, bundled()), lock), [])
+  assert.match(driftProblems(tree(t, bundled({ 'node_modules/ms': '2.1.3' })), lock).join(), /ms is 2\.1\.3, locked 2\.0\.0/)
+  assert.match(driftProblems(tree(t, bundled({ 'node_modules/ms/node_modules/inner': '1.2.0' })), lock).join(), /inner is 1\.2\.0/)
+  assert.match(driftProblems(tree(t, bundled({ 'node_modules/extra': '1.0.0' })), lock).join(), /not in the lockfile: node_modules\/extra/)
+  assert.match(driftProblems(tree(t, { ...bundled(), 'node_modules/ms': '2.1.3' }), lock).join(), /resolved today: node_modules\/ms/)
+  const missing = bundled()
+  delete missing['node_modules/sharesies/node_modules/@scope/part']
+  assert.match(driftProblems(tree(t, missing), lock).join(), /@scope\/part is missing/)
+})
+
+const good = ['package/package.json', 'package/sharesies.mjs', 'package/src/a.js', 'package/README.md', 'package/node_modules/ms/index.js', 'package/node_modules/@scope/part/x.js']
+
+test('pin-contents: only the package files and the locked runtime packages go out', () => {
+  assert.deepEqual(contentProblems(good, manifest, lock), [])
+  for (const stray of ['package/.env', 'package/src/deep/a.js', 'package/src/a.jsx', 'package/node_modules/builder/index.js', 'package/node_modules/unlisted/index.js', 'elsewhere/x', 'package/../x']) {
+    assert.equal(contentProblems([...good, stray], manifest, lock).length, 1, stray)
+  }
+})
+
+test('pin-host-binary: a node-datachannel binary of the build machine never goes out', () => {
+  assert.match(contentProblems(['package/node_modules/node-datachannel/build/Release/node_datachannel.node'], manifest, lock).join(), /fetched on this machine/)
+  assert.deepEqual(contentProblems(['package/node_modules/node-datachannel/dist/index.js'], manifest, lock), [])
+})
+
+test('pin-digest: a published file that is not the checked one is refused', () => {
+  const bytes = Buffer.from('the file')
+  assert.deepEqual(digestProblems(bytes, sha256(bytes)), [])
+  assert.equal(digestProblems(Buffer.from('another file'), sha256(bytes)).length, 1)
+})
+
+test('pin-run: a file that does not answer its version or fails its own doctor is refused', () => {
+  const ok = { status: 0, output: 'npm notice\n1.0.0\n' }
+  assert.deepEqual(runProblems('1.0.0', ok, { status: 0, output: '' }), [])
+  assert.equal(runProblems('1.0.1', ok, { status: 0, output: '' }).length, 1)
+  assert.equal(runProblems('1.0.0', { status: 1, output: '1.0.0' }, { status: 0, output: '' }).length, 1)
+  assert.equal(runProblems('1.0.0', ok, { status: 1, output: 'FAIL terminal' }).length, 1)
+})
+
+test('pin-clean: the install is tried in an empty cache whatever this machine\'s npm settings say', () => {
+  const env = cleanEnvironment('/work', { PATH: '/bin', NPM_CONFIG_CACHE: '/shared', npm_config_prefix: '/p', HOME: '/home/me' })
+  assert.deepEqual(Object.keys(env).filter((k) => /^npm_config_/i.test(k)), ['npm_config_cache'])
+  assert.equal(env.npm_config_cache, path.join('/work', 'cache'))
+  assert.equal(env.HOME, path.join('/work', 'home'))
+})

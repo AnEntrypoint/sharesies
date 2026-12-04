@@ -313,7 +313,13 @@ const CHECKS = [
   ["store-pair-confirm","src/store/pair.js","if ((await confirm(who)) !== true) throw","if (false) throw","src/store/store.test.mjs","store-pair:"],
   ["store-pair-user","src/store/pair.js","event.pubkey !== code.user || ","","src/store/store.test.mjs","store-pair:"],
   ["store-pair-words","node_modules/wireweave/src/store-pairing.js","1, host, name, user, expiry]","1, host, user, expiry]","src/store/store.test.mjs","store-pair:"],
-  ["store-command","sharesies.mjs","if (sub === 'store' && !botOnly)","if (sub === 'store')","src/store/store.test.mjs","store-command:"]
+  ["store-command","sharesies.mjs","if (sub === 'store' && !botOnly)","if (sub === 'store')","src/store/store.test.mjs","store-command:"],
+  ["pin-drift","scripts/release/checks.mjs","filter(([key, version]) => have.get(key) !== version)","filter(() => false)","scripts/release/release.test.mjs","pin-drift:"],
+  ["pin-contents","scripts/release/checks.mjs","else if (!own.some((pattern) => pattern.test(name)) && !bundled.some((key) => name.startsWith(key + '/'))) problems.push('not meant to be published: ' + name)","","scripts/release/release.test.mjs","pin-contents:"],
+  ["pin-host-binary","scripts/release/checks.mjs","else if (name.includes(HOST_BINARY)) problems.push('a binary built or fetched on this machine: ' + name)","","scripts/release/release.test.mjs","pin-host-binary:"],
+  ["pin-digest","scripts/release/checks.mjs","(sha256(bytes) === expected ? [] :","(true ? [] :","scripts/release/release.test.mjs","pin-digest:"],
+  ["pin-run","scripts/release/checks.mjs","...(doctor.status === 0 ? [] :","...(true ? [] :","scripts/release/release.test.mjs","pin-run:"],
+  ["pin-clean","scripts/release/install.mjs","filter(([name]) => !/^npm_config_/i.test(name))","filter(() => true)","scripts/release/release.test.mjs","pin-clean:"]
 ]
 
 const wanted = process.argv.slice(2)
