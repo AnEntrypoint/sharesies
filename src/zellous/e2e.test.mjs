@@ -9,7 +9,7 @@ import { runServer } from '../server.js'
 import { FRAME } from '../rtc-protocol.js'
 import { AUDIT_KIND } from './events.js'
 import { browser, until, pause, zellousGuest } from './live-fixtures.mjs'
-import { createWorld, startRelays } from './fixtures.mjs'
+import { auditRecords, createWorld, startRelays } from './fixtures.mjs'
 
 const posix = { skip: process.platform === 'win32', timeout: 120000 }
 test('zellous-terminal: pairing, signed grants, a forced viewer frame, input after consent, an admin kick and the signed log, with a real PTY', posix, async (t) => {
@@ -58,12 +58,13 @@ test('zellous-terminal: pairing, signed grants, a forced viewer frame, input aft
     await until(() => typist.seen.output.includes('AFTER_10'), 'output after kick')
     assert.equal(viewer.seen.output.length, before)
 
+    const key = nip44.getConversationKey(w.owner.secret, w.host)
+    const signed = () => page.relays.events().filter((e) => e.kind === AUDIT_KIND).flatMap((e) => auditRecords(JSON.parse(nip44.decrypt(JSON.parse(e.content).to[w.owner.pubkey], key))))
     await until(async () => {
       await page.relays.probe([{ kinds: [AUDIT_KIND] }], 500)
-      return page.relays.events().filter((e) => e.kind === AUDIT_KIND).length >= 5
-    }, 'signed audit events')
-    const key = nip44.getConversationKey(w.owner.secret, w.host)
-    const records = page.relays.events().filter((e) => e.kind === AUDIT_KIND).map((e) => JSON.parse(nip44.decrypt(JSON.parse(e.content).to[w.owner.pubkey], key)))
+      return signed().some((r) => r.type === 'revoke')
+    }, 'signed audit events', 30000)
+    const records = signed()
     for (const type of ['share-start', 'join', 'input-enabled', 'revoke', 'leave']) assert.ok(records.some((r) => r.type === type), type)
     assert.doesNotMatch(JSON.stringify(records), /TYPED_/)
     assert.doesNotMatch(JSON.stringify(net.relays[0].events), /TYPED_/)

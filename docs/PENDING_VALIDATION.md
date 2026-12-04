@@ -1,6 +1,7 @@
 # Pending validation
 
-Nothing is pending. Last full window, on tree 0226619: npm test 278/278, node
+Pending: audit batches (`cap-audit-batch`, `cap-audit-at-once`, `cap-audit-size`),
+the full window and the "after" measurement on relay.nostrcheck.me. Last full window, on tree 0226619: npm test 278/278, node
 scripts/red-checks.mjs 211 red, web/e2e-browser-check.mjs pass,
 web/forward-browser.mjs 1/1 and its 3 browser red checks, no stray process;
 `web/zellous-live-check.mjs` passed on it (removals closed the screen in 353 and

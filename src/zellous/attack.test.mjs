@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { WebSocketServer } from 'ws'
-import { verifyEvent } from 'nostr-tools'
+import { nip44, verifyEvent } from 'nostr-tools'
 import { decide, filters } from 'wireweave/capabilities'
 import { createZellousHost } from './host.js'
 import { createTerminalSurface } from './terminal-surface.js'
@@ -12,7 +12,7 @@ import { createRelaySet } from './relays.js'
 import { checkChallengeAnswer } from './handshake.js'
 import { encodePairCode, parsePairCode } from './pairing.js'
 import { createVerifier, dTag } from './events.js'
-import { createWorld, fakeRelays, fakeSurface, person } from './fixtures.mjs'
+import { auditRecords, createWorld, fakeRelays, fakeSurface, person } from './fixtures.mjs'
 import { rng } from '../forward/fixtures.mjs'
 
 const PEER = 'b'.repeat(64)
@@ -82,9 +82,13 @@ test('atk-stranger-keys: someone with no grant leaves nothing behind in the host
 test('atk-stranger-audit: strangers turned away cannot fill the audit log or the relays', async () => {
   const t = await hosted(() => [])
   const before = t.relays.published.length
-  for (let i = 0; i < 80; i++) await t.enter(person(), randomBytes(32).toString('hex'))
-  assert.ok(t.relays.published.length - before <= 21, String(t.relays.published.length - before))
+  const strangers = Array.from({ length: 80 }, person)
+  for (const stranger of strangers) await t.enter(stranger, randomBytes(32).toString('hex'))
   t.host.end('over')
+  const key = nip44.getConversationKey(t.w.owner.secret, t.w.hostKey.pubkey)
+  const records = t.relays.published.slice(before).flatMap((e) => auditRecords(JSON.parse(nip44.decrypt(JSON.parse(e.content).to[t.w.owner.pubkey], key))))
+  const denied = records.filter((r) => r.type === 'denied').length
+  assert.ok(denied > 0 && denied <= 21, String(denied))
 })
 
 test('atk-verify-once: a signature is checked once, and a changed event is checked again', async () => {

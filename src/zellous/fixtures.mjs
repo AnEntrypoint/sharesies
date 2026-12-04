@@ -4,6 +4,8 @@ import { EphemeralRelay } from 'wireweave/ephemeral-relay'
 import { policy } from 'wireweave'
 import { AUDIT_KIND, CHALLENGE_KIND, KIND, dTag, sign } from './events.js'
 
+export const auditRecords = (body) => body.type === 'batch' ? body.entries.map((entry) => ({ zellous: body.zellous, v: body.v, ...entry })) : [body]
+
 export const person = () => {
   const secret = generateSecretKey()
   return { secret, pubkey: getPublicKey(secret) }

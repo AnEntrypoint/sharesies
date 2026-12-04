@@ -16,7 +16,7 @@ Zellous has to match these, or say what it wants instead.
 | Delegation content | the answer's `host,dht,session,cap,port` unchanged, plus `server,channel,scopes,admins,relays,label,pair,exp,revoked` |
 | WebRTC | the host session key is also the signalling key; the room is `roomForHost(host)` as for invites |
 | Frames | `CHALLENGE 9` host to guest `{nonce,session}`; `AUTH 5` guest to host `{delegation,answer}` within 5 s of connecting, so the guest delegation is signed before connecting; `WATCHERS 8` as in the note; `FORWARD 10` |
-| Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}` |
+| Audit content | kind 4400, `{"zellous":"audit","v":1,"to":{"<reader>":"<NIP-44 ciphertext>"}}`; plaintext `{zellous,v,type,at,...}`, or a `batch` of such records ([contract, section 6](zellous-host-contract.md)) |
 | Prompt at the host | `Ctrl+]` then `y` or `n`, so typing into the app cannot answer it. Without a terminal on the host nobody is given input |
 
 ## Sandbox report

@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { nip44 } from 'nostr-tools'
 import { createZellousHost } from './host.js'
-import { createSharedAudit } from './audit.js'
-import { createWorld, fakeRelays, fakeSurface } from './fixtures.mjs'
+import { AUDIT_BATCH_BYTES, AUDIT_BATCH_RECORDS, createSharedAudit } from './audit.js'
+import { auditRecords, createWorld, fakeRelays, fakeSurface } from './fixtures.mjs'
 
 const PEER = 'b'.repeat(64)
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
@@ -149,7 +149,7 @@ test('cap-audit: the signed log is readable by the owner and audit holders, not 
   await t.enter()
   t.done()
   const events = t.audit()
-  const types = events.map((e) => t.read(e, t.w.owner).type)
+  const types = events.flatMap((e) => auditRecords(t.read(e, t.w.owner))).map((r) => r.type)
   for (const type of ['share-start', 'grant-used', 'join', 'leave', 'share-end']) assert.ok(types.includes(type), type)
   for (const e of events) {
     assert.equal(e.pubkey, t.w.hostKey.pubkey)
@@ -165,6 +165,7 @@ test('cap-audit-fields: terminal bytes handed to the audit are not published', (
   const audit = createSharedAudit({ sessionKey: w.hostKey.secret, delegation: w.delegation, readers: () => [w.owner.pubkey], publish: (e) => out.push(e) })
   audit.record('leave', { subject: w.guest.pubkey, content: 'typed-secret', inputs: 2 })
   assert.equal(audit.record('input', { content: 'typed-secret' }), null)
+  audit.flush()
   const plain = nip44.decrypt(JSON.parse(out[0].content).to[w.owner.pubkey], nip44.getConversationKey(w.owner.secret, w.hostKey.pubkey))
   assert.ok(!plain.includes('typed-secret'))
 })
@@ -174,5 +175,63 @@ test('cap-audit-rate: denied records are limited to six a minute for one subject
   const out = []
   const audit = createSharedAudit({ sessionKey: w.hostKey.secret, delegation: w.delegation, readers: () => [w.owner.pubkey], publish: (e) => out.push(e) })
   for (let i = 0; i < 40; i++) audit.record('denied', { subject: w.guest.pubkey, reason: 'no grant' })
-  assert.equal(out.length, 6)
+  audit.flush()
+  const records = out.flatMap((e) => auditRecords(JSON.parse(nip44.decrypt(JSON.parse(e.content).to[w.owner.pubkey], nip44.getConversationKey(w.owner.secret, w.hostKey.pubkey)))))
+  assert.equal(records.length, 6)
+})
+
+function logged(options = {}) {
+  const w = createWorld()
+  const out = []
+  const audit = createSharedAudit({ sessionKey: w.hostKey.secret, delegation: w.delegation, readers: () => [w.owner.pubkey], publish: (e) => out.push(e), ...options })
+  const key = nip44.getConversationKey(w.owner.secret, w.hostKey.pubkey)
+  const bodies = () => out.map((e) => JSON.parse(nip44.decrypt(JSON.parse(e.content).to[w.owner.pubkey], key)))
+  return { w, out, audit, bodies }
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('cap-audit-batch: records made together are one event, and the next ones wait for the gap and leave together', async () => {
+  const { w, out, audit, bodies } = logged({ gapMs: 300 })
+  audit.record('grant-used', { subject: w.guest.pubkey, scope: 'view', granter: w.owner.pubkey })
+  audit.record('join', { subject: w.guest.pubkey, scope: 'view' })
+  await wait(30)
+  assert.equal(out.length, 1)
+  const [first] = bodies()
+  assert.deepEqual([first.type, first.subject, first.detail], ['batch', w.guest.pubkey, 'grant-used, join'])
+  assert.deepEqual(auditRecords(first).map((r) => [r.zellous, r.v, r.type, r.scope]), [['audit', 1, 'grant-used', 'view'], ['audit', 1, 'join', 'view']])
+  audit.record('revoke', { subject: w.guest.pubkey, reason: 'removed' })
+  await wait(30)
+  audit.record('denied', { subject: w.other.pubkey, reason: 'no grant' })
+  assert.equal(out.length, 1)
+  await wait(500)
+  assert.equal(out.length, 2)
+  assert.equal(bodies()[1].subject, undefined, 'two people are not named as one')
+  audit.record('leave', { subject: w.guest.pubkey })
+  await wait(500)
+  assert.equal(bodies()[2].type, 'leave', 'a record alone keeps its old shape')
+})
+
+test('cap-audit-at-once: typing being enabled, panic, forwarded requests and the end of a share leave at once, with what waited', () => {
+  const { w, out, audit, bodies } = logged({ gapMs: 60000 })
+  for (const type of ['input-enabled', 'panic', 'requests', 'share-end']) {
+    const before = out.length
+    audit.record('join', { subject: w.guest.pubkey })
+    assert.equal(out.length, before)
+    audit.record(type, { subject: w.guest.pubkey, reason: 'x' })
+    assert.equal(out.length, before + 1, type)
+    assert.deepEqual(auditRecords(bodies().at(-1)).map((r) => r.type), ['join', type])
+  }
+})
+
+test('cap-audit-size: one event holds a bounded batch and loses no record', () => {
+  const { w, out, audit, bodies } = logged({ gapMs: 60000 })
+  for (let i = 0; i < 40; i++) audit.record('join', { subject: w.guest.pubkey, scope: 'view' })
+  for (let i = 0; i < 6; i++) audit.record('denied', { subject: i.toString().repeat(64), reason: 'x'.repeat(2500) })
+  audit.flush()
+  const sizes = bodies().map((b) => auditRecords(b).length)
+  assert.equal(sizes.reduce((a, b) => a + b), 46)
+  assert.ok(Math.max(...sizes) <= AUDIT_BATCH_RECORDS, String(sizes))
+  for (const body of bodies()) assert.ok(JSON.stringify(body).length < AUDIT_BATCH_BYTES + 1000)
+  assert.equal(out.length, bodies().length)
 })
