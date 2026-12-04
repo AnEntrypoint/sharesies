@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Security, `--sandbox`:** what a contained program printed reached the sharer's
+  own terminal unfiltered, so a guest inside the sandbox could set the sharer's
+  clipboard or send their terminal other control sequences. It is now filtered as
+  guests' copies are.
 - A newer `wireweave`: presence is read in the order its sender gave it, so a guest
   is no longer cut off by an old goodbye that a slow relay hands over late.
 - The commands that write a service file, in the guide and printed by the program,

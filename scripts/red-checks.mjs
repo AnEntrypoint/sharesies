@@ -362,7 +362,9 @@ const CHECKS = [
   ["pin-service-guide","scripts/release/guide-commands.mjs","if (left) throw","if (false) throw","scripts/release/release.test.mjs","pin-service-guide:"],
   ["pin-presence-order","node_modules/wireweave/src/data.js","if (outOfOrder(this.presenceSeen.get(event.pubkey), mark)) return;","if (false) return;","src/rtc-server.test.mjs","pin-presence-order:"],
   ["guide-unit","docs/guide.md","sharesies.mjs store service) &&","sharesies.mjs store service);","src/guide.test.mjs","guide-unit:"],
-  ["guide-unit-system","docs/guide.md","store system-service) &&","store system-service);","src/guide.test.mjs","guide-unit:"]
+  ["guide-unit-system","docs/guide.md","store system-service) &&","store system-service);","src/guide.test.mjs","guide-unit:"],
+  ["sandbox-own-terminal","src/session.js","this.ownTerminal = contained ? createTerminalFilter() : (data) => data","this.ownTerminal = (data) => data","src/contain.test.mjs","sandbox-own-terminal:"],
+  ["sandbox-own-terminal-wired","src/server.js","    contained: !!sandbox,\n","","src/contain.test.mjs","sandbox-own-terminal:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2))

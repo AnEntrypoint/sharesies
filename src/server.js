@@ -115,6 +115,7 @@ export async function runServer(opts = {}) {
     command: run.command,
     args: run.args,
     reap: run.reap,
+    contained: !!sandbox,
     cwd: jail.cwd,
     env,
     width,

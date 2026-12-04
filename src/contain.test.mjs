@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import createTestnet from 'hyperdht/testnet.js'
 import { findSandbox } from './contain.js'
+import { runServer } from './server.js'
 import { SharedSession } from './session.js'
 
 const posix = { skip: process.platform === 'win32', timeout: 30000 }
@@ -54,4 +56,43 @@ test('sandbox: docker runs without network or capabilities and names the contain
   assert.ok(!line.includes('SECRET_THING'))
   assert.deepEqual(run.reap.slice(1, 3), ['rm', '--force'])
   assert.ok(run.args.includes(run.reap[3]))
+})
+
+test('sandbox-own-terminal: what a contained program prints cannot set the clipboard or query the sharer\'s own terminal, and an uncontained one is shown as printed', posix, async (t) => {
+  const { dir } = tools(t, { bwrap: RUNS_AFTER_DASHES })
+  const testnet = await createTestnet(3)
+  const path0 = process.env.PATH
+  const home0 = process.env.SHARESIES_HOME
+  process.env.PATH = dir + ':' + path0
+  process.env.SHARESIES_HOME = dir
+  t.after(async () => {
+    process.env.PATH = path0
+    if (home0 === undefined) delete process.env.SHARESIES_HOME
+    else process.env.SHARESIES_HOME = home0
+    await testnet.destroy()
+  })
+  const printed = "printf 'one\\033]52;c;cHduZWQ=\\007two\\033[6nthree\\033[31mred DONE'; sleep 30"
+  const shown = async (options) => {
+    let seen = ''
+    const write = process.stdout.write
+    process.stdout.write = function (data, ...rest) {
+      const text = Buffer.from(data).toString()
+      if (!/one|two|DONE|\x1b/.test(text)) return write.call(this, data, ...rest)
+      seen += text
+      return true
+    }
+    let host = null
+    try {
+      host = await runServer({ command: 'sh', args: ['-c', printed], localTTY: true, bootstrap: testnet.bootstrap, auditLog: path.join(dir, 'audit.log'), ...options })
+      for (let waited = 0; waited < 100 && !seen.includes('DONE'); waited += 1) await new Promise((resolve) => setTimeout(resolve, 100))
+    } finally {
+      await host?.stop()
+      process.stdout.write = write
+    }
+    return seen
+  }
+  const contained = await shown({ sandbox: 'bwrap' })
+  assert.ok(contained.includes('onetwothree\x1b[31mred DONE'), JSON.stringify(contained))
+  assert.ok(!contained.includes('\x1b]52') && !contained.includes('\x1b[6n'), JSON.stringify(contained))
+  assert.ok((await shown({})).includes('\x1b]52;c;cHduZWQ=\x07two\x1b[6n'))
 })

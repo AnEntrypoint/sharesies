@@ -419,7 +419,9 @@ happened. The new empty folder and the cleaned environment do not stop this.
 
 `--sandbox` runs the program inside bubblewrap, firejail or Docker, without
 network, and refuses to share if none of them starts. Run `doctor` first: it must
-say `ok` for at least one. Even then the program can read some system files, a
+say `ok` for at least one. What the boxed program prints is also cleaned before
+your own terminal shows it, so it cannot set your clipboard or your window title;
+programs that ask the terminal questions get no answer. Even then the program can read some system files, a
 sandbox can have faults, and this project has not yet verified its settings
 against the real tools.
 

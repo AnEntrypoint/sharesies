@@ -7,6 +7,7 @@
 // exits (including a race between APP_EXIT and an external TERMINATE).
 
 import { createMachine, createActor } from 'xstate'
+import { createTerminalFilter } from 'wireweave/terminal-filter'
 import { LIMITS, TokenBucket, clampSize } from './limits.js'
 import { spawnDrainable } from './pty-drain.js'
 import { silentAudit } from './audit.js'
@@ -66,7 +67,8 @@ async function defaultPtyFactory(opts) {
 }
 
 export class SharedSession {
-  constructor({ command, args, env, cwd, width = 80, height = 24, localTTY = false, ptyFactory, limits = LIMITS, audit = silentAudit, allowInput = true, expiresAt = null, now = Date.now, reap = null }) {
+  constructor({ command, args, env, cwd, width = 80, height = 24, localTTY = false, ptyFactory, limits = LIMITS, audit = silentAudit, allowInput = true, expiresAt = null, now = Date.now, reap = null, contained = false }) {
+    this.ownTerminal = contained ? createTerminalFilter() : (data) => data
     this.command = command
     this.args = args || []
     this.env = env
@@ -120,7 +122,7 @@ export class SharedSession {
     }
 
     const show = (data) => {
-      if (this.localTTY) process.stdout.write(data)
+      if (this.localTTY) process.stdout.write(this.ownTerminal(data))
       this._broadcastStdout(data)
     }
     this.pty.on('data', show)
