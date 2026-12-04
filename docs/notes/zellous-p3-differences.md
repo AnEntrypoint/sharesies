@@ -97,6 +97,14 @@ What a sharer sees: nothing on screen. The share starts a few seconds late and
 that relay may miss events. Of the four default policy relays, a quorum is three,
 so while it refuses, the other three must all answer.
 
+Since then a read pages over one subscription id per relay: each page replaces the
+one before, and no `CLOSE` is sent between reads, so the paging closes are gone
+(about 20 of those 68; counted in `cap-pager-reuse`, not measured again against
+that relay). The subscription stays open at the relay and what it still pushes is
+ignored. A page that gets no answer is closed and its id is not used again, so a
+late answer cannot finish a later read (`cap-pager-retire`). When anything is read
+has not changed.
+
 ## Attack pass on the host
 
 - A guest's delegation event is added to the relay set only once that guest is

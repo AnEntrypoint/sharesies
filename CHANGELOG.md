@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Under `--pair` the host pages relay reads over one subscription per relay and
+  sends about a third fewer messages. When anything is read has not changed.
+
 ## 2.0.6
 
 - A program hosting with `--web` or `--pair` through the SDK could stay alive for

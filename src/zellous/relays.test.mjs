@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { createRelaySet } from './relays.js'
 import { verifyEvent } from 'nostr-tools'
 import { decide, filters } from 'wireweave/capabilities'
@@ -41,6 +42,62 @@ test('cap-live-lookup: looking up a name for a prompt leaves the grants subscrip
   const removal = w.grant(w.owner, { user: w.guest.pubkey }, 'view', { revoked: true })
   sharer.publish(removal)
   await until(() => set.events().some((e) => e.id === removal.id), 'the removal to arrive without another read', 3000)
+})
+
+function scripted(answer = () => true) {
+  const sent = []
+  const sockets = []
+  class Socket extends EventEmitter {
+    constructor() {
+      super()
+      this.readyState = 1
+      sockets.push(this)
+      setImmediate(() => this.emit('open'))
+    }
+    send(raw) {
+      const message = JSON.parse(raw)
+      sent.push(message)
+      if (message[0] === 'REQ' && answer(message)) setImmediate(() => this.say(['EOSE', message[1]]))
+    }
+    say(message) { this.emit('message', Buffer.from(JSON.stringify(message))) }
+    close() { this.readyState = 3 }
+  }
+  const of = (type) => sent.filter((m) => m[0] === type && m[1].startsWith('g'))
+  return { Socket, sockets, pages: () => of('REQ').map((m) => m[1]), closes: () => of('CLOSE').map((m) => m[1]) }
+}
+
+const threeFilters = [{ kinds: [1] }, { kinds: [2] }, { kinds: [3] }]
+
+test('cap-pager-reuse: reads page over one subscription and send no close between pages', async (t) => {
+  const relay = scripted()
+  const set = createRelaySet(['ws://relay'], { WebSocketImpl: relay.Socket })
+  t.after(() => set.close())
+  await settle(20)
+  assert.equal(await set.probe(threeFilters), 1)
+  assert.equal(await set.probe(threeFilters), 1)
+  assert.equal(await set.lookup(threeFilters), 1)
+  assert.equal(relay.pages().length, 9)
+  assert.equal(new Set(relay.pages()).size, 1)
+  assert.deepEqual(relay.closes(), [])
+  await Promise.all([set.probe(threeFilters), set.lookup(threeFilters)])
+  assert.equal(new Set(relay.pages()).size, 2, 'reads running together page apart')
+})
+
+test('cap-pager-retire: a late answer to a page that timed out does not finish the next read', async (t) => {
+  let answering = false
+  const relay = scripted((message) => answering || !message[1].startsWith('g'))
+  const set = createRelaySet(['ws://relay'], { WebSocketImpl: relay.Socket })
+  t.after(() => set.close())
+  await settle(20)
+  assert.equal(await set.probe(threeFilters, 100), 0)
+  const [late] = relay.pages()
+  assert.deepEqual(relay.closes(), [late])
+  const next = set.probe(threeFilters.slice(0, 1), 300)
+  await settle(50)
+  relay.sockets[0].say(['EOSE', late])
+  assert.equal(await next, 0)
+  answering = true
+  assert.equal(await set.probe(threeFilters, 300), 1)
 })
 
 test('cap-paging: a revocation behind more than 500 newer events is still read', { timeout: 60000 }, async (t) => {

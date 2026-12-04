@@ -49,7 +49,7 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     return event
   }
 
-  const relays = [...new Set(urls)].map((url) => ({ url, socket: null, subs: new Map(), outbox: [], timer: null }))
+  const relays = [...new Set(urls)].map((url) => ({ url, socket: null, subs: new Map(), pagers: [], outbox: [], timer: null }))
 
   const send = (relay, message) => {
     if (relay.socket?.readyState !== 1) return false
@@ -117,15 +117,18 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
     if (relay.subs.delete(id)) send(relay, ['CLOSE', id])
   }
 
-  async function exhaust(relay, filter, timeoutMs) {
+  async function exhaust(relay, pager, filter, timeoutMs) {
     const seen = new Set()
     let until = null
     let stepped = false
     for (let page = 0; page < maxPages; page++) {
-      const id = 'g' + ++counter
-      const stored = await request(relay, id, [{ ...filter, ...(until === null ? {} : { until }), limit: PAGE_LIMIT }], timeoutMs)
-      drop(relay, id)
-      if (!stored) return false
+      const stored = await request(relay, pager.id, [{ ...filter, ...(until === null ? {} : { until }), limit: PAGE_LIMIT }], timeoutMs)
+      if (!stored) {
+        drop(relay, pager.id)
+        pager.id = null
+        return false
+      }
+      relay.subs.delete(pager.id)
       const fresh = stored.filter((e) => !seen.has(e.id) && (until === null || e.created_at <= until))
       if (fresh.length) {
         for (const e of fresh) seen.add(e.id)
@@ -145,8 +148,13 @@ export function createRelaySet(urls, { onEvent = () => {}, WebSocketImpl = WebSo
 
   async function read(relay, id, filters, timeoutMs) {
     if (!(await request(relay, id, filters, timeoutMs))) return false
-    for (const filter of filters) if (!(await exhaust(relay, filter, timeoutMs))) return false
-    return true
+    const pager = { id: relay.pagers.pop() ?? 'g' + ++counter }
+    try {
+      for (const filter of filters) if (!(await exhaust(relay, pager, filter, timeoutMs))) return false
+      return true
+    } finally {
+      if (pager.id) relay.pagers.push(pager.id)
+    }
   }
 
   let live = null
