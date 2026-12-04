@@ -1,13 +1,15 @@
 import readline from 'node:readline'
 import { botSummary } from './pair.js'
 
-export async function confirmBot(who, { input = process.stdin, output = process.stdout } = {}) {
+export const confirmBot = (who, streams) => confirmAtTerminal(botSummary(who), streams)
+
+export async function confirmAtTerminal(summary, { input = process.stdin, output = process.stdout } = {}) {
   if (!input.isTTY) throw new Error('pairing must be confirmed by typing at a terminal')
   const rl = readline.createInterface({ input, output })
   try {
     const answer = await new Promise((resolve) => {
       rl.once('close', () => resolve(''))
-      rl.question(botSummary(who) + '\nType yes to continue: ', resolve)
+      rl.question(summary + '\nType yes to continue: ', resolve)
     })
     return answer.trim() === 'yes'
   } finally {
