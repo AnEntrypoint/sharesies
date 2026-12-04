@@ -270,41 +270,59 @@ try {
     delegationEvent = relays.events().find((e) => e.tags.some((t) => t[0] === 'd' && t[1].startsWith('zellous-delegation:')) && JSON.parse(e.content).cap === 'forward')
     return !!delegationEvent
   }, 40000)
-  const delegation = { ...JSON.parse(delegationEvent.content), owner: delegationEvent.pubkey }
-  const rtc = await createRtcTransport({ relays: delegation.relays })
-  restrictPeers(rtc.session, (peer) => peer === delegation.host)
-  const answers = new Map()
-  const sessionKey = generateSecretKey()
-  const pass = finalizeEvent(guestPassFor({ delegation, key: getPublicKey(sessionKey), now: Date.now() }), secret)
-  let welcomed = false
-  rtc.session.addEventListener('data', (e) => {
-    const frame = decodeFrame(e.detail.data)
-    if (!frame || e.detail.peerPubkey !== delegation.host) return
-    if (frame.type === FRAME.CHALLENGE) {
-      const answer = finalizeEvent(challengeAnswerFor({ challenge: JSON.parse(decodeText(frame.payload)), delegation, peerKey: rtc.auth.pubkey, now: Date.now() }), sessionKey)
-      rtc.session.send(delegation.host, encodeFrame(FRAME.AUTH, JSON.stringify({ delegation: pass, answer })))
+  const forwardGuest = async (event, secret) => {
+    const delegation = { ...JSON.parse(event.content), owner: event.pubkey }
+    const rtc = await createRtcTransport({ relays: delegation.relays })
+    restrictPeers(rtc.session, (peer) => peer === delegation.host)
+    const answers = new Map()
+    const sessionKey = generateSecretKey()
+    const pass = finalizeEvent(guestPassFor({ delegation, key: getPublicKey(sessionKey), now: Date.now() }), secret)
+    const held = { welcomed: false, answers }
+    rtc.session.addEventListener('data', (e) => {
+      const frame = decodeFrame(e.detail.data)
+      if (!frame || e.detail.peerPubkey !== delegation.host) return
+      if (frame.type === FRAME.CHALLENGE) {
+        const answer = finalizeEvent(challengeAnswerFor({ challenge: JSON.parse(decodeText(frame.payload)), delegation, peerKey: rtc.auth.pubkey, now: Date.now() }), sessionKey)
+        rtc.session.send(delegation.host, encodeFrame(FRAME.AUTH, JSON.stringify({ delegation: pass, answer })))
+      }
+      if (frame.type === FRAME.WATCHERS) held.welcomed = true
+      if (frame.type === FRAME.FORWARD) {
+        const message = readMessage(frame.payload)
+        const got = answers.get(message?.header.id) || { status: 0, body: '' }
+        if (message?.header.t === 'response') got.status = message.header.status
+        if (message?.header.t === 'body') got.body += message.bytes.toString()
+        if (message?.header.t === 'error') got.refused = message.header.reason || 'refused'
+        answers.set(message?.header.id, got)
+      }
+    })
+    await rtc.session.connect(await roomForHost(delegation.host), { displayName: 'guest' })
+    let sent = 0
+    held.request = (method, url) => {
+      const id = ++sent
+      try {
+        rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'request', id, method, path: url, headers: [], length: 0 })))
+        rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'end', id })))
+      } catch {}
+      return () => answers.get(id) || { status: 0, body: '' }
     }
-    if (frame.type === FRAME.WATCHERS) welcomed = true
-    if (frame.type === FRAME.FORWARD) {
-      const message = readMessage(frame.payload)
-      const held = answers.get(message?.header.id) || { status: 0, body: '' }
-      if (message?.header.t === 'response') held.status = message.header.status
-      if (message?.header.t === 'body') held.body += message.bytes.toString()
-      if (message?.header.t === 'error') held.refused = message.header.reason || 'refused'
-      answers.set(message?.header.id, held)
+    held.untilCutOff = async (since) => {
+      let answeredAt = since
+      for (let i = 0; Date.now() - since < 10000; i++) {
+        const probe = held.request('GET', '/after-' + i)
+        await wait(500)
+        if (probe().status === 200) answeredAt = Date.now()
+      }
+      return answeredAt - since
     }
-  })
-  await rtc.session.connect(await roomForHost(delegation.host), { displayName: 'guest' })
-  await must('a guest given access by clicks is admitted by the forwarding host', () => welcomed, 90000, forward.host.tail)
-  let sent = 0
-  const request = (method, url) => {
-    const id = ++sent
-    try {
-      rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'request', id, method, path: url, headers: [], length: 0 })))
-      rtc.session.send(delegation.host, encodeFrame(FRAME.FORWARD, encodeMessage({ t: 'end', id })))
-    } catch {}
-    return () => answers.get(id) || { status: 0, body: '' }
+    held.close = async () => {
+      await rtc.session.disconnect().catch(() => {})
+      rtc.relayPool.disconnect()
+    }
+    return held
   }
+  const first = await forwardGuest(delegationEvent, secret)
+  const request = first.request
+  await must('a guest given access by clicks is admitted by the forwarding host', () => first.welcomed, 90000, forward.host.tail)
   const read = request('GET', '/live')
   await must('the forwarded port answers through the share', () => read().status === 200 && read().body.includes(marker + ' /live'), 30000, () => JSON.stringify(read()) + ' ' + forward.host.tail())
   const change = request('POST', '/change')
@@ -319,16 +337,11 @@ try {
   await wait(1100)
   const kicked = Date.now()
   await there.getByRole('button', { name: /^remove / }).click({ timeout: 8000 })
-  let answeredAt = kicked
-  while (Date.now() - kicked < 10000) {
-    const probe = request('GET', '/after-' + sent)
-    await wait(500)
-    if (probe().status === 200) answeredAt = Date.now()
-  }
-  console.log('      removed from who is there: last answered request ' + (answeredAt - kicked) + ' ms after the click')
+  const lasted = await first.untilCutOff(kicked)
+  console.log('      removed from who is there: last answered request ' + lasted + ' ms after the click')
   const last = request('GET', '/gone')
   await wait(3000)
-  check('removing the guest from who is there cuts them off within 5 s', answeredAt - kicked < 5000 && last().status !== 200 && !served.includes('GET /gone') && (await there.count()) === 0, (answeredAt - kicked) + ' ms ' + JSON.stringify(last()) + ' ' + await ownText())
+  check('removing the guest from who is there cuts them off within 5 s', lasted < 5000 && last().status !== 200 && !served.includes('GET /gone') && (await there.count()) === 0, lasted + ' ms ' + JSON.stringify(last()) + ' ' + await ownText())
   await ownPanel.locator('.ds-g3-shhead .ds-g3-evx').click()
 
   at = 'forward remove access'
@@ -344,8 +357,82 @@ try {
   await owner.getByRole('button', { name: /^End the share of/ }).click()
   await must('End share takes the bar away at both ends and ends the forwarding host', async () => (await bar(owner).count()) === 0 && (await bar(guest).count()) === 0 && forward.host.exited, 30000, async () => forward.host.tail() + ' | ' + await barText(owner) + ' | ' + await barText(guest))
   console.log('      ended in ' + (Date.now() - ending) + ' ms')
-  await rtc.session.disconnect().catch(() => {})
-  rtc.relayPool.disconnect()
+  await first.close()
+
+  at = 'second admin'
+  const asking = 'make me an admin ' + randomBytes(4).toString('hex')
+  await guest.locator('.ds-g3-comp textarea').fill(asking)
+  await guest.locator('.ds-g3-comp textarea').press('Enter')
+  const menuItem = (label) => owner.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-item', { has: owner.locator('.ds-ep-ctxmenu-label', { hasText: new RegExp('^' + label + '$') }) })
+  await owner.locator('.ds-g3-msg', { hasText: asking }).locator('.ds-g3-who').first().click({ button: 'right', timeout: 60000 })
+  await menuItem('Roles').click({ timeout: 8000 })
+  await menuItem('Admin').click({ timeout: 8000 })
+  await must('the owner makes the member an admin by clicks', () => guest.evaluate(() => window.serverRoles.isAdmin(window.state.currentServerId)), 60000)
+  await wait(2000)
+  const again = await pairWith(['--forward', String(port), '--forward-label', 'notes'])
+  await must('the forwarding host takes a second share', () => /Ctrl\+C stops/.test(again.host.text), 60000, again.host.tail)
+  await owner.locator('#pairClose').click()
+  let secondShare
+  await must('the second share names the new admin', async () => {
+    await relays.probe([{ kinds: [30078], authors: [mineIds.pubkey], '#s': [mineIds.server], limit: 50 }], 3000)
+    secondShare = relays.events().find((e) => {
+      if (!e.tags.some((t) => t[0] === 'd' && t[1].startsWith('zellous-delegation:'))) return false
+      const content = JSON.parse(e.content)
+      return content.cap === 'forward' && !content.revoked && content.session !== JSON.parse(delegationEvent.content).session && content.admins.includes(guestKey)
+    })
+    return !!secondShare
+  }, 40000)
+  const otherSecret = generateSecretKey()
+  const otherPub = getPublicKey(otherSecret)
+  await openAccess()
+  await give(otherPub)
+  await closeAccess()
+  await must('the admin who is not the sharer has who is there, access and end', async () => await buttons(guest) === 'Who is there,Access,End share', 60000, () => barText(guest))
+  const other = await forwardGuest(secondShare, otherSecret)
+  await must('a second guest is admitted', () => other.welcomed, 90000, again.host.tail)
+  const answered = other.request('GET', '/second')
+  await must('the second share answers its guest', () => answered().status === 200, 30000, again.host.tail)
+
+  at = 'admin kick'
+  await guest.getByRole('button', { name: /^Who is connected to the web app/ }).click()
+  const adminPanel = guest.locator('.ds-g3-termpanel')
+  const adminText = () => adminPanel.innerText().catch(() => '')
+  const listed = adminPanel.locator('[data-viewer="' + otherPub + '"]')
+  await must('who is there shows the guest to the other admin, and no screen', async () => (await adminPanel.getAttribute('data-state')) === 'live' && (await listed.count()) === 1 && (await adminPanel.locator('[data-terminal-view]').count()) === 0, 90000, adminText)
+  await wait(1100)
+  const adminKicked = Date.now()
+  await listed.getByRole('button', { name: /^remove / }).click({ timeout: 8000 })
+  const held = await other.untilCutOff(adminKicked)
+  console.log('      kicked by the other admin: last answered request ' + held + ' ms after the click')
+  const refused = other.request('GET', '/kicked')
+  await wait(3000)
+  check('a kick by the other admin cuts the guest off within 5 s', held < 5000 && refused().status !== 200 && !served.includes('GET /kicked') && (await listed.count()) === 0, held + ' ms ' + JSON.stringify(refused()) + ' ' + await adminText())
+  await adminPanel.locator('.ds-g3-shhead .ds-g3-evx').click()
+
+  at = 'admin end'
+  const stayingSecret = generateSecretKey()
+  await openAccess()
+  await give(getPublicKey(stayingSecret))
+  await closeAccess()
+  const staying = await forwardGuest(secondShare, stayingSecret)
+  await must('a guest is connected when the other admin ends the share', () => staying.welcomed, 90000, again.host.tail)
+  const before = staying.request('GET', '/before-end')
+  await must('and the share answers it', () => before().status === 200, 30000, again.host.tail)
+  const adminEnding = Date.now()
+  await guest.getByRole('button', { name: /^End the share of/ }).click()
+  const cut = await staying.untilCutOff(adminEnding)
+  console.log('      ended by the other admin: last answered request ' + cut + ' ms after the click')
+  const after = staying.request('GET', '/after-end')
+  await wait(3000)
+  check('End share by the other admin cuts every guest off within 5 s', cut < 5000 && after().status !== 200 && !served.includes('GET /after-end'), cut + ' ms ' + JSON.stringify(after()))
+  const gone = await eventually(async () => (await bar(owner).count()) === 0 && (await bar(guest).count()) === 0 && again.host.exited, 20000)
+  console.log((gone ? 'ok    ' : 'open  ') + 'after it: sharer bar "' + (await barText(owner)).replace(/\s+/g, ' ') + '", admin bar "' + (await barText(guest)).replace(/\s+/g, ' ') + '", sharer\'s program ' + (again.host.exited ? 'ended' : 'still running'))
+  if (!gone) {
+    await owner.getByRole('button', { name: /^End the share of/ }).click()
+    await must('the sharer\'s own End share still ends it everywhere', async () => (await bar(owner).count()) === 0 && (await bar(guest).count()) === 0 && again.host.exited, 30000, async () => again.host.tail() + ' | ' + await barText(owner) + ' | ' + await barText(guest))
+  }
+  await staying.close()
+  await other.close()
   relays.close()
   web.closeAllConnections()
   web.close()

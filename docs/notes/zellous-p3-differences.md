@@ -71,6 +71,17 @@ and `host-ask`. Not covered: `term-impostor`, `term-escape` on the guest side,
 `cap-thirdparty` and `term-pair-stranger` belong to the Zellous UI. The deployed
 Zellous page is checked by `web/zellous-live-check.mjs`, run by hand.
 
+## An admin's "End share"
+
+Witnessed on the live page 2026-12-04 (`web/zellous-live-check.mjs`): "End share"
+by an admin who is not the sharer publishes a block on everyone
+(`zellous-revoke:<session>:*`). The host drops every guest at once, but
+`delegationState` in `wireweave/capabilities` still calls the share live, so it
+stays listed with its bar for sharer and admin and the sharer's program keeps
+running until the sharer ends it or it expires. Wanted there, not copied into the
+host: an unlifted `*` block by an admin ends the share for `delegationState` and
+`shares`. The live check prints this as `open` until it does.
+
 ## relay.nostrcheck.me
 
 Its software is public (quentintaranpino/nostrcheck-server, the running version
