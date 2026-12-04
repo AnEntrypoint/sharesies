@@ -9,11 +9,15 @@ Since 2.0.13, not released:
   `src/inventory.test.mjs`, red checks `inventory-flag`, `inventory-witness` and
   `inventory-destination`, all red on 89d0818. Baseline numbers taken on 89d0818
   (window `sharesies-baseline`, passed).
+- `window.sh checks` on b9ed815: 397/397 twice, browser checks, install, audit.
+- web/zellous-live-check.mjs against the deployed page on b9ed815, running the
+  program installed from the 2.0.13 release file: 83 ok, pass. The page refuses
+  typing without a sandbox and says why; typing was walked with a stand-in for
+  bubblewrap that contains nothing, so no real sandbox has run under the live page.
 
 2.0.13 (tag on 71aa67b, release file SHA-256 227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639):
 install run 47425771439 and sharing run 47425777908 passed on all four systems; the
-file is printed. Zellous moves `SHARESIES_TAG` and `SHARESIES_SHA256`; the live check
-against the deployed page follows.
+file is printed, Zellous prints it and the live check passed (above).
 
 Passed for 2.0.13:
 
@@ -25,9 +29,6 @@ Passed for 2.0.13:
   `store-view-private`, had stopped meaning anything because `wireweave` now refuses
   private channels itself; its new test is red (71aa67b, with `store.test.mjs` 43/43).
 
-- web/zellous-live-check.mjs against the deployed page on aa2dfd6, running the program
-  installed from the 2.0.10 release file: 78 ok, pass (terminal, forwarded share, bot);
-  the page prints the release file command.
 - The store by clicks was run by Zellous (their `scripts/ship/store-live.mjs`).
 
 Not witnessed: no page opens a forwarded app yet, so its guest was Node; a GitHub
