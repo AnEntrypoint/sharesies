@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `sharesies store`: a program an admin runs that keeps the bytes of files shared in
+  the channels its grant names and hands them to members. Zellous cannot pair with it
+  yet. See `docs/notes/file-store-capability.md`.
+
 ## 2.0.8
 
 - `sharesies bot --trust-proxy-header <name>`: behind your own proxy, tell callers

@@ -294,6 +294,7 @@ const CHECKS = [
   ["store-rate-person","src/store/serve.js","if (!held.bytes(source.size) || !everyone(source.size))","if (!everyone(source.size))","src/store/store.test.mjs","store-rate-person:"],
   ["store-rate-total","src/store/serve.js","if (!held.bytes(source.size) || !everyone(source.size))","if (!held.bytes(source.size))","src/store/store.test.mjs","store-rate-total:"],
   ["store-rate-requests","src/store/serve.js","if (starts && !person(g.guest.subject).requests.take())","if (false)","src/store/store.test.mjs","store-rate-requests:"],
+  ["store-backlog","src/store/serve.js","if (backlog(peerKey) > limits.maxBuffered) {","if (false) {","src/store/store.test.mjs","store-backlog:"],
   ["store-rate-one","src/store/serve.js","if (held.fetching) return","if (false) return","src/store/store.test.mjs","store-rate-one:"],
   ["store-health","src/store/policy.js","level() !== 'closed' && ","","src/store/store.test.mjs","store-health:"],
   ["store-health-deposit","src/store/policy.js","level() !== 'full' || ","","src/store/store.test.mjs","store-health:"],

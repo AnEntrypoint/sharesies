@@ -77,6 +77,10 @@
   `src/capabilities/capabilities.test.mjs` in that repository, and some red checks
   here edit the installed copy under `node_modules`.
 - Test only helpers are `*.mjs`; `package.json` `files` lists each `src` folder.
+- `src/store/` follows `docs/notes/file-store-capability.md`. A record that names a
+  hash never opens it by itself: its author must have sent the bytes under it
+  (`store-view-brought`). Deletion needs a removal, a replacement or a ban, never a
+  record the store merely cannot see.
 - `src/forward/` follows `docs/notes/web-forwarding-host.md`. The isolated share
   domain is the owner's to choose; nothing public ships before that.
 - Browser red checks are rows marked `browser`: they run only when named

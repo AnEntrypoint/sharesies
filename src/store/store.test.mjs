@@ -281,6 +281,19 @@ test('store-rate-one: one transfer at a time for a person', slow, async (t) => {
   assert.deepEqual(answers.map((a) => a.t).sort(), ['end', 'refused'])
 })
 
+test('store-backlog: nothing more is read from disk for a guest whose channel is full', slow, async (t) => {
+  const w = await storeWorld(t)
+  let full = true
+  const { s, file } = await shared(w, { backlog: () => (full ? 2 ** 30 : 0) })
+  const guest = s.guest(w.member)
+  await guest.deposit(file)
+  const wanted = guest.fetch(file)
+  await pause(300)
+  assert.equal(s.said.filter((m) => m.peerKey === guest.peerKey && m.header.t === 'body').length, 0)
+  full = false
+  assert.equal((await wanted).t, 'end')
+})
+
 test('store-revoke: a banned member and a removed store end what is connected', slow, async (t) => {
   const w = await storeWorld(t)
   const { s, file } = await shared(w)

@@ -65,7 +65,7 @@ export async function storeWorld(t) {
   }
   const unlist = async (who, file, author = who) => publish(who, await removeTemplate({ server, channel: file.channel, id: file.id, author: author.pubkey }))
 
-  async function open({ grant = {}, settings = {}, limits, floor = 0, free, keepMs, key = generateSecretKey(), paired = admin, healthAt, diskDir = path.join(dir, 'files') } = {}) {
+  async function open({ grant = {}, settings = {}, limits, floor = 0, free, keepMs, key = generateSecretKey(), paired = admin, healthAt, backlog, diskDir = path.join(dir, 'files') } = {}) {
     const store = getPublicKey(key)
     if (grant !== null) await publish(admin, grantTemplate(store, grant))
     const relays = createRelaySet(net.urls)
@@ -79,7 +79,7 @@ export async function storeWorld(t) {
     const localLines = []
     const audit = createStoreAudit({ key, server, state: rules.state, publish: (event) => relays.publish(event), local: { record: (type, fields) => localLines.push(JSON.stringify([type, fields])) } })
     const hostKey = store
-    host = createStoreHost({ policy: rules, disk, audit, hostKey, settings: () => kept.settings, limits, send: (peerKey, payload) => said.push({ peerKey, ...readMessage(payload) }), drop: (peerKey, reason) => dropped.push({ peerKey, reason }), relayAdd: (event) => relays.add(event) })
+    host = createStoreHost({ policy: rules, disk, audit, hostKey, settings: () => kept.settings, limits, send: (peerKey, payload) => said.push({ peerKey, ...readMessage(payload) }), drop: (peerKey, reason) => dropped.push({ peerKey, reason }), backlog, relayAdd: (event) => relays.add(event) })
     closing.push(() => {
       host.close()
       rules.close()

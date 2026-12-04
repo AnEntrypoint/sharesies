@@ -1,8 +1,18 @@
-# Next host capability: a file store the admin runs (proposal for approval)
+# `sharesies store`: a file store the admin runs
 
-Status: **not approved, no code.** Written 2026-12-04, to match zellous
-`docs/notes/shared-files.md`, which keeps bytes on public file servers, says nobody
-promises to keep them, and leaves storage the admin runs to a later capability type.
+Status: approved 2026-12-04 with all five decisions below as recommended and three
+additions: the admin is told plainly what they take on, an optional quarantine and an
+optional approval of each new depositor. The host side is in `src/store/`. Not in a
+release. Zellous has no capability type for it yet, so no browser can pair with it,
+deposit or fetch.
+
+The admin who runs a store keeps what members deposit on their own computer and
+answers for it. A member who connects over WebRTC shows that computer their network
+address, and the admin can see who deposited what.
+
+Matches zellous `docs/notes/shared-files.md`, which keeps bytes on public file
+servers, says nobody promises to keep them, and leaves storage the admin runs to a
+later capability type.
 
 ## Recommendation
 
@@ -31,8 +41,10 @@ Weighed against a read only folder share, which is not written up:
   channel. The store takes them only if the record passes the shared files reading
   rule now, the size matches, and the budgets allow; it keeps them only if their
   SHA-256 is the record's.
-- **Fetch:** a member with `view` in a channel whose standing record names the hash
-  gets the bytes; their app checks the hash again.
+- **Fetch:** a member with `view` in a channel gets the bytes if a standing record
+  there names the hash **and its author sent those bytes to the store under that
+  record**. A file the admin added at the host is served under records of the owner or
+  an admin. Their app checks the hash again.
 - **Removal:** when no standing record names a hash, its bytes are deleted after 7
   days (a removal can be undone until then); the admin can delete at once, and
   refuse a hash for good, at the host (`sharesies store remove <hash>`).
@@ -51,50 +63,76 @@ channel's files readable by its viewers only, which public file servers cannot d
 members who can reach it over WebRTC (no TURN server comes with sharesies). The
 admin's machine sees every byte and who fetched it.
 
-## What Zellous (wireweave) would have to add
+## Corrected while building
 
-A capability type `store` (scopes `read` and `deposit`) with the grant template and
-its budgets, a resolver for it beside `botAllows`; the host key of a store in a file
-record (`stores: [<key>]`, beside `urls`); a guest that deposits and fetches; and in
-the panel, which stores keep a file.
+The proposal let any standing record that names a hash open it. Records of restricted
+channels are public, so anyone allowed to upload anywhere could have copied the hash
+into a record of their own and fetched the bytes. Naming a hash now opens nothing:
+the author of a record must send the bytes under it, also when the store already
+holds them. A second copy takes no more room. Zellous must therefore deposit whenever
+a person shares a file again.
 
-## Assets
+## At the host
 
-The admin's disk, bandwidth, machine and legal position; the bytes of restricted
-channels; the members' devices; the budgets other members rely on.
+```
+sharesies store --pair <code> --name <name>
+sharesies store
+sharesies store list | add <file> | remove <hash> | release <hash> | approve <npub>
+```
 
-## Abuse cases and red checks
+`--quarantine on` holds new deposits unserved until `store release <hash>`.
+`--approve-depositors on` refuses a new depositor until `store approve <npub>`;
+`store list` shows who waits. Both are off unless given and are remembered.
+`remove` deletes at once and refuses those bytes from then on; `add` lifts that
+refusal. `--store-dir` is chosen at pairing, `--store-file` holds the key (0600).
 
-| # | Abuse | What stops it | Red check |
-| --- | --- | --- | --- |
-| S1 | A stranger or removed member fetches or deposits | guest pass, challenge, `decide` per request; dropped within 5 s of the relays having the removal | `store-pass`, `store-revoke` |
-| S2 | Fetching a hash from a channel the person cannot view | the hash must be named by a standing record in a channel they view; an unknown and a forbidden hash answer alike | `store-view` |
-| S3 | A record someone else published is used to deposit | record author must be the depositor | `store-author` |
-| S4 | Different or longer bytes than declared | counted as they arrive, cut off at the size, kept only on a hash match | `store-hash`, `store-size` |
-| S5 | Filling the disk: many files, many people, unfinished uploads | total, per file, per person and concurrent budgets reserved before the first byte; unfinished files deleted on disconnect and at start; a floor of free space; full means refuse, never evict | `store-budget`, `store-reserve`, `store-partial`, `store-floor` |
-| S6 | A name or type that escapes the directory or overwrites a file | paths built from the hash alone; the directory refused if it is not the store's own; no link followed | `store-path`, `store-link` |
-| S7 | Draining bandwidth by fetching again and again | per person and total bytes a minute, requests a minute, one transfer at a time per person | `store-rate` |
-| S8 | Unlawful or harmful bytes stay | removal in Zellous, delete and refuse at the host, audit of who deposited what hash; nothing is opened, run, unpacked or previewed by the store | `store-remove`, `store-refused-hash` |
-| S9 | Relays withhold a removal or the policy cannot be read | the host's existing quorum rule: no deposits at 60 s, nothing served at 120 s; nothing deleted on missing information | `store-health`, `store-keep` |
-| S10 | A forged or replayed record or grant | signatures, newest per author, ranked blocks, as `decide` does; record's channel checked against its tag | `store-replay` |
-| S11 | Secrets or file contents in logs, events or errors | audit carries hashes, sizes and keys only, encrypted to the audit readers | `store-quiet` |
+Limits not in the grant: 30 requests a minute and 100 MB a minute for a person,
+500 MB a minute in all, one download for a person, four uploads at once, an upload
+silent for 60 s dropped, 1 GB of disk left free.
 
-Cannot be stopped: someone allowed to view keeps what they fetched; the admin can
-read, change or drop anything stored (a changed byte fails the hash); hashes in
-public records show that a known file was shared.
+## What Zellous (wireweave) has to add
 
-## Decisions for you (recommendation first)
+The shapes below are what `src/store/` reads and writes today. They are provisional:
+once wireweave owns the capability type, the host takes its resolver and pairing.
 
-1. **The file store before a folder share.**
-2. **Over WebRTC, no listening port.** Alternative: an HTTPS server speaking the
-   Blossom protocol, which today's upload code could use unchanged and which works
-   without WebRTC, but needs a domain and TLS from the admin, puts a parser in reach
-   of the whole internet, and cannot enforce `view` without a login of our own.
-3. **Deposits need no question at the host:** nothing deposited is run, and the
-   budgets bound it. Alternative: the admin approves each new depositor.
-4. **No private channels in this version.** Alternative: the channel's members send
-   the store which hashes belong to the channel, which tells it that much.
-5. **7 days between the last record going and the bytes being deleted.**
+1. **Grant**, signed by the paired admin: kind 30078, `d`
+   `zellous-store:<server>:<store key>`, tags `s` server, `r` store key, `t`
+   `zellous-store`. Content `{v:1, cap:'store', name, channels, scopes: ['read'] or
+   ['read','deposit'], total, perFile, perPerson, deposit: {server, roles, users},
+   since, exp, revoked}`; sizes in bytes, `perFile` at most 20 MB, `exp` at most 180
+   days after `created_at`. It counts only while that admin is the owner or holds the
+   admin role and the store key is not banned. A server wide permission for it, as
+   `cap-host:bot` is for bots, should replace that rule.
+2. **Pairing answer** to the usual code: content `{v:1, cap:'store', host, name,
+   mac}`, `mac` HMAC-SHA256 under the code's nonce of
+   `["zellous-store-pair",1,host,name,user,expiry]`; the six words are taken from the
+   SHA-256 of the same text, as for the other kinds.
+3. **File records:** `stores: [<store key>]` beside `urls`, and a record with a store
+   and no https address must be listed. `readFiles` skips it today, so a file can
+   only be deposited if it is also on a public server.
+4. **Guest:** the room is `roomForHost(<store key>)`; guest pass and challenge answer
+   as for a share, with the store key as both session and host. Messages travel as
+   frame 10 in the shape of `src/forward/messages.js`, numbers chosen by the guest:
+   - store: `welcome {id:0, channels, deposit, perFile}`
+   - guest: `deposit {id, channel, file, sha256, size}`; store: `accept {id}` or
+     `refused {id, reason}`; guest: `body {id}` with up to 16 KB each, then
+     `end {id}`; store: `done {id, held}`
+   - guest: `fetch {id, channel, sha256}`; store: `file {id, size}`, `body`, `end`,
+     or `refused`
+   - guest: `abort {id}`
+5. **Panel:** which stores keep a file, held deposits shown as not yet available, and
+   before a first deposit the two sentences at the top of this note.
+6. **Audit:** the store publishes kind 4400 under its own key with tag `s` only,
+   encrypted to the audit readers: `store-deposit` and `store-delete` with `entries`
+   of hash, size and (for a deposit) depositor key; `store-refused` with a count;
+   `store-started`.
+
+Withdrawn grants, bans and removed records are read as everywhere else.
+
+## Not witnessed
+
+No page has deposited or fetched: the guests in the tests are Node. `src/store/e2e.test.mjs`
+runs the whole program with real WebRTC over relays on this machine.
 
 ## Not included
 

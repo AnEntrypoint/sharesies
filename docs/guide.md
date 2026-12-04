@@ -240,6 +240,23 @@ send, `--hook <label>=<channel>` adds a webhook for another channel, and
 `--trust-proxy-header <name>` tells callers apart by the address the proxy writes
 there; give it only if nothing but the proxy can reach the bot.
 
+## 7. Keep the files of a server (not in 2.0.8)
+
+The next release adds `sharesies store`: an admin runs it, and members of the
+channels its grant names can leave files with it and get them again over peer to peer
+connections. Zellous cannot pair with it yet.
+
+If you run one, know what you take on:
+
+- You keep on your computer whatever members deposit, and you answer for it.
+- A member who connects shows your computer their network address, and you can see
+  who deposited what. If you are the member, the person running the store sees yours.
+- You can hold new deposits back until you release them, approve each new depositor,
+  and delete any file for good.
+
+The commands and limits are in the design note, `docs/notes/file-store-capability.md`
+in the repository.
+
 ## What a person who can type can do
 
 **Without a sandbox, a person who can type into your program is you.** If the
