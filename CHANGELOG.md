@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `sharesies store` reads grants and pairs by `wireweave`'s file store rules: the
+  admin who paired needs `cap-host:store`, and a channel is served only while they
+  can view and upload there.
+
 ## 2.0.9
 
 - Under `--pair`, "End share" by an admin who is not the sharer now ends the share

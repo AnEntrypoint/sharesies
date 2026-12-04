@@ -5,8 +5,8 @@ import path from 'node:path'
 import { PassThrough } from 'node:stream'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { generateSecretKey, getPublicKey, nip19 } from 'nostr-tools'
-import { policy } from 'wireweave'
+import { generateSecretKey, getPublicKey, nip19, verifyEvent } from 'nostr-tools'
+import { policy, storePairing } from 'wireweave'
 import { health } from 'wireweave/capabilities'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
 import { until, pause } from '../zellous/live-fixtures.mjs'
@@ -14,7 +14,7 @@ import { encodeMessage } from '../forward/messages.js'
 import { sign } from '../zellous/events.js'
 import { contentFor, storeWorld } from './fixtures.mjs'
 import { openDisk } from './disk.js'
-import { pairStore, storeFingerprint, storeSummary } from './pair.js'
+import { pairStore, storeSummary } from './pair.js'
 import { confirmStore } from './run.js'
 import { storeDir } from './settings.js'
 
@@ -460,7 +460,23 @@ test('store-issuer: the grant counts only while the admin who paired still runs 
   assert.equal(s.rules.refusal(), 'ok')
   await w.role(w.admin, [], Math.floor(Date.now() / 1000))
   await s.settle()
-  assert.equal(s.rules.refusal(), 'the admin who paired no longer runs this server')
+  assert.equal(s.rules.refusal(), 'the admin who paired may no longer run a store')
+})
+
+test('store-issuer-channel: a grant covers only the channels the admin who paired may upload to', slow, async (t) => {
+  const w = await storeWorld(t)
+  await override(w, 'news', policy.EVERYONE, { allow: [], deny: ['upload'] })
+  const s = await w.open({ grant: { channels: ['general', 'news'] } })
+  assert.deepEqual(s.rules.grant().channels, ['general'])
+})
+
+test('store-record-only: a record that names a store and no public address is enough to deposit and fetch', slow, async (t) => {
+  const w = await storeWorld(t)
+  const s = await w.open()
+  const file = await w.record(w.member, contentFor('kept nowhere else'), { stores: [s.store], urls: [] })
+  await w.seen(s, file.event)
+  assert.equal((await s.guest(w.member).deposit(file)).t, 'done')
+  assert.equal((await s.guest(w.other).fetch(file)).t, 'end')
 })
 
 test('store-expiry: an expired grant and one longer than 180 days give nothing', slow, async (t) => {
@@ -470,7 +486,7 @@ test('store-expiry: an expired grant and one longer than 180 days give nothing',
   assert.equal(s.rules.refusal(), 'the grant expired')
   await w.publish(w.admin, w.grantTemplate(s.store, { exp: now + 200 * 86400 }, now + 1))
   await s.settle()
-  assert.equal(s.rules.refusal(), 'the grant cannot be read')
+  assert.equal(s.rules.refusal(), 'no grant')
 })
 
 test('store-confirm: the question says who keeps and answers for the files, and only a typed yes takes it', async () => {
@@ -504,8 +520,11 @@ test('store-pair: the six words cover the key and the name, and only the paired 
   const made = pairStore({ code: pairing.code, name: 'Shelf', key, confirm: () => true, print: (l) => lines.push(l), retryMs: 200 })
   await until(() => lines.length >= 1, 'the fingerprint')
   const offer = { host: store, name: 'Shelf' }
-  assert.equal(lines[0], 'Fingerprint: ' + storeFingerprint(offer, pairing.user, pairing.expiry).join(' '))
-  assert.notDeepEqual(storeFingerprint({ ...offer, name: 'Other' }, pairing.user, pairing.expiry), storeFingerprint(offer, pairing.user, pairing.expiry))
+  const six = (named) => storePairing.storeFingerprint(named, pairing.user, pairing.expiry, wordlist)
+  assert.equal(lines[0], 'Fingerprint: ' + (await six(offer)).join(' '))
+  assert.notDeepEqual(await six({ ...offer, name: 'Other' }), await six(offer))
+  const heard = w.everything().find((e) => e.pubkey === store)
+  assert.equal((await storePairing.readStoreAnswer(heard, pairing, { now: Date.now(), verify: verifyEvent, words: wordlist })).reason, 'ok')
   assert.equal(lines.filter((l) => wordlist.includes(l)).length, 0)
   const elsewhere = w.grantTemplate(store)
   await w.publish(w.other, { ...elsewhere, tags: elsewhere.tags.map((tag) => (tag[0] === 's' ? ['s', w.other.pubkey + ':elsewhere'] : tag)) })

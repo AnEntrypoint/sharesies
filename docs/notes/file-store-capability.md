@@ -3,8 +3,8 @@
 Status: approved 2026-12-04 with all five decisions below as recommended and three
 additions: the admin is told plainly what they take on, an optional quarantine and an
 optional approval of each new depositor. The host side is in `src/store/`, in 2.0.9.
-Zellous has written its contract (zellous `docs/notes/file-store.md`) and not built
-it, so no browser can pair with a store, deposit or fetch.
+Zellous has written its contract (zellous `docs/notes/file-store.md`) and `wireweave`
+has its rules and guest; no page of Zellous can pair with a store yet.
 
 The admin who runs a store keeps what members deposit on their own computer and
 answers for it. A member who connects over WebRTC shows that computer their network
@@ -90,53 +90,27 @@ Limits not in the grant: 30 requests a minute and 100 MB a minute for a person,
 500 MB a minute in all, one download for a person, four uploads at once, an upload
 silent for 60 s dropped, 1 GB of disk left free.
 
-## What Zellous (wireweave) has to add
+## What comes from `wireweave`
 
-Zellous's contract takes these shapes and adds a server wide `cap-host:store`: a grant
-counts for a channel only while its issuer holds that, `view` and `upload` there. It
-decides where the two notes differ, and the host follows it once `wireweave` has it.
+Zellous's contract (zellous `docs/notes/file-store.md`) decides. The host takes from
+`wireweave` the grant rules (`policy.storeGrant`, `storeMayServe`, `storeMayTake`),
+the pairing answer and its six words (`storePairing`), the name rule, the reading rule
+for file records, and in its tests the guest (`createStoreGuest`). A grant counts for
+a channel only while the admin who paired holds `cap-host:store`, `view` and
+`upload` there.
 
-The shapes below are what `src/store/` reads and writes today. They are provisional:
-once wireweave owns the capability type, the host takes its resolver and pairing.
+The host's own: budgets while a store runs, health, quarantine, approval, removal and
+deletion, the rule that a record opens bytes only if its author sent them, and the
+refusal of every channel with a 32 hex id. Private channels have such ids;
+`wireweave`'s store rules look for a `pv-` prefix instead, which none has.
 
-1. **Grant**, signed by the paired admin: kind 30078, `d`
-   `zellous-store:<server>:<store key>`, tags `s` server, `r` store key, `t`
-   `zellous-store`. Content `{v:1, cap:'store', name, channels, scopes: ['read'] or
-   ['read','deposit'], total, perFile, perPerson, deposit: {server, roles, users},
-   since, exp, revoked}`; sizes in bytes, `perFile` at most 20 MB, `exp` at most 180
-   days after `created_at`. It counts only while that admin is the owner or holds the
-   admin role and the store key is not banned. A server wide permission for it, as
-   `cap-host:bot` is for bots, should replace that rule.
-2. **Pairing answer** to the usual code: content `{v:1, cap:'store', host, name,
-   mac}`, `mac` HMAC-SHA256 under the code's nonce of
-   `["zellous-store-pair",1,host,name,user,expiry]`; the six words are taken from the
-   SHA-256 of the same text, as for the other kinds.
-3. **File records:** `stores: [<store key>]` beside `urls`, and a record with a store
-   and no https address must be listed. `readFiles` skips it today, so a file can
-   only be deposited if it is also on a public server.
-4. **Guest:** the room is `roomForHost(<store key>)`; guest pass and challenge answer
-   as for a share, with the store key as both session and host. Messages travel as
-   frame 10 in the shape of `src/forward/messages.js`, numbers chosen by the guest:
-   - store: `welcome {id:0, channels, deposit, perFile}`
-   - guest: `deposit {id, channel, file, sha256, size}`; store: `accept {id}` or
-     `refused {id, reason}`; guest: `body {id}` with up to 16 KB each, then
-     `end {id}`; store: `done {id, held}`
-   - guest: `fetch {id, channel, sha256}`; store: `file {id, size}`, `body`, `end`,
-     or `refused`
-   - guest: `abort {id}`
-5. **Panel:** which stores keep a file, held deposits shown as not yet available, and
-   before a first deposit the two sentences at the top of this note.
-6. **Audit:** the store publishes kind 4400 under its own key with tag `s` only,
-   encrypted to the audit readers: `store-deposit` and `store-delete` with `entries`
-   of hash, size and (for a deposit) depositor key; `store-refused` with a count;
-   `store-started`.
-
-Withdrawn grants, bans and removed records are read as everywhere else.
+`src/store/pair.js` `storeAnswer` and `src/store/grant.js` `readStoreGrant` are
+imported by zellous `scripts/ship/store-vectors.mjs`; `storeAnswer` returns a promise.
 
 ## Not witnessed
 
-No page has deposited or fetched: the guests in the tests are Node. `src/store/e2e.test.mjs`
-runs the whole program with real WebRTC over relays on this machine.
+No page has deposited or fetched. `src/store/e2e.test.mjs` runs the whole program
+against `wireweave`'s guest in Node, with real WebRTC over relays on this machine.
 
 ## Not included
 

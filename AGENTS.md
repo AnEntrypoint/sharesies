@@ -83,6 +83,9 @@
   hash never opens it by itself: its author must have sent the bytes under it
   (`store-view-brought`). Deletion needs a removal, a replacement or a ban, never a
   record the store merely cannot see.
+- The store's grant and pairing rules are `wireweave`'s. Private channel ids are 32
+  hex; keep the host's own refusal of that shape. Zellous
+  `scripts/ship/store-vectors.mjs` imports `storeAnswer` and `readStoreGrant`.
 - `src/forward/` follows `docs/notes/web-forwarding-host.md`. The isolated share
   domain is the owner's to choose; nothing public ships before that.
 - Browser red checks are rows marked `browser`: they run only when named

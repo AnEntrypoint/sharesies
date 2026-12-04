@@ -2,7 +2,7 @@ import { Chat, policy, readFiles } from 'wireweave'
 import { Bans } from 'wireweave/bans'
 import { PROBE_MS, REDUCED_AFTER_MS, health, quorum } from 'wireweave/capabilities'
 import { KIND, createVerifier, dTag, publicKeyOf } from '../zellous/events.js'
-import { filesFilter, namedDepositor, readStoreGrant, runsServer, storeGrantFilter } from './grant.js'
+import { filesFilter, readStoreGrant, runsServer, storeGrantFilter } from './grant.js'
 
 const PROBE_TIMEOUT_MS = 5000
 
@@ -29,7 +29,8 @@ export function createStorePolicy({ relays, key, server, admin, guests = () => [
 
   const state = () => (held ??= policy.resolve({ events: relays.events(), server, now: now(), verify }))
   const refused = refusals(key, state)
-  const found = () => readStoreGrant({ events: relays.events(), server, store, admin, state: state(), now: now(), verify })
+  const found = () => readStoreGrant({ store, admin, state: state(), now: now() })
+  const paired = () => ({ issuer: admin, now: now() })
   const decide = (subject, permission, channel, target) => policy.decide({ state: state(), subject, permission, channel, target, now: now() }).allow
   const unlisten = relays.listen(() => {
     held = null
@@ -72,7 +73,7 @@ export function createStorePolicy({ relays, key, server, admin, guests = () => [
 
   const view = (subject, channel) => {
     const grant = found().grant
-    return !!grant && level() !== 'closed' && grant.channels.includes(channel) && decide(subject, 'view', channel)
+    return !!grant && level() !== 'closed' && grant.channels.includes(channel) && policy.storeMayServe(state(), store, subject, channel, paired())
   }
 
   return {
@@ -85,9 +86,8 @@ export function createStorePolicy({ relays, key, server, admin, guests = () => [
     refusal: () => found().reason,
     view,
     mayDeposit(subject, channel) {
-      const grant = found().grant
-      if (!grant || level() !== 'full' || !grant.mayDeposit || !view(subject, channel)) return false
-      return namedDepositor(grant, state(), subject) && decide(subject, 'send', channel) && decide(subject, 'upload', channel)
+      if (level() !== 'full' || !view(subject, channel)) return false
+      return policy.storeMayTake(state(), store, subject, channel, paired())
     },
     mayRemove: (remover, author, channel) => decide(remover, 'manage-messages', channel, author),
     banned: (subject) => state().banned.has(subject),

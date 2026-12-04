@@ -15,7 +15,7 @@ import { openDisk } from './disk.js'
 import { createStoreAudit } from './audit.js'
 import { createStoreHost } from './serve.js'
 import { sweep } from './removal.js'
-import { STORE_TAG, storeAddress } from './grant.js'
+import { storeAddress } from './grant.js'
 
 export const contentFor = (text) => {
   const bytes = Buffer.from(text)
@@ -54,12 +54,12 @@ export async function storeWorld(t) {
 
   const grantTemplate = (store, over = {}, at = stamp()) => ({
     created_at: at,
-    tags: [['d', storeAddress(server, store)], ['s', server], ['r', store], ['t', STORE_TAG]],
+    tags: [['d', storeAddress(server, store)], ['s', server], ['r', store], ['t', policy.STORE_TAG]],
     content: { v: 1, cap: 'store', name: 'Shelf', channels: ['general'], scopes: ['read', 'deposit'], total: 1000000, perFile: 100000, perPerson: 500000, deposit: { server: true }, since: at, exp: at + 3600, revoked: false, ...over }
   })
 
-  async function record(who, content, { channel = 'general', id = randomBytes(16).toString('hex') } = {}) {
-    const template = await fileTemplate({ server, channel, id, name: 'notes.txt', size: content.size, sha256: content.sha256, urls: ['https://files.example/' + content.sha256] })
+  async function record(who, content, { channel = 'general', id = randomBytes(16).toString('hex'), stores = [], urls = ['https://files.example/' + content.sha256] } = {}) {
+    const template = await fileTemplate({ server, channel, id, name: 'notes.txt', size: content.size, sha256: content.sha256, urls, stores })
     const event = await publish(who, template)
     return { ...content, id, channel, event }
   }

@@ -1,33 +1,20 @@
-import { createHash, createHmac } from 'node:crypto'
 import { generateSecretKey, nip19, verifyEvent } from 'nostr-tools'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
-import { policy } from 'wireweave'
+import { policy, storePairing } from 'wireweave'
 import { parsePairCode, pairId } from '../zellous/pairing.js'
 import { createRelaySet } from '../zellous/relays.js'
 import { profileName } from '../zellous/pair.js'
-import { KIND, SKEW_S, contentOf, dTag, publicKeyOf, sign, tagOf } from '../zellous/events.js'
+import { KIND, SKEW_S, contentOf, publicKeyOf, sign, tagOf } from '../zellous/events.js'
 import { storeGrantFilter } from './grant.js'
 
 const RETRY_MS = 2000
-const WORDS = 6
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export const storeMacInput = ({ host, name }, user, expiry) => JSON.stringify(['zellous-store-pair', 1, host, name, user, expiry])
-
-export function storeFingerprint(offer, user, expiry) {
-  const bits = BigInt('0x' + createHash('sha256').update(storeMacInput(offer, user, expiry)).digest('hex'))
-  return Array.from({ length: WORDS }, (_, i) => wordlist[Number((bits >> BigInt(256 - 11 * (i + 1))) & 2047n)])
-}
-
-export function storeAnswer({ key, name, code, now = Date.now }) {
+export async function storeAnswer({ key, name, code, now = Date.now }) {
   const host = publicKeyOf(key)
-  const mac = createHmac('sha256', code.nonce).update(storeMacInput({ host, name }, code.user, code.expiry)).digest('hex')
-  const event = sign(key, {
-    createdAt: Math.floor(now() / 1000),
-    tags: [['d', dTag.pair(pairId(code.nonce))], ['p', code.user], ['r', host], ['expiration', String(code.expiry)]],
-    content: { v: 1, cap: 'store', host, name, mac }
-  })
-  return { event, fingerprint: storeFingerprint({ host, name }, code.user, code.expiry) }
+  const template = await storePairing.storePairAnswer({ host, name, nonce: code.nonce, user: code.user, expiry: code.expiry, id: pairId(code.nonce), now: now() })
+  const event = sign(key, { kind: template.kind, createdAt: template.created_at, tags: template.tags, content: template.content })
+  return { event, fingerprint: await storePairing.storeFingerprint({ host, name }, code.user, code.expiry, wordlist) }
 }
 
 export function storeSummary(who) {
@@ -44,8 +31,8 @@ export function storeSummary(who) {
 
 export async function pairStore({ code: text, name, key = generateSecretKey(), confirm, print = () => {}, now = Date.now, retryMs = RETRY_MS, WebSocketImpl }) {
   const code = parsePairCode(text, { now })
-  const refused = policy.botNameRefusal(name)
-  if (refused) throw new Error(refused.replace('A bot name', 'A store name'))
+  const refused = policy.storeNameRefusal(name)
+  if (refused) throw new Error(refused)
   if (typeof confirm !== 'function') throw new Error('pairing needs a confirmation at this machine')
   const store = publicKeyOf(key)
   if (store === code.user) throw new Error('a store needs a key of its own')
@@ -54,7 +41,7 @@ export async function pairStore({ code: text, name, key = generateSecretKey(), c
     const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await profileName(relays, code.user) }
     if ((await confirm(who)) !== true) throw new Error('pairing refused at this machine')
     const started = Math.floor(now() / 1000)
-    const answer = storeAnswer({ key, name, code, now })
+    const answer = await storeAnswer({ key, name, code, now })
     relays.publish(answer.event)
     print('Fingerprint: ' + answer.fingerprint.join(' '))
     print('Confirm in Zellous only if it shows the same six words.')
