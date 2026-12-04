@@ -55,7 +55,7 @@ const cleanup = async () => {
 setTimeout(() => {
   console.log('FAIL  the live check ran out of time at ' + at)
   cleanup().finally(() => process.exit(1))
-}, 450000).unref()
+}, 600000).unref()
 
 const appFile = path.join(scratch, 'echo-app.mjs')
 fs.writeFileSync(appFile, "process.stdout.write('READY-' + (40 + 2) + '\\n')\nlet held = ''\nprocess.stdin.on('data', (d) => { held += d; const lines = held.split(/[\\r\\n]/); held = lines.pop(); for (const line of lines) if (line) process.stdout.write('GOT<' + line.toUpperCase() + '>\\n') })\n")
@@ -68,7 +68,7 @@ const runHost = (words) => {
   child.stderr.on('data', (d) => { host.text += strip(String(d)) })
   child.on('exit', () => { host.exited = true })
   host.type = (text) => child.stdin.write(text)
-  host.tail = () => host.text.slice(-500)
+  host.tail = () => host.text.replace(/hook\/[0-9a-f]{64}/g, 'hook/(token)').slice(-500)
   host.stop = () => { if (!host.exited) try { process.kill(-child.pid, 'SIGKILL') } catch {} }
   hosts.push(host)
   return host
@@ -110,6 +110,7 @@ try {
   const guestKey = (await ids(guest)).pubkey
   check('a second person joins the throwaway server from its link', true)
 
+  if (process.env.ONLY !== 'bot') {
   const openShare = async () => {
     await general(owner).click({ button: 'right' })
     await owner.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-item', { has: owner.locator('.ds-ep-ctxmenu-label', { hasText: /^Share a terminal$/ }) }).click({ timeout: 8000 })
@@ -348,6 +349,62 @@ try {
   relays.close()
   web.closeAllConnections()
   web.close()
+  }
+
+  at = 'bot pairing'
+  const serverMenu = async (label) => {
+    await owner.locator('.ca-rail-servers a[aria-label="' + name + '"]').first().click({ button: 'right' })
+    await owner.locator('.ds-ep-ctxmenu .ds-ep-ctxmenu-item', { has: owner.locator('.ds-ep-ctxmenu-label', { hasText: new RegExp('^' + label + '$') }) }).click({ timeout: 8000 })
+  }
+  await serverMenu('Bots')
+  await owner.locator('#botsModal #botChannels label', { hasText: '#general' }).locator('input').check()
+  await owner.locator('#botRate').fill('2')
+  await owner.locator('#botPair').click()
+  const code = await owner.locator('#botCode').inputValue({ timeout: 15000 })
+  const program = runHost(['bot', '--pair', code, '--name', 'Build robot', '--listen', '127.0.0.1:0', '--bot-file', path.join(scratch, 'bot.json')])
+  await must('the bot program reads the code and asks', () => program.text.includes('Type yes to continue'), 60000, program.tail)
+  program.type('yes\r')
+  await must('the dialog shows the program answered', async () => (await owner.locator('#botWords').count()) === 1, 60000, async () => program.tail() + ' | ' + await owner.locator('#botsStatus').innerText())
+  const botWords = (await owner.locator('#botWords').innerText()).trim()
+  check('the six words match at both ends of the bot pairing', program.text.includes('Fingerprint: ' + botWords), botWords + ' | ' + program.tail())
+  await owner.locator('#botConfirm').click()
+  await must('the program takes the grant and listens', () => /Listening on 127\.0\.0\.1:\d+/.test(program.text), 90000, program.tail)
+  await owner.locator('#botsClose').click()
+  const hook = program.text.match(/http:\/\/127\.0\.0\.1:\d+\/hook\/[0-9a-f]{64}/)?.[0]
+  check('the webhook address is shown once on the program\'s terminal', !!hook && program.text.split(hook).length === 2)
+  const send = async (text) => (await fetch(hook, { method: 'POST', headers: { connection: 'close' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(10000) })).status
+
+  at = 'bot posting'
+  const mark = randomBytes(4).toString('hex')
+  const line = (page, text) => page.locator('.ds-g3-msg', { hasText: text })
+  const sentAt = Date.now()
+  await must('a call to the webhook is accepted', async () => (await send('build one ' + mark)) === 200, 20000, program.tail)
+  await must('the post reaches the owner and a member', async () => (await line(owner, 'build one ' + mark).count()) === 1 && (await line(guest, 'build one ' + mark).count()) === 1, 60000, program.tail)
+  console.log('      shown to both ' + (Date.now() - sentAt) + ' ms after the call')
+  await must('the post is marked BOT with the name the grant gave', async () => /^Build robot ?BOT/.test((await line(guest, 'build one ' + mark).locator('.ds-g3-head').first().innerText()).replace(/\s+/g, ' ').trim()) && (await line(guest, 'build one ' + mark).locator('.ds-g3-botmark').count()) === 1, 30000, () => line(guest, 'build one ' + mark).innerText())
+  const second = await send('build two ' + mark)
+  const third = await send('build three ' + mark)
+  check('past two a minute the program refuses the caller', second === 200 && third === 429, second + ' ' + third)
+  await must('the second post is shown and the refused one is not', async () => (await line(guest, 'build two ' + mark).count()) === 1 && (await line(guest, 'build three ' + mark).count()) === 0, 60000, program.tail)
+
+  at = 'bot audit'
+  await wait(22000)
+  await serverMenu('Audit log')
+  const auditText = async () => (await owner.locator('#auditList').innerText().catch(() => '')).replace(/\s+/g, ' ')
+  await must('the audit log shows the bot was added, started and hit its limit', async () => /added the bot/.test(await auditText()) && /Build robot[^.]* started/.test(await auditText()) && /hit its rate limit/.test(await auditText()), 60000, auditText)
+  await owner.locator('#auditModal button', { hasText: 'Close' }).click()
+
+  at = 'bot remove'
+  await serverMenu('Bots')
+  const removed = Date.now()
+  await owner.locator('#botsList .bots-remove').first().click()
+  await must('after Remove the webhook answers 404', async () => (await send('after removal ' + mark)) === 404, 30000, program.tail)
+  console.log('      the webhook answered 404 ' + (Date.now() - removed) + ' ms after the click')
+  await wait(3000)
+  check('nothing sent after the removal is shown, earlier posts stay', (await line(guest, 'after removal ' + mark).count()) === 0 && (await line(guest, 'build one ' + mark).count()) === 1)
+  await owner.locator('#botsClose').click()
+  program.type('\x03')
+  check('Ctrl+C stops the bot program', await eventually(() => program.exited, 20000), program.tail())
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '))
 } catch (e) {
   if (process.env.SCREENSHOTS) {
@@ -355,7 +412,7 @@ try {
     for (const context of browser?.contexts() || []) for (const page of context.pages()) await page.screenshot({ path: path.join(process.env.SCREENSHOTS, 'live-' + n++ + '.png'), timeout: 5000 }).catch(() => {})
   }
   console.log(String(e?.message).slice(0, 2500))
-  check('harness', false, at + ': ' + String(e?.message).split('\n').slice(0, 4).join(' / ') + ' ' + hosts.map((h) => h.text.slice(-300)).join(' || '))
+  check('harness', false, at + ': ' + String(e?.message).split('\n').slice(0, 4).join(' / ') + ' ' + hosts.map((h) => h.tail().slice(-300)).join(' || '))
 }
 console.log(failed.length ? '[RESULT] FAIL ' + failed.length : '[RESULT] PASS')
 await cleanup()
