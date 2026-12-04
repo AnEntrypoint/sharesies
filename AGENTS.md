@@ -28,6 +28,10 @@
   50 under load): it closes the terminal right after its exit callback.
   `src/pty-drain.js` reads what is left inside that callback (Linux only), through
   a killed `cat` because the descriptor blocks.
+- A synchronous child inside `tt-native`'s exit callback, then a new terminal in the
+  same turn or from `setImmediate`, aborts Node (`uv__io_poll` assertion, 15 of 15
+  runs; the cause inside libuv is not established). `src/session.js` announces the
+  exit from a timer after draining.
 - Tried 2026-12-04 and not taken: `node-datachannel` 0.33.7 aborts or segfaults
   in `cleanup()` after a TURN gather (6 of 6, 0.32.3 none in the same probe) and
   moves its binaries to npm platform packages, which `src/native.js` would have

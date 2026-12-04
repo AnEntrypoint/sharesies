@@ -377,6 +377,7 @@ const CHECKS = [
   ["inventory-flag","sharesies.mjs","  --hmac ","  ","src/inventory.test.mjs","inventory-features:"],
   ["inventory-witness","src/bot/proxy.test.mjs","bot-proxy-off:","bot-proxy-gone:","src/inventory.test.mjs","inventory-features:"],
   ["inventory-destination","src/forward/serve.js","stun:stun.l.google.com:19302","stun:stun.example.net:19302","src/inventory.test.mjs","inventory-destinations:"],
+  ["pty-drain-next","src/session.js","      setTimeout(() => this._handleExit(code), 0)","      this._handleExit(code)","src/pty-drain.test.mjs","pty-drain-next:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

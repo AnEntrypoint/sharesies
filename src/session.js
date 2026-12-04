@@ -127,9 +127,11 @@ export class SharedSession {
     }
     this.pty.on('data', show)
     this.pty.once('exit', (code) => {
-      const left = this.pty.drain?.()
+      if (!this.pty.drain) return this._handleExit(code)
+      const left = this.pty.drain()
       if (left?.length) show(left)
-      this._handleExit(code)
+      this._exited = true
+      setTimeout(() => this._handleExit(code), 0)
     })
     this.pty.once('close', () => {})
 

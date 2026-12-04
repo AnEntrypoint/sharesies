@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import PTY from 'tt-native'
 import { spawnDrainable } from './pty-drain.js'
 import { createSharedSession, SharedSession } from './session.js'
@@ -36,10 +38,15 @@ test('pty-drain-exit: what the drain finds reaches guests before the exit', linu
   const { seen, client } = watcher()
   await session.start()
   session.addClient(client)
-  let before = null
-  seen.done = () => { before = seen.output }
+  const before = new Promise((resolve) => { seen.done = () => resolve(seen.output) })
   pty.emit('exit', 0)
-  assert.match(String(before), /last words/)
+  assert.match(await before, /last words/)
+})
+
+test('pty-drain-next: a program may open its next terminal as soon as one ends', linux, () => {
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL('./pty-next.mjs', import.meta.url))], { encoding: 'utf8', timeout: 40000 })
+  assert.equal(run.status, 0, run.stderr.slice(-600) + (run.signal ?? ''))
+  assert.match(run.stdout, /every terminal ended/)
 })
 
 test('pty-drain-once: an app that prints and exits at once is shown once', linux, async () => {

@@ -2,6 +2,9 @@
 
 ## 2.0.14
 
+- Fixed: a program that opened its next terminal as one ended could abort Node.
+  The command opens one terminal, so this concerned SDK programs. The end of an
+  app is now announced one turn of the event loop later.
 - A paired terminal share no longer starts a HyperDHT node: browser guests are the
   only ones it admits, so it was publishing your address there for nobody. Its
   banner says so and shows no host key. For SDK users, `node` and `server` of such
