@@ -1,14 +1,20 @@
 # Pending validation
 
-Pending: audit batches (`cap-audit-batch`, `cap-audit-at-once`, `cap-audit-size`),
-the full window and the "after" measurement on relay.nostrcheck.me. Last full window, on tree 0226619: npm test 278/278, node
-scripts/red-checks.mjs 211 red, web/e2e-browser-check.mjs pass,
-web/forward-browser.mjs 1/1 and its 3 browser red checks, no stray process;
-`web/zellous-live-check.mjs` passed on it (removals closed the screen in 353 and
-196 ms). relay.nostrcheck.me still answered the terminal host "rate-limited" 19
-times in 46 s of that run, the forwarding host never. The 2.0.3 window on 6535f1c ran npm test 274/274 and the
-`guide-tag`, `supply-*` and `cap-live-lookup` red checks, and
-`npx github:AnEntrypoint/sharesies#v2.0.3 --version` answered 2.0.3.
+Nothing is pending. 2.0.4 is tagged on 3e59745. On that tree: npm test 281/281,
+node scripts/red-checks.mjs 215 red, web/e2e-browser-check.mjs pass,
+web/forward-browser.mjs 1/1 and its 3 browser red checks, no stray process, and
+`npx github:AnEntrypoint/sharesies#v2.0.4 --version` answered 2.0.4. Before that,
+two of three npm test runs on 474622d hung after every test had passed (see
+AGENTS.md); npm test now forces each file to exit.
+
+Audit batches, measured on the live Zellous page, one run each (b8d7d31 before,
+1635e29 after), relay.nostrcheck.me: terminal host audit events 11 to 4,
+"rate-limited" notices 10 to 14; forwarding host 6 to 4, notices 5 to 8; events
+it never answered OK, both hosts, 9 of 29 to 12 of 20. The other five relays sent
+no notice. In the after run the first notice came before any audit event was
+sent. The page's two browsers share the host's address, so one run each cannot
+separate the host from them. No improvement was shown. The live check passed in
+both.
 
 Not witnessed: the Zellous page has no controls for a forwarded share, so its read
 grant was signed by calling the page library and the guest was Node; no
