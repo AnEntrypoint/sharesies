@@ -17,6 +17,7 @@ import { openDisk } from './disk.js'
 import { pairStore, storeSummary } from './pair.js'
 import { confirmStore } from './run.js'
 import { storeDir } from './settings.js'
+import { readStoreGrant } from './grant.js'
 
 const entry = fileURLToPath(new URL('../../sharesies.mjs', import.meta.url))
 const slow = { timeout: 60000 }
@@ -111,6 +112,12 @@ test('store-private: a private channel is never served, whatever the grant lists
   const hidden = 'a'.repeat(32)
   const s = await w.open({ grant: { channels: ['general', hidden] } })
   assert.deepEqual(s.rules.grant().channels, ['general'])
+})
+
+test('store-private-host: the store drops a private channel from a grant even if the shared rules let one through', () => {
+  const hidden = 'a'.repeat(32)
+  const state = { stores: new Map([['store', { removed: false, grants: [{ by: 'admin', exp: 2000, channels: ['general', hidden] }] }]]) }
+  assert.deepEqual(readStoreGrant({ store: 'store', admin: 'admin', state, now: 1000000 }).grant.channels, ['general'])
 })
 
 test('store-hash: bytes that are not those of the record are not kept', slow, async (t) => {

@@ -54,7 +54,8 @@ hosted runner, and the guide names the systems and versions.
 
 ## What it showed, 2026-12-04
 
-Run 47418804324. Without a sandbox all 22 attempts succeeded on every runner.
+Run 47418804324, and again for bubblewrap and docker on the 2.0.13 release commit
+f1ce72a (run 47419951326). Without a sandbox all 22 attempts succeeded on every runner.
 
 | Tool | Ubuntu 22.04 | Ubuntu, newer | Result |
 | --- | --- | --- | --- |
