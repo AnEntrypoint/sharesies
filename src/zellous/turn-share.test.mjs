@@ -7,7 +7,8 @@ import { startTurn } from '../turn-fixture.mjs'
 import { paired } from './cli-fixtures.mjs'
 import { until } from './live-fixtures.mjs'
 
-const posix = { skip: process.platform === 'win32', timeout: 150000 }
+const posix = { skip: process.platform === 'win32', timeout: 55000 }
+const RELAY_MS = 20000
 const USER = 'sharer@home'
 const PASSWORD = 'Hush:/ %?#@secret'
 const leaks = (text) => [USER, PASSWORD, 'Hush'].some((part) => text.includes(part))
@@ -28,7 +29,7 @@ test('turn-share: a paired terminal share signs in to the sharer\'s TURN server 
   await shows(/Ctrl\+\]/)
   sharer.grant(w.guest, 'view')
   const guest = await join(w.guest)
-  await until(() => turn.seen.granted > 0, 'a relay for the share', 60000)
+  await until(() => turn.seen.granted > 0, 'a relay for the share', RELAY_MS)
   await keys('echo "GOT[$SHARESIES_TURN_PASSWORD]$((40+2))"\r')
   await shows(/GOT\[\]42/, 10000)
   await until(() => /GOT\[\]42/.test(guest.seen.output), 'the guest to see it')
@@ -50,7 +51,7 @@ test('turn-share-forward: a paired port share uses the default settings file and
   await shows(/Ctrl\+C stops/)
   sharer.grant(w.guest, 'read')
   await join(w.guest)
-  await until(() => turn.seen.refused > 0, 'the sign in to be refused', 60000)
+  await until(() => turn.seen.refused > 0, 'the sign in to be refused', RELAY_MS)
   assert.ok(turn.seen.usernames.includes(USER))
   await keys('\x03')
   await until(() => term.exited, 'the host to stop on Ctrl+C', 20000)

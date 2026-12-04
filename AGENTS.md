@@ -38,6 +38,8 @@
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.
+- `scripts/red-checks.mjs` kills a witness after 60 s. A test that spawns a
+  terminal host must give up sooner, or its cleanup never runs and the host stays.
 - Closing a `readline` pauses stdin, and a later `data` listener does not wake
   it. A check of a terminal program types into it after every prompt it shows
   (`src/zellous/keyboard.test.mjs`).
