@@ -9,6 +9,7 @@ import { SANDBOX_KINDS } from './src/contain.js'
 import { VERSION } from './src/version.js'
 import { runForward } from './src/forward/serve.js'
 import { runDoctor } from './src/doctor.js'
+import { hostIceServers, turnNames, turnSetting } from './src/turn.js'
 
 const HELP = `sharesies — realtime shared TUI over HyperDHT
 
@@ -70,6 +71,12 @@ WEBRTC NAT-TRAVERSAL TUNING (only with --web):
                                      (fewer ports to open on a firewall; do
                                      not combine with running a second
                                      sharesies --web instance on the same host)
+  --turn turn:host:port             Use your own TURN server (repeatable, UDP);
+                                     user name and password come from
+                                     SHARESIES_TURN_USERNAME and _PASSWORD
+  --turn-config <file>              Or read url, username and password from a
+                                     JSON file only you can read (default, if
+                                     present: ~/.sharesies/turn.json)
   --rtc-proxy <socks5|http>://host:port
                                      Route WebRTC ICE through a proxy, for
                                      networks that block direct UDP/TCP
@@ -106,11 +113,11 @@ function parseProxyUrl(input) {
   try {
     url = new URL(input)
   } catch {
-    throw new Error(`--rtc-proxy: not a valid URL: ${input}`)
+    throw new Error('--rtc-proxy: not a valid URL; it looks like socks5://host:port')
   }
   const type = url.protocol === 'socks5:' ? 'Socks5' : url.protocol === 'http:' ? 'Http' : null
   if (!type) throw new Error(`--rtc-proxy: unsupported scheme "${url.protocol}" (use socks5:// or http://)`)
-  if (!url.hostname || !url.port) throw new Error(`--rtc-proxy: URL must include host and port: ${input}`)
+  if (!url.hostname || !url.port) throw new Error('--rtc-proxy: the URL must include a host and a port')
   const proxy = { type, ip: url.hostname, port: Number(url.port) }
   if (url.username) proxy.username = decodeURIComponent(url.username)
   if (url.password) proxy.password = decodeURIComponent(url.password)
@@ -147,6 +154,8 @@ const SWITCHES = {
 const VALUES = {
   '--connect': (out, v) => out.connect.push(v),
   '--relay': (out, v) => { (out.checkRelays ??= []).push(v) },
+  '--turn': (out, v) => { (out.turn ??= []).push(v) },
+  '--turn-config': (out, v) => { out.turnConfig = v },
   '--pair': (out, v) => { out.pair = v },
   '--forward': (out, v) => { out.forward = v },
   '--forward-label': (out, v) => { out.forwardLabel = v },
@@ -179,7 +188,10 @@ export function parseArgs(argv) {
         throw new Error(a === '--connect' ? `--connect needs an invite, e.g.  ${RUN_COMMAND} --connect <invite>` : a + ' needs a value')
       }
       VALUES[a](out, value)
-    } else if (a.startsWith('--')) throw new Error(`unknown flag ${a} (to pass it to the shared app use --app "<app> ${a}")`)
+    } else if (a.startsWith('--')) {
+      const flag = a.split('=')[0]
+      throw new Error(`unknown flag ${flag} (values follow after a space; to pass a flag to the shared app use --app "<app> ${flag}")`)
+    }
     else out.positionals.push(a)
   }
   return out
@@ -199,11 +211,20 @@ async function main() {
   }
 
   if (args.positionals[0] === 'doctor' && !args.app && !args.shell && !args.connect.length) {
-    if (args.positionals.length > 1 || args.pair !== undefined) throw new Error('doctor takes only --offline, --relay and --bootstrap; to share a program named doctor use --app doctor')
-    const { failed } = await runDoctor({ offline: args.offline, relays: args.checkRelays, bootstrap: args.bootstrap })
+    if (args.positionals.length > 1 || args.pair !== undefined) throw new Error('doctor takes only --offline, --relay, --turn, --turn-config and --bootstrap; to share a program named doctor use --app doctor')
+    const { failed } = await runDoctor({ offline: args.offline, relays: args.checkRelays, bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })
     process.exit(failed ? 1 : 0)
   }
   if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to: ' + RUN_COMMAND + ' doctor')
+
+  const browserReachable = args.web || args.pair !== undefined
+  if ((args.turn || args.turnConfig) && !browserReachable) throw new Error('--turn and --turn-config help browser guests only: use them with --web or --pair, or with doctor')
+  const ownTurn = () => {
+    const own = turnSetting(args)
+    if (!own) return {}
+    process.stdout.write('TURN:      your own server ' + turnNames(own) + ' (from ' + own.source + ')\n')
+    return { iceServers: hostIceServers(own) }
+  }
 
   const join = (invites) => runClient(invites, { bootstrap: args.bootstrap })
   if (args.connect.length) return await join(args.connect)
@@ -222,7 +243,7 @@ async function main() {
 
   if (args.forward !== undefined) {
     const { connect, positionals, app, shell, help, version, ...options } = args
-    const share = await runForward({ ...options, command: appParts[0], onStopped: (reason) => {
+    const share = await runForward({ ...options, ...(browserReachable ? ownTurn() : {}), command: appParts[0], onStopped: (reason) => {
       process.stderr.write(`sharesies: forwarding ended (${reason})\n`)
       process.exit(0)
     } })
@@ -245,7 +266,7 @@ async function main() {
   const [command, ...appArgs] = appParts
   const { connect, positionals, app, shell, help, version, ...options } = args
 
-  return await runServer({ ...options, command, args: appArgs })
+  return await runServer({ ...options, ...(browserReachable ? ownTurn() : {}), command, args: appArgs })
 }
 
 // npx/bunx launch this file through a symlink in node_modules/.bin, while

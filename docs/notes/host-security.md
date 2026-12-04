@@ -71,6 +71,7 @@ safeguard and requires the named test to fail.
 | A12 | A shell is shared with input by accident | Sharing a shell with any input invite is refused unless `--sandbox` is active or `--danger-shell` is given | Detection is by program name. Editors, pagers and REPLs can start shells, so an input invite to them is the same as a shell | `shell-confirm` |
 | A17 | The host believes the app is contained when it is not | `--sandbox` starts a trial program in bubblewrap, firejail or docker before sharing and refuses to share if none runs it; the banner and audit log name the one used | The trial shows the sandbox starts, not that it holds. Strength is the tool's own | `sandbox-missing`, `sandbox-probe` |
 | A18 | A hostile host attacks its guests: sequences that loop the terminal for ever, huge sizes, sessions in the background drawing over the one in front, terminal modes left on, fragments that never complete, malformed records | Repeat counts are cut to 500 and other parameters to 65535, the web guest clamps sizes to 500 by 200, background output waits until its session is in front, leaving a session switches terminal modes off, and no guest or host keeps fragments from the channel it never reads | The host chooses what the screen says, and receives whatever is typed into its session. Floods slow the guest that watches them | `atk-background-screen`, `atk-terminal-*`, `atk-host-*`, `atk-fragments-*` |
+| A19 | The sharer's TURN password leaks into a log, a report, the screen or the shared program | It is read from a file only the sharer may read, or from the environment; an address carrying it is refused; errors never quote settings; the shared program's environment never gets it; guests are never sent it | An uncontained shared program runs as the sharer and can read the file and the host process environment. The TURN server learns addresses and volume | `turn-*` |
 | A13 | Nobody can say who joined or what was refused | JSON lines audit log, mode 0600: start, invites, joins, leaves with input counts, refusals, role changes, kicks, revokes, end. No terminal content unless `--audit-content` (input only) | The log is not signed, not rotated and can be changed by the host user, so by the shared program too | `audit`, `audit-content` |
 | A14 | A weak `--key` lets a view guest work out the input invite | `--key` must be at least 32 characters | A long but guessable key is still guessable | `weak-key` |
 | A15 | A mistyped safety flag is ignored | Unknown flags are an error | none known | `unknown-flag` |
@@ -127,7 +128,8 @@ change the key to retire it for good.
 - A hostile relay can withhold or replay signalling. It cannot forge it
   (signatures are checked) or pass the invite proof.
 - DHT down: new CLI guests cannot connect.
-- TURN relays are third party (public demo credentials from wireweave). They see
+- TURN relays are third party (public demo credentials from wireweave, or the
+  server the sharer sets). They see
   encrypted traffic, addresses and volume.
 
 ## Host controls

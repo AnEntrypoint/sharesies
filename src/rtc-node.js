@@ -78,7 +78,12 @@ export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, 
     if (portRangeBegin != null) nativeConfig.portRangeBegin = portRangeBegin
     if (portRangeEnd != null) nativeConfig.portRangeEnd = portRangeEnd
     if (proxy) nativeConfig.proxyServer = proxy
-    const nativePc = new PeerConnection('sharesies-peer-' + Math.random().toString(36).slice(2), nativeConfig)
+    let nativePc
+    try {
+      nativePc = new PeerConnection('sharesies-peer-' + Math.random().toString(36).slice(2), nativeConfig)
+    } catch {
+      throw new Error('the WebRTC library refused the connection settings; check the TURN and proxy settings')
+    }
     return new PolyfillRTCPeerConnection({ peerConnection: nativePc })
   }
 }

@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { parseArgs } from '../sharesies.mjs'
+import { TURN_FILE, TURN_PASSWORD, TURN_USERNAME, turnSetting } from './turn.js'
 
 const guide = readFileSync(new URL('../docs/guide.md', import.meta.url), 'utf8')
 
@@ -9,4 +12,15 @@ test('guide-flags: every flag the user guide names is one the command accepts', 
   const flags = [...new Set(guide.match(/(?<![\w-])--[a-z][a-z-]*/g))]
   assert.ok(flags.length > 15)
   for (const flag of flags) assert.doesNotThrow(() => parseArgs([flag, flag === '--invite' ? 'a' : '1h']), flag + ' is not a flag of the command')
+})
+
+test('guide-turn: the TURN settings file the guide shows is accepted, and its names are the real ones', (t) => {
+  const section = guide.split('### Your own TURN server')[1].split('\n## ')[0]
+  const home = mkdtempSync(path.join(os.tmpdir(), 'sharesies-guide-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const file = path.join(home, TURN_FILE)
+  writeFileSync(file, /```json\n([\s\S]*?)```/.exec(section)[1])
+  chmodSync(file, 0o600)
+  assert.equal(turnSetting({ env: { SHARESIES_HOME: home } }).source, file)
+  for (const name of [TURN_FILE, TURN_USERNAME, TURN_PASSWORD]) assert.ok(section.includes(name), name)
 })

@@ -15,6 +15,7 @@ import { KIND, MIN_RELAYS, allowedRelay, contentOf, dTag, sign } from './zellous
 import { pairHost } from './zellous/pair.js'
 import { encodePairCode, pairId } from './zellous/pairing.js'
 import { createRelaySet } from './zellous/relays.js'
+import { TURN_FILE, turnNames, turnServer, turnSetting } from './turn.js'
 
 const MINIMUM_NODE = 18
 const TIMEOUT_MS = 6000
@@ -277,7 +278,16 @@ async function relayCandidate(servers, timeoutMs) {
   }
 }
 
-export async function checkTurn({ servers = getIceServers(), timeoutMs = 8000, verify = ensureNodeDatachannelBinary, gather = relayCandidate } = {}) {
+export function readTurn(options) {
+  try {
+    const own = turnSetting(options)
+    return { own, results: own ? [result(OK, 'TURN setting', 'your own server ' + turnNames(own) + ' (from ' + own.source + ')')] : [] }
+  } catch (err) {
+    return { own: null, results: [result(FAIL, 'TURN setting', err.message)] }
+  }
+}
+
+export async function checkTurn({ own = null, servers = own ? [turnServer(own)] : getIceServers(), timeoutMs = 8000, verify = ensureNodeDatachannelBinary, gather = relayCandidate } = {}) {
   try {
     await verify()
   } catch (err) {
@@ -286,12 +296,14 @@ export async function checkTurn({ servers = getIceServers(), timeoutMs = 8000, v
   const binary = result(OK, 'WebRTC binary', 'present and matches its pinned checksum')
   const turn = servers.filter(({ urls }) => [].concat(urls).some((url) => /^turns?:/.test(url)))
   if (!turn.length) return [binary, result(WARN, 'TURN', 'no TURN server is configured: a guest who cannot connect directly cannot join from a browser')]
-  const names = [...new Set(turn.flatMap(({ urls }) => [].concat(urls)).map((url) => url.split(':')[1]))].join(', ')
+  const names = own ? turnNames(own) : [...new Set(turn.flatMap(({ urls }) => [].concat(urls)).map((url) => url.split(':')[1]))].join(', ')
   const { nativeIceServers } = await import('./rtc-node.js')
   const works = await gather(nativeIceServers(turn), timeoutMs).catch(() => false)
-  return [binary, works
-    ? result(OK, 'TURN', 'a relay was granted by ' + names)
-    : result(WARN, 'TURN', 'no relay was granted by ' + names + ' (shared public credentials that come with wireweave): a guest who cannot connect directly cannot join from a browser')]
+  if (works) return [binary, result(OK, 'TURN', 'a relay was granted by ' + names)]
+  const why = own
+    ? 'no relay was granted by your server ' + names + ': check its address, user name and password, and that UDP reaches it'
+    : 'no relay was granted by ' + names + ' (shared public credentials that come with wireweave): a guest who cannot connect directly cannot join from a browser. Set your own with --turn or ~/.sharesies/' + TURN_FILE
+  return [binary, result(WARN, 'TURN', why)]
 }
 
 export async function checkDht({ bootstrap, timeoutMs = 15000 } = {}) {
@@ -308,7 +320,7 @@ export async function checkDht({ bootstrap, timeoutMs = 15000 } = {}) {
   }
 }
 
-export async function runDoctor({ offline = false, relays, bootstrap, print = (line) => console.log(line) } = {}) {
+export async function runDoctor({ offline = false, relays, bootstrap, turn, turnConfig, print = (line) => console.log(line) } = {}) {
   const results = []
   const show = (...found) => {
     for (const entry of found) {
@@ -318,6 +330,8 @@ export async function runDoctor({ offline = false, relays, bootstrap, print = (l
   }
   show(checkNode(), await checkTerminal(), checkWireweave())
   show(...checkSandboxes())
+  const setting = readTurn({ turn, turnConfig })
+  show(...setting.results)
   if (offline) {
     print('network checks skipped (--offline)')
   } else {
@@ -327,7 +341,7 @@ export async function runDoctor({ offline = false, relays, bootstrap, print = (l
     print('the pairing test publishes two short lived events, signed by throwaway keys, to those relays')
     show(await checkPairing(checked.reachable))
     show(await checkDirect())
-    show(...await checkTurn())
+    show(...await checkTurn({ own: setting.own }))
   }
   const failed = results.filter((entry) => entry.level === FAIL).length
   const warned = results.filter((entry) => entry.level === WARN).length

@@ -1,0 +1,60 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { listen } from '../forward/fixtures.mjs'
+import { startTurn } from '../turn-fixture.mjs'
+import { paired } from './cli-fixtures.mjs'
+import { until } from './live-fixtures.mjs'
+
+const posix = { skip: process.platform === 'win32', timeout: 150000 }
+const USER = 'sharer@home'
+const PASSWORD = 'Hush:/ %?#@secret'
+const leaks = (text) => [USER, PASSWORD, 'Hush'].some((part) => text.includes(part))
+const written = (dir) => fs.readdirSync(dir).filter((name) => name !== 'turn.json').map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('')
+
+async function turnServer(t) {
+  const turn = await startTurn({ username: USER, password: PASSWORD })
+  t.after(() => turn.close())
+  return turn
+}
+
+test('turn-share: a paired terminal share signs in to the sharer\'s TURN server and tells nobody the password', posix, async (t) => {
+  const turn = await turnServer(t)
+  const { w, dir, sharer, term, shows, keys, join } = await paired(t, {
+    args: ['--input', '--danger-shell', '--turn', turn.url, '--pass-env', 'SHARESIES_TURN_PASSWORD', '--shell'],
+    environment: { SHARESIES_TURN_USERNAME: USER, SHARESIES_TURN_PASSWORD: PASSWORD }
+  })
+  await shows(/Ctrl\+\]/)
+  sharer.grant(w.guest, 'view')
+  const guest = await join(w.guest)
+  await until(() => turn.seen.granted > 0, 'a relay for the share', 60000)
+  await keys('echo "GOT[$SHARESIES_TURN_PASSWORD]$((40+2))"\r')
+  await shows(/GOT\[\]42/, 10000)
+  await until(() => /GOT\[\]42/.test(guest.seen.output), 'the guest to see it')
+  await keys('exit\r')
+  await until(() => term.exited, 'the host to leave with its shell')
+  assert.ok(term.out.includes('your own server ' + turn.url.slice(5) + ' (from --turn)'))
+  assert.ok(!leaks(term.out + guest.seen.output + written(dir)), 'the TURN sign in was written somewhere')
+})
+
+test('turn-share-forward: a paired port share uses the default settings file and survives a wrong password', posix, async (t) => {
+  const turn = await turnServer(t)
+  const app = await listen((req, res) => res.end('page'))
+  t.after(app.close)
+  const { w, dir, sharer, term, shows, keys, join } = await paired(t, {
+    world: { cap: 'forward', port: app.port },
+    args: ['--forward', String(app.port)],
+    prepare: (home) => fs.writeFileSync(path.join(home, 'turn.json'), JSON.stringify({ url: turn.url, username: USER, password: PASSWORD + 'x' }), { mode: 0o600 })
+  })
+  await shows(/Ctrl\+C stops/)
+  sharer.grant(w.guest, 'read')
+  await join(w.guest)
+  await until(() => turn.seen.refused > 0, 'the sign in to be refused', 60000)
+  assert.ok(turn.seen.usernames.includes(USER))
+  await keys('\x03')
+  await until(() => term.exited, 'the host to stop on Ctrl+C', 20000)
+  assert.equal(term.code, 0)
+  assert.ok(term.out.includes('your own server ' + turn.url.slice(5)))
+  assert.ok(!leaks(term.out + written(dir)))
+})

@@ -5,6 +5,7 @@ import path from 'node:path'
 const PASSED_VARIABLES = ['PATH', 'TERM', 'COLORTERM', 'LANG', 'LANGUAGE', 'TZ', 'USER', 'LOGNAME', 'SHELL']
 const WINDOWS_VARIABLES = ['SystemRoot', 'SystemDrive', 'ComSpec', 'PATHEXT', 'windir']
 const PASSED_PREFIX = 'LC_'
+const WITHHELD_PREFIX = 'SHARESIES_TURN_'
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'fish', 'dash', 'ash', 'ksh', 'csh', 'tcsh', 'nu', 'xonsh', 'elvish', 'cmd', 'powershell', 'pwsh', 'login', 'su', 'sudo', 'ssh', 'tmux', 'screen', 'env', 'busybox'])
 
@@ -19,6 +20,7 @@ export function scrubbedEnv(source, { home, cwd, pass = [], platform = process.p
   const allowed = new Set([...PASSED_VARIABLES, ...(windows ? WINDOWS_VARIABLES : []), ...pass].map(fold))
   const env = {}
   for (const [name, value] of Object.entries(source)) {
+    if (fold(name).startsWith(WITHHELD_PREFIX)) continue
     if (value !== undefined && (allowed.has(fold(name)) || name.startsWith(PASSED_PREFIX))) env[name] = value
   }
   env.TERM = env.TERM || 'xterm-256color'

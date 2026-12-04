@@ -73,6 +73,7 @@ npx github:AnEntrypoint/sharesies --input --danger-shell --shell   # a shell as 
 | `--identity file` | keep the host key (automatic with `--key`) |
 | `--sandbox`, `--sandbox-kind name`, `--sandbox-image ref` | run the app in bubblewrap, firejail or docker |
 | `--danger-shell` | share a shell with input without a sandbox |
+| `--turn url`, `--turn-config file` | your own TURN server for `--web` and `--pair` ([guide](docs/guide.md#your-own-turn-server)) |
 | `--bootstrap host:port` | use a private DHT (host and guests) |
 
 While sharing, press `Ctrl+]` in the host terminal: `l` list guests, `k N` kick,

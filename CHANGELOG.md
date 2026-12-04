@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Your own TURN server for `--web` and `--pair`: `~/.sharesies/turn.json`,
+  `--turn-config <file>`, or `--turn <address>` with the user name and password in
+  the environment. `doctor` says whether it granted a relay. The user name and
+  password are not printed, recorded or given to the shared program.
+- An unknown flag and a bad `--rtc-proxy` address no longer repeat what was
+  typed, which could hold a password.
+
 ## 2.0.1
 
 - npm does not verify git dependencies, so `doctor` and the tests compare the

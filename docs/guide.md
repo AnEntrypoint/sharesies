@@ -38,13 +38,53 @@ means something will not work or is a risk, `FAIL` means sharing will not work.
 
 The public middle servers that come with sharesies have not been granting
 connections. Expect that warning: some browser guests, behind strict company or
-mobile networks, will not get in. The command line has no setting for your own
-TURN server yet.
+mobile networks, will not get in unless you
+[set your own TURN server](#your-own-turn-server).
 
 `doctor --offline` runs only the checks that need no network. If your Zellous
 uses its own relays, check those: `doctor --relay wss://… --relay wss://…
 --relay wss://…`. The pairing check sends two short lived test messages to the
 relays.
+
+### Your own TURN server
+
+A TURN server passes the traffic on when a browser cannot reach your computer
+directly. You need one you run yourself (for example with
+[coturn](https://github.com/coturn/coturn)) or one you rent. It gives you an
+address, a user name and a password.
+
+Put them in the file `~/.sharesies/turn.json`:
+
+```json
+{ "url": "turn:turn.example.org:3478", "username": "your-name", "password": "your-password" }
+```
+
+Then make it readable by you alone, or sharesies refuses to use it:
+
+```bash
+chmod 600 ~/.sharesies/turn.json
+npx github:AnEntrypoint/sharesies doctor
+```
+
+`doctor` must print `ok   TURN: a relay was granted by …`. A warning there means
+the address, user name or password is wrong, or the server cannot be reached.
+
+sharesies then uses your server whenever you share with `--web` or `--pair`, and
+says so when it starts. To keep the file elsewhere, add `--turn-config <file>`.
+Instead of a file you can give the address with `--turn turn:turn.example.org:3478`
+and the other two in the environment variables `SHARESIES_TURN_USERNAME` and
+`SHARESIES_TURN_PASSWORD`. A password cannot be written in the address: other
+users of your computer can see the commands you run.
+
+- The address must start with `turn:`. Only UDP works from your side: `turns:`
+  and `transport=tcp` are refused.
+- It is for your end of the connection. Guests are never told your user name or
+  password. A guest whose own network blocks UDP altogether may still fail.
+- It does nothing for people who join with the `--connect` command.
+- Your TURN server sees who connects and how much is sent, not what is on screen.
+- sharesies does not print or record the user name or password. A person who can
+  type into a program **without** `--sandbox` can read the file, as they can read
+  any file of yours.
 
 ## 3. Share a terminal with an invite
 

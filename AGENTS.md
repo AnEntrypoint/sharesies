@@ -30,6 +30,11 @@
   integrity check of git dependencies.
 - wireweave's bundled public TURN servers granted no relay from the build host
   (`sharesies doctor`); do not count on TURN.
+- The CLI host's WebRTC library reaches TURN over UDP only: `turns:` and
+  `transport=tcp` send nothing, so `src/turn.js` refuses them.
+- `node-datachannel`'s `cleanup()` can crash the process right after a TURN
+  allocation. Production code never calls it; tests run such gathers in a child
+  that exits (`src/turn-doctor.mjs`).
 - The threat model is `docs/notes/host-security.md`.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.
