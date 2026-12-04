@@ -13,7 +13,8 @@ import { storeWorld } from './store/fixtures.mjs'
 import { runStore } from './store/run.js'
 import { saveStore } from './store/settings.js'
 import { RETRY, STOP } from './exit-status.js'
-import { programRoot, serviceCommand, serviceUnit } from './service.js'
+import { programRoot, replaceableBy, serviceCommand, serviceUnit, systemServiceUnit } from './service.js'
+import { requireNodeDatachannelBinary } from './native.js'
 import { missingConfinement, requireConfinement } from './confined.js'
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
@@ -215,4 +216,119 @@ test('service-home-elsewhere: a home the sandbox cannot hide gets no service fil
   for (const home of ['/srv/ann', '/var/home/ann', '/homes/ann']) {
     assert.throws(() => serviceUnit(plan({ home, state: home + '/.sharesies', writable: [] })), /can hide a home folder/)
   }
+})
+
+const systemPlan = (over = {}) => ({
+  kind: 'store',
+  node: '/usr/bin/node',
+  script: '/opt/sharesies/node_modules/sharesies/sharesies.mjs',
+  user: 'sharesies-store',
+  uid: 990,
+  state: '/var/lib/sharesies-store',
+  writable: ['/var/lib/sharesies-store', '/var/lib/sharesies-store/store-files'],
+  args: ['store', '--store-file', '/var/lib/sharesies-store/store.json'],
+  replaceable: () => null,
+  ...over
+})
+
+test('system-sandbox: the system unit runs as its own account, writes only its state and keeps every restriction', () => {
+  const unit = systemServiceUnit(systemPlan())
+  assert.deepEqual(lines(unit, 'User'), ['sharesies-store'])
+  assert.deepEqual(lines(unit, 'StateDirectory'), ['sharesies-store'])
+  assert.deepEqual(lines(unit, 'StateDirectoryMode'), ['0700'])
+  assert.deepEqual(lines(unit, 'ProtectHome'), ['tmpfs'])
+  assert.deepEqual(lines(unit, 'WantedBy'), ['multi-user.target'])
+  assert.deepEqual(lines(unit, 'Environment'), ['SHARESIES_HOME=/var/lib/sharesies-store', 'SHARESIES_CONFINED=system'])
+  assert.deepEqual(lines(unit, 'RestartPreventExitStatus'), [STOP + ' 218 226'])
+  for (const never of ['BindPaths', 'BindReadOnlyPaths', 'PrivateUsers', 'ReadWritePaths']) assert.deepEqual(lines(unit, never), [], never)
+  const user = serviceUnit(plan({ kind: 'bot' })).split('\n')
+  const kept = user.filter((line) => /^(Protect|Private|Restrict|NoNewPrivileges|LockPersonality|SystemCall|CapabilityBounding|Ambient|UMask)/.test(line) && line !== 'PrivateUsers=yes')
+  assert.ok(kept.length > 18)
+  for (const line of kept) assert.ok(unit.split('\n').includes(line), line)
+})
+
+test('system-state: everything the service writes is in one folder directly under /var/lib', () => {
+  for (const state of ['/var/lib', '/var/lib/a/b', '/srv/sharesies', '/home/ann/.sharesies']) {
+    assert.throws(() => systemServiceUnit(systemPlan({ state, writable: [] })), /directly under/, state)
+  }
+  for (const one of ['/srv/files', '/var/lib/sharesies-store-other', '/var/lib']) {
+    assert.throws(() => systemServiceUnit(systemPlan({ writable: [one] })), /only inside/, one)
+  }
+})
+
+test('system-program: a program the account could replace, or one in a home folder, gets no unit', () => {
+  for (const over of [{ node: '/home/ann/node' }, { script: '/root/apps/node_modules/sharesies/sharesies.mjs' }, { readable: ['/home/ann/turn.json'] }]) {
+    assert.throws(() => systemServiceUnit(systemPlan(over)), /sees no home folder/, JSON.stringify(over))
+  }
+  assert.throws(() => systemServiceUnit(systemPlan({ replaceable: (file) => (file === '/usr/bin/node' ? '/usr/bin' : null) })), /could replace its own program through \/usr\/bin;/)
+  assert.throws(() => systemServiceUnit(systemPlan({ script: '/opt/_npx/node_modules/sharesies/sharesies.mjs' })), /npx cache/)
+  const owners = { '/': 0, '/opt': 0, '/opt/app': 0, '/opt/app/x': 0 }
+  const refused = () => { throw Object.assign(new Error('no'), { code: 'EACCES' }) }
+  const world = (owner, writable) => ({ stat: (at) => ({ uid: owner[at] }), access: (at) => (at === writable ? undefined : refused()) })
+  assert.equal(replaceableBy('/opt/app/x', 990, world(owners)), null)
+  assert.equal(replaceableBy('/opt/app/x', 990, world({ ...owners, '/opt': 990 })), '/opt')
+  assert.equal(replaceableBy('/opt/app/x', 990, world(owners, '/')), '/')
+  assert.equal(replaceableBy('/opt/app/x', 990, world(owners, '/opt/app/x')), '/opt/app/x')
+})
+
+test('system-root: no unit is printed as root or for root', () => {
+  for (const over of [{ uid: 0 }, { user: 'root' }]) assert.throws(() => systemServiceUnit(systemPlan(over)), /not as root/)
+})
+
+test('system-path: a path or an account name that could write its own directives is refused', () => {
+  for (const bad of ['a b', 'a\nUser=root', 'a%h', 'a"b']) {
+    for (const over of [{ user: bad }, { state: '/var/lib/' + bad, writable: [] }, { node: '/usr/' + bad }, { args: ['store', bad] }]) {
+      assert.throws(() => systemServiceUnit(systemPlan(over)), /cannot carry/, JSON.stringify(over))
+    }
+  }
+})
+
+test('system-confined: started by the system unit the program wants both home folders hidden and is not root', () => {
+  const homes = (roots) => '30 1 8:1 / / ro shared:1 - ext4 /dev/sda1 rw\n' + roots.map((at, i) => (90 + i) + ' 30 0:50 / ' + at + ' ro - tmpfs tmpfs ro\n').join('')
+  const of = (uid) => 'Uid:\t' + uid + '\t' + uid + '\nCapBnd:\t0000000000000000\nNoNewPrivs:\t1\n'
+  const good = { status: of(990), mountinfo: homes(['/home', '/root']), home: '/var/lib/sharesies-store', system: true }
+  assert.deepEqual(missingConfinement(good), [])
+  assert.match(missingConfinement({ ...good, mountinfo: homes(['/home']) }).join(), /not hidden/)
+  assert.match(missingConfinement({ ...good, mountinfo: homes(['/root']) }).join(), /not hidden/)
+  assert.match(missingConfinement({ ...good, status: of(0) }).join(), /as root/)
+  const read = (file) => (file.endsWith('status') ? of(0) : homes([]))
+  assert.throws(() => requireConfinement({ env: { SHARESIES_CONFINED: 'system' }, home: '/var/lib/x', read }), stops)
+})
+
+test('system-command: the command prints the unit of the files in the state folder, with paths only', (t) => {
+  const at = installed(t)
+  const state = path.join(at.dir, 'lib', 'sharesies-store')
+  const files = path.join(state, 'store-files')
+  fs.mkdirSync(files, { recursive: true, mode: 0o700 })
+  saveStore(path.join(state, 'store.json'), { v: 1, key: secret('e'), dir: files })
+  const script = path.join(at.dir, 'opt', 'node_modules', 'sharesies', 'sharesies.mjs')
+  fs.mkdirSync(path.dirname(script), { recursive: true })
+  fs.writeFileSync(script, '')
+  const over = { system: true, env: { SHARESIES_HOME: state }, script, user: 'shelf', uid: 990, stateRoot: path.join(at.dir, 'lib'), roots: [at.home], replaceable: () => null }
+  const unit = at.make('store', {}, over)
+  assert.deepEqual(lines(unit, 'User'), ['shelf'])
+  assert.ok(lines(unit, 'ExecStart')[0].endsWith(' store --store-file ' + path.join(state, 'store.json')))
+  assert.ok(!unit.includes(secret('e')))
+  assert.throws(() => at.make('store', {}, { ...over, uid: 0 }), /not as root/)
+})
+
+test('system-binary: a store gets no system unit while its WebRTC binary is not in place, and nothing is fetched', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-binary-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"version":"1.0.0"}')
+  const pins = { version: '1.0.0', releases: 'http://127.0.0.1:1', platforms: { here: { archive: secret('a'), binary: secret('b') } } }
+  await assert.rejects(requireNodeDatachannelBinary({ directory: dir, platform: 'here', pins }), (error) => stops(error) && /webrtc-binary/.test(error.message))
+  const ran = spawnSync(process.execPath, [entry, 'webrtc-binary'], { encoding: 'utf8', timeout: 60000 })
+  assert.equal(ran.status, 0, ran.stderr)
+  assert.match(ran.stdout, /matches its pinned sum/)
+})
+
+test('system-verify: systemd reads the system unit without complaint', { skip: spawnSync('systemd-analyze', ['--version']).status !== 0 }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-unit-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const file = path.join(dir, 'sharesies-store.service')
+  fs.writeFileSync(file, systemServiceUnit(systemPlan({ node: process.execPath, script: entry, roots: ['/nowhere'] })))
+  const read = spawnSync('systemd-analyze', ['verify', '--man=no', file], { encoding: 'utf8', timeout: 30000 })
+  assert.equal(read.status, 0, read.stderr)
+  assert.doesNotMatch(read.stderr, /sharesies-store\.service:\d/)
 })

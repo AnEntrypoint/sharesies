@@ -14,11 +14,11 @@ export async function botCommand(args) {
     process.stdout.write('The old address of this webhook answers 404 from now on.\n')
     return null
   }
-  if (action === 'service' && label === undefined) {
-    serviceCommand('bot', args)
+  if (['service', 'system-service'].includes(action) && label === undefined) {
+    serviceCommand('bot', args, { system: action === 'system-service' })
     return null
   }
-  if (action !== undefined) throw new Error('bot takes options only, or: rotate <label> | service; to share a program named bot use --app bot')
+  if (action !== undefined) throw new Error('bot takes options only, or: rotate <label> | service | system-service; to share a program named bot use --app bot')
   requireConfinement()
   const saved = loadBot(botFile(args.botFile))
   const adds = !saved || !Object.keys(saved.hooks).length || (args.hooks ?? []).some((h) => !Object.hasOwn(saved.hooks, h.split('=')[0]))

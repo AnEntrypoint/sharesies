@@ -9,6 +9,7 @@ import { SANDBOX_KINDS } from './src/contain.js'
 import { VERSION } from './src/version.js'
 import { runForward } from './src/forward/serve.js'
 import { runDoctor } from './src/doctor.js'
+import { ensureNodeDatachannelBinary, packageDirectory } from './src/native.js'
 import { botCommand } from './src/bot/command.js'
 import { storeCommand } from './src/store/command.js'
 import { hostIceServers, turnNames, turnSetting } from './src/turn.js'
@@ -55,6 +56,7 @@ A BOT WITH INCOMING WEBHOOKS (posts to Zellous channels its grant names):
   bot                      Run it again later
   bot rotate <label>       New token for one webhook; the old one stops
   bot service              Print a systemd user unit that keeps it running
+  bot system-service       The same for the whole machine, set up by root
   --hook <label>[=channel] Another webhook (first run makes "main")
   --hmac                   New webhooks also need a signed body
   --listen <address:port>  Default 127.0.0.1:8787, this machine only
@@ -66,6 +68,8 @@ A FILE STORE for the channels its grant names (you keep what members deposit):
   store --pair <code> --name <name>  Pair with a code from Zellous
   store                    Run it again later
   store service            Print a systemd user unit that keeps it running
+  store system-service     The same for the whole machine, set up by root
+  webrtc-binary            Fetch the pinned WebRTC library into this program folder
   store list | add <file> | remove <hash> | release <hash> | approve <npub>
   --quarantine on|off      Hold new deposits until you release them
   --approve-depositors on|off  Each new depositor waits for your approval
@@ -250,6 +254,13 @@ async function main() {
     process.exit(failed ? 1 : 0)
   }
   if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to: ' + RUN_COMMAND + ' doctor')
+
+  if (args.positionals[0] === 'webrtc-binary' && !args.app && !args.shell && !args.connect.length) {
+    if (args.positionals.length > 1) throw new Error('webrtc-binary takes nothing else; to share a program named webrtc-binary use --app webrtc-binary')
+    await ensureNodeDatachannelBinary()
+    process.stdout.write('The WebRTC binary is in ' + packageDirectory() + ' and matches its pinned sum.\n')
+    return
+  }
 
   const botOnly = args.hooks || args.listen || args.botFile || args.hmac || args.trustProxyHeader !== undefined
   const storeOnly = args.storeFile || args.storeDir || args.quarantine !== undefined || args.approveDepositors !== undefined

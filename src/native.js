@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { forGood } from './exit-status.js'
 
 const requireFromHere = createRequire(import.meta.url)
 
@@ -130,4 +131,13 @@ export async function ensureNodeDatachannelBinary({
   } finally {
     rmSync(partial, { force: true })
   }
+}
+
+export async function requireNodeDatachannelBinary(options = {}) {
+  await ensureNodeDatachannelBinary({
+    ...options,
+    fetchImpl: () => {
+      throw forGood('the WebRTC binary is not in the program folder, and the service cannot put it there; run as root: node <this sharesies.mjs> webrtc-binary')
+    }
+  })
 }

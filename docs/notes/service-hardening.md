@@ -98,8 +98,8 @@ restarted; a home outside `/home` and `/root`, which `ProtectHome` does not cove
 gets no unit (`service-home-elsewhere`). `scripts/release/unit-check.mjs`
 (`release-unit.yml`, run by hand) starts both units for real.
 
-Not covered: a system that restricts user namespaces. A system unit installed by an
-administrator with `User=` would confine the program there; not built.
+A system that restricts user namespaces is served by a system service an
+administrator installs: [system-service.md](system-service.md).
 
 Seen on those runners (runs 47384872198 and 47386339463): both units started, were
 confined as above, were started again after a kill, ended 75 and recovered by

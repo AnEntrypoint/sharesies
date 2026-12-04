@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `sharesies bot system-service` and `store system-service` print a systemd unit for
+  the whole machine, run by an account of its own, for systems where a user's service
+  cannot confine itself. `sharesies webrtc-binary` puts the pinned WebRTC library into
+  a program folder installed by root.
 - A shared program or store that is stopped and started again can be reached at once:
   it no longer leaves a goodbye on the relays that closed the connection of a later
   guest.

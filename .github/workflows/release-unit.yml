@@ -1,4 +1,4 @@
-name: Printed service unit starts
+name: Printed service units start
 
 on:
   workflow_dispatch:
@@ -20,6 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-22.04]
+        service: [user, system]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 22
     steps:
@@ -32,6 +33,7 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
           SHA256: ${{ inputs.sha256 }}
+          SYSTEM_UNIT: ${{ matrix.service == 'system' && '1' || '0' }}
         run: |
           sudo loginctl enable-linger "$USER"
           export XDG_RUNTIME_DIR="/run/user/$(id -u)"
