@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 export const MARK = 'RUN_MARK'
+const SETTLE_MS = 3000
 
 const read = (file) => {
   try {
@@ -28,8 +29,15 @@ export function strays(mark) {
     .map((pid) => ({ pid: Number(pid), cwd: directoryOf(pid), command: read('/proc/' + pid + '/cmdline').split('\0').join(' ').slice(0, 120) }))
 }
 
-export function sweep(mark) {
-  const found = strays(mark)
+const hold = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+export function sweep(mark, { settleMs = SETTLE_MS } = {}) {
+  const deadline = Date.now() + settleMs
+  let found = strays(mark)
+  while (found.length && Date.now() < deadline) {
+    hold(100)
+    found = strays(mark)
+  }
   for (const { pid } of found) {
     try {
       process.kill(pid, 'SIGKILL')
