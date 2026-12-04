@@ -216,7 +216,8 @@ async function store(script) {
   const state = stateOf('store')
   const key = nostrTools.generateSecretKey()
   const pubkey = nostrTools.getPublicKey(key)
-  await w.publish(w.admin, w.grantTemplate(pubkey))
+  const roomy = { total: 100000000, perPerson: 100000000 }
+  await w.publish(w.admin, w.grantTemplate(pubkey, roomy))
   const file = path.join(state, 'store.json')
   saveStore(file, { v: 1, key: Buffer.from(key).toString('hex'), name: 'Shelf', admin: w.admin.pubkey, server: w.server, relays: w.net.urls, dir: path.join(state, 'store-files') })
   if (!prepareOnly) await installRtcGlobals()
@@ -245,6 +246,7 @@ async function store(script) {
       stage = 'it fetches'
       return Buffer.from(await other.fetch({ channel: 'general', sha256: content.sha256, size: content.size })).equals(content.bytes)
     } catch (err) {
+      console.log('      attempt ' + n + ' failed: ' + masked(stage + ': ' + err.message))
       throw new Error(stage + ': ' + err.message + ' (guest states ' + guests.map((g) => g.state + ' ' + g.reason).join(', ') + ')')
     } finally {
       for (const guest of guests) await guest.leave()
@@ -268,7 +270,7 @@ async function store(script) {
   await until('and is started again by itself once they can be read', running(unit), 150000)
   await deposits()
 
-  await w.publish(w.admin, w.grantTemplate(pubkey, { revoked: true }, Math.floor(Date.now() / 1000) + 1))
+  await w.publish(w.admin, w.grantTemplate(pubkey, { ...roomy, revoked: true }, Math.floor(Date.now() / 1000) + 1))
   await systemctl('restart', '--no-block', unit)
   await stays(unit, 'store')
 }
