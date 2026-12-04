@@ -1,12 +1,9 @@
 # Pending validation
 
-Pending, 2.0.13 (tag on 71aa67b, release file SHA-256 227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639):
-install run 47425771439 and sharing run 47425777908. At the one read on 2026-12-04
-Linux x64 and Windows x64 had passed in both and both macOS jobs were queued. Only
-after all four pass: print the 2.0.13 file address and sum in the guide and README
-(taking out "the release file printed above may still be older"), add the sum to the
-changelog, and have Zellous move `SHARESIES_TAG` and `SHARESIES_SHA256`. Until then
-the guide and README print 2.0.12, whose `--sandbox` has the faults 2.0.13 fixes.
+2.0.13 (tag on 71aa67b, release file SHA-256 227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639):
+install run 47425771439 and sharing run 47425777908 passed on all four systems; the
+file is printed. Zellous moves `SHARESIES_TAG` and `SHARESIES_SHA256`; the live check
+against the deployed page follows.
 
 Passed for 2.0.13:
 

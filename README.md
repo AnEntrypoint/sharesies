@@ -23,6 +23,15 @@ read `<seed>.<host key>` (old bare seeds no longer work), and the app starts in 
 new empty directory with a scrubbed environment (`--cwd .` for the old way of
 working on your files).
 
+**Security: 2.0.0 to 2.0.12 are affected.** With `--sandbox`, firejail let a guest
+who could type get out of the sandbox, and under any sandbox the shared program
+could act on your own terminal ([changelog](CHANGELOG.md)). Update by running the
+release you name:
+
+```
+npx github:AnEntrypoint/sharesies#v2.0.13 doctor
+```
+
 ---
 
 **New here?** Read the [user guide](docs/guide.md), and run
@@ -32,7 +41,7 @@ To run the dependency versions the release was tested with, use the release file
 (its SHA-256 and how to check it are in the [guide](docs/guide.md#the-release-file-the-versions-that-were-tested)):
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.12/sharesies-2.0.12.tgz htop
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.13/sharesies-2.0.13.tgz htop
 ```
 
 ---

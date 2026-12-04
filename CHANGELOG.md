@@ -4,7 +4,14 @@
 
 ### Security: `--sandbox` in 2.0.0 to 2.0.12
 
-Upgrade to 2.0.13. Tried against the real tools for the first time:
+**2.0.0 to 2.0.12 are affected.** Upgrade:
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.13 <your command>
+```
+
+or take the release file below. A `bot` or `store` service is not concerned by
+`--sandbox`. Tried against the real tools for the first time:
 
 - **firejail let a guest out.** Inside it a guest could use the docker socket (root
   on the machine if you are in the docker group), sockets in `/tmp` where `tmux` and
@@ -24,6 +31,8 @@ Upgrade to 2.0.13. Tried against the real tools for the first time:
   is no longer cut off by an old goodbye that a slow relay hands over late.
 - The commands that write a service file, in the guide and printed by the program,
   write it only when the program agreed to make one.
+- `sharesies-2.0.13.tgz` SHA-256
+  `227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639`.
 
 ## 2.0.12
 

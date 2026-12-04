@@ -31,23 +31,23 @@ everything inside at the tested versions. It works wherever this guide writes th
 other command:
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.12/sharesies-2.0.12.tgz htop
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.13/sharesies-2.0.13.tgz htop
 ```
 
-SHA-256 of that file: `eb4c3d4c7d77742811aff3028574851ba4b0b7e6116847ba962683c8bb89bfd4`
+SHA-256 of that file: `227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639`
 
 `npx` does not check this sum. To check the file and then run the very copy you
 checked (on macOS write `shasum -a 256 -c` for `sha256sum -c`):
 
 ```bash
-curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.12/sharesies-2.0.12.tgz && echo "eb4c3d4c7d77742811aff3028574851ba4b0b7e6116847ba962683c8bb89bfd4  sharesies-2.0.12.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.12.tgz" sharesies htop
+curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.13/sharesies-2.0.13.tgz && echo "227cea8ab111bca507c3db8eb085102c59b24b937afd0961d62d4e3e8d0f9639  sharesies-2.0.13.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.13.tgz" sharesies htop
 ```
 
-On Windows, download the file and compare what `Get-FileHash sharesies-2.0.12.tgz` prints. The sum
+On Windows, download the file and compare what `Get-FileHash sharesies-2.0.13.tgz` prints. The sum
 protects you against a file swapped on the way or later; whoever controls the GitHub
 repository could change the file and this page together.
 
-Sharing from the 2.0.12 file was tried on GitHub's test machines with Linux x64,
+Sharing from the 2.0.13 file was tried on GitHub's test machines with Linux x64,
 macOS on Apple and Intel processors and Windows x64: a program shared from a terminal,
 a guest in a second terminal and a guest in Chrome on the web page, each seeing the
 program and typing into it. Not tried there: sharing through Zellous and `--sandbox`;
@@ -400,7 +400,7 @@ the user's service does. After a new release, repeat the download and the two `s
 lines that install it, then `sudo systemctl restart sharesies-store.service`.
 
 These commands, filled in, were run on GitHub's test machines with Ubuntu 22.04 and a
-newer Ubuntu, from the 2.0.12 release file, for a store and a bot.
+newer Ubuntu, from the 2.0.13 release file, for a store and a bot.
 
 ### macOS and Windows
 
@@ -417,8 +417,9 @@ they can read your files and keys, send them away, delete things, install
 software and reach machines on your network. They can also change the log of what
 happened. The new empty folder and the cleaned environment do not stop this.
 
-Use 2.0.13 or later for this (the release file printed above may still be older:
-then take `npx github:AnEntrypoint/sharesies#v2.0.13`). `--sandbox` runs the program inside bubblewrap or
+Use 2.0.13 or later for this: `--sandbox` in 2.0.0 to 2.0.12 let a guest out under
+firejail and let a contained program act on your terminal; to update, name
+`npx github:AnEntrypoint/sharesies#v2.0.13` or take the release file above. `--sandbox` runs the program inside bubblewrap or
 Docker, without network, and refuses to share if neither starts. Run `doctor` first: it must say `ok` for at
 least one. What the boxed program prints is also cleaned before your own terminal
 shows it, so it cannot set your clipboard or your window title; programs that ask
