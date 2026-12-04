@@ -15,9 +15,8 @@ if (!version || !/^[0-9a-f]{64}$/.test(expected ?? '') || !out) {
   process.exit(2)
 }
 
-if (!process.env.SHARE_WORKER) await watched()
-
 const work = path.resolve(out)
+if (!process.env.SHARE_WORKER) await watched({ tidy: () => rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }) })
 mkdirSync(work, { recursive: true })
 const started = []
 let browser = null
@@ -32,12 +31,6 @@ async function finish(code) {
   for (const terminal of started) terminal.kill()
   mark('browser')
   await Promise.race([browser?.close(), new Promise((resolve) => setTimeout(resolve, 5000))]).catch(() => {})
-  mark('files')
-  try {
-    rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
-  } catch (err) {
-    console.log('warn  the work directory was left behind: ' + err.code)
-  }
   mark('exit')
   process.exit(code)
 }

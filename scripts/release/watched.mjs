@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process'
 
-export function watched({ argv = process.argv.slice(1), limitMs = 480000, graceMs = 45000, verdict = /^(SHARE_OK|FAIL) /m, passed = /^SHARE_OK /m, write = (text) => process.stdout.write(text), leave = (code) => process.exit(code) } = {}) {
+export function watched({ argv = process.argv.slice(1), limitMs = 480000, graceMs = 45000, tidy = () => {}, verdict = /^(SHARE_OK|FAIL) /m, passed = /^SHARE_OK /m, write = (text) => process.stdout.write(text), leave = (code) => process.exit(code) } = {}) {
   return new Promise(() => {
     const windows = process.platform === 'win32'
     const child = spawn(process.execPath, argv, { env: { ...process.env, SHARE_WORKER: '1' }, stdio: ['ignore', 'pipe', 'inherit'], detached: !windows })
@@ -16,6 +16,11 @@ export function watched({ argv = process.argv.slice(1), limitMs = 480000, graceM
         write(why + '\n')
         if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { timeout: 20000 })
         else try { process.kill(-child.pid, 'SIGKILL') } catch {}
+      }
+      try {
+        tidy()
+      } catch (err) {
+        write('warn  the work directory was left behind: ' + err.code + '\n')
       }
       leave(code)
     }

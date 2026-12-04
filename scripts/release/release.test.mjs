@@ -105,5 +105,8 @@ test('pin-watched: a check that hangs after its verdict is stopped and keeps tha
   assert.equal((await judge(hung + '"FAIL  at y\\n")')).code, 1)
   assert.equal((await judge(hung + '"ok    a step\\n")', { limitMs: 1500 })).code, 1)
   assert.equal((await judge('process.exit(0)')).code, 1)
+  let tidied = 0
+  await judge(hung + '"SHARE_OK x\\n")', { tidy: () => { tidied += 1 } })
+  assert.equal(tidied, 1)
   assert.equal((await judge('process.stdout.write("SHARE_OK x\\n"); process.exitCode = 3')).code, 1)
 })
