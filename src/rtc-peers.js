@@ -51,19 +51,19 @@ export function restrictPeers(session, allow, onConnecting) {
   }
 }
 
-const nameIn = (content) => {
+const parsed = (content) => {
   try {
-    return JSON.parse(content)?.name
+    return JSON.parse(content)
   } catch {
     return null
   }
 }
 
-export function readNames(session, read) {
+export function readPresence(session, read) {
   if (typeof session._onPresence !== 'function') throw new Error('this wireweave version does not let presence be read first')
   const act = session._onPresence.bind(session)
   session._onPresence = (event) => {
-    read(event.pubkey, nameIn(event.content))
+    read(event.pubkey, parsed(event.content))
     return act(event)
   }
 }

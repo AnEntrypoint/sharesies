@@ -1,7 +1,7 @@
 import { PROBE_MS, auditReaders, decide, delegationState, filters, health, policyState, quorum } from 'wireweave/capabilities'
 import { rolesOf } from 'wireweave/policy'
 import { CAPS, createVerifier } from './events.js'
-import { checkChallengeAnswer, createChallenge, guestStillValid } from './handshake.js'
+import { checkChallengeAnswer, createChallenge, guestStillValid, openClaim } from './handshake.js'
 import { createSharedAudit } from './audit.js'
 import { silentAudit } from '../audit.js'
 import { TokenBucket } from '../limits.js'
@@ -145,6 +145,12 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
     return subject === state.owner || rolesOf(state, subject).some((r) => r.id === 'admin')
   }
 
+  const mayStillCome = (guest) => {
+    if (ended || blocked.has(guest.subject) || currentHealth() === 'closed') return false
+    const events = relays.events()
+    return guestStillValid(events, guest, delegation.session, options) && !!decide({ events, subject: guest.subject, guest, ...at() }).scope
+  }
+
   function apply(peerKey, g, verdict) {
     if (!verdict.scope) return drop(peerKey, verdict.reason)
     if (g.until !== verdict.until) {
@@ -216,6 +222,10 @@ export function createZellousHost({ delegation, sessionKey, relays, surface, san
     },
     probe,
     evaluate,
+    claimed(peerKey, claim) {
+      const guest = openClaim(claim, { secretKey: sessionKey, session: delegation.session, key: peerKey, now, verify })
+      return guest && { subject: guest.subject, live: () => mayStillCome(guest) }
+    },
     challenge(peerKey) {
       const challenge = createChallenge(delegation.session)
       challenges.set(peerKey, challenge)

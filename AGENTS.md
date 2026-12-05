@@ -151,6 +151,9 @@
   `_onPresence` before `connect`. `scripts/maturity/flood.mjs` is the flood
   table: run it alone (`GATE_EXCLUSIVE=1`), its relay and sender are processes
   of their own.
+- A paired, forwarding or store host reads `claim` in presence only when its open
+  places are used (`wired.announced`); a test of it fills them first (`crowd` in
+  `src/zellous/fixtures.mjs`).
 - A `--web` guest asks relays for the host's presence only (`connectToHostOnly`
   adds `authors` to wireweave's `data-presence-` subscription); a guest that
   reads the whole room pays for every announcement a stranger left there. Test

@@ -4,7 +4,7 @@ import { forNow, forGood, stoppingOnError } from '../exit-status.js'
 import { stateDir } from '../identity.js'
 import { roomForHost } from '../invite.js'
 import { LIMITS } from '../limits.js'
-import { leaveUnannounced, restrictPeers } from '../rtc-peers.js'
+import { leaveUnannounced, readPresence, restrictPeers } from '../rtc-peers.js'
 import { FRAME, encodeFrame } from '../rtc-protocol.js'
 import { createRtcTransport } from '../rtc-node.js'
 import { wireRtcTransport } from '../rtc-server.js'
@@ -100,6 +100,7 @@ export async function runStore(opts = {}) {
     audit,
     now,
     hostKey: rtc.auth.pubkey,
+    secretKey: rtc.auth.privkey,
     settings: () => loadStore(file) ?? saved,
     limits: opts.limits,
     send: (peerKey, payload) => rtc.session.send(peerKey, encodeFrame(FRAME.FORWARD, payload)),
@@ -127,6 +128,7 @@ export async function runStore(opts = {}) {
       return answered
     },
     permits: (peerKey) => host.permits(peerKey),
+    claimed: (peerKey, claim) => host.claimed(peerKey, claim),
     gone: (peerKey) => host.gone(peerKey)
   }
   const session = {
@@ -138,6 +140,7 @@ export async function runStore(opts = {}) {
   }
   wired = wireRtcTransport(session, rtc.session, { gate, audit: local, limits: LIMITS })
   restrictPeers(rtc.session, wired.allows, wired.connecting)
+  readPresence(rtc.session, wired.announced)
   leaveUnannounced(rtc.session)
   await rtc.session.connect(await roomForHost(store), { displayName: 'store' })
 

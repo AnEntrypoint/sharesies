@@ -1,4 +1,4 @@
-import { checkChallengeAnswer, createChallenge, guestStillValid } from '../zellous/handshake.js'
+import { checkChallengeAnswer, createChallenge, guestStillValid, openClaim } from '../zellous/handshake.js'
 import { CHUNK_BYTES, encodeMessage, readMessage } from '../forward/messages.js'
 import { TokenBucket } from '../limits.js'
 import { recordKey } from './removal.js'
@@ -48,7 +48,7 @@ function minute(limit, now) {
   }
 }
 
-export function createStoreHost({ policy, disk, audit, hostKey, settings = () => ({}), limits = STORE_LIMITS, now = Date.now, send, backlog = () => 0, drop, relayAdd = () => {}, onFault = () => {} }) {
+export function createStoreHost({ policy, disk, audit, hostKey, secretKey, settings = () => ({}), limits = STORE_LIMITS, now = Date.now, send, backlog = () => 0, drop, relayAdd = () => {}, onFault = () => {} }) {
   const challenges = new Map()
   const guests = new Map()
   const people = new Map()
@@ -208,6 +208,10 @@ export function createStoreHost({ policy, disk, audit, hostKey, settings = () =>
   return {
     evaluate,
     guests: () => [...guests.values()].map((g) => g.guest),
+    claimed(peerKey, claim) {
+      const guest = openClaim(claim, { secretKey, session: policy.store, key: peerKey, now, verify: policy.verify })
+      return guest && { subject: guest.subject, live: () => policy.health() !== 'closed' && stillIn({ guest }) }
+    },
     challenge(peerKey) {
       const challenge = createChallenge(policy.store)
       challenges.set(peerKey, challenge)

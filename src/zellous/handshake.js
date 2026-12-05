@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto'
+import * as nostrTools from 'nostr-tools'
+import { readPresenceClaim } from 'wireweave'
 import { CHALLENGE_KIND, CHALLENGE_SKEW_S, HEX64, KIND, MAX_GUEST_S, SKEW_S, contentOf, dTag, newestPer, tagOf, verified } from './events.js'
 
 export const createChallenge = (session) => ({ nonce: randomBytes(24).toString('hex'), session })
@@ -11,6 +13,11 @@ export function checkGuestDelegation(event, { session, key, now = Date.now, veri
   if (!c || c.revoked || !Number.isInteger(c.exp) || c.exp <= seconds) return null
   if (event.created_at > seconds + SKEW_S || c.exp > event.created_at + MAX_GUEST_S + 60) return null
   return { subject: event.pubkey, key, exp: c.exp, createdAt: event.created_at }
+}
+
+export function openClaim(claim, { secretKey, session, key, now = Date.now, verify }) {
+  const pass = readPresenceClaim({ nostrTools, secretKey, from: key, claim, session, now: now() })
+  return pass && checkGuestDelegation(pass, { session, key, now, verify })
 }
 
 export function checkChallengeAnswer(text, { challenge, host, peerKey, now = Date.now, verify }) {

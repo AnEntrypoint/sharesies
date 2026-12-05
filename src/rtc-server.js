@@ -1,8 +1,8 @@
 import { createRtcTransport, describeSelectedCandidatePair } from './rtc-node.js'
 import { FRAME, encodeFrame, decodeFrame, decodeText } from './rtc-protocol.js'
 import { proofInName, roomForHost } from './invite.js'
-import { boundedMap, boundedSet, dropPeer, leaveUnannounced, readNames, restrictPeers } from './rtc-peers.js'
-import { LIMITS } from './limits.js'
+import { boundedMap, boundedSet, dropPeer, leaveUnannounced, readPresence, restrictPeers } from './rtc-peers.js'
+import { LIMITS, TokenBucket } from './limits.js'
 import { silentAudit } from './audit.js'
 import { createTerminalSurface } from './zellous/terminal-surface.js'
 import { forGuest } from './notices.js'
@@ -35,20 +35,38 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
   const pending = new Map()
   const banned = boundedSet()
   const stalls = boundedMap()
-  const proofs = boundedMap()
+  const marks = boundedMap()
+  const openings = new TokenBucket(limits.claimsPerSecond, limits.claimBurst, Date.now)
+  const open = () => (session.peers?.size ?? 0) < limits.maxRtcPeers
 
-  const announced = (peerKey, name) => {
+  const invited = (peerKey, name) => {
     const proof = proofInName(name)
     const invite = proof && access.matchPresence(proof, hostKey, peerKey)
-    if (invite) proofs.set(peerKey, invite)
+    return invite && { holder: invite, most: limits.maxProvenWaiting, live: () => !invite.revoked, told: { invite: invite.name } }
   }
 
-  const provenBy = (peerKey) => {
-    const invite = proofs.get(peerKey)
-    return invite && !invite.revoked ? invite : null
+  const claiming = (peerKey, claim) => {
+    if (typeof claim?.box !== 'string' || open() || marks.get(peerKey) || session.peers?.has(peerKey) || !openings.take(1)) return null
+    const by = gate.claimed(peerKey, claim)
+    return by && { holder: by.subject, most: limits.maxClaimWaitingPerSigner, live: by.live, told: { subject: by.subject } }
   }
 
-  const provenWaiting = () => [...(session.peers?.keys() ?? [])].filter((peerKey) => provenBy(peerKey) && !clients.has(peerKey)).length
+  const announced = (peerKey, content) => {
+    const mark = gate ? claiming(peerKey, content?.claim) : invited(peerKey, content?.name)
+    if (mark) marks.set(peerKey, mark)
+  }
+
+  const markOf = (peerKey) => {
+    const mark = marks.get(peerKey)
+    return mark?.live() ? mark : null
+  }
+
+  const held = (peerKey) => {
+    const mine = markOf(peerKey)
+    if (!mine) return false
+    const waiting = [...(session.peers?.keys() ?? [])].filter((other) => !clients.has(other)).map(markOf).filter(Boolean)
+    return waiting.length < limits.maxProvenWaiting && waiting.filter((other) => other.holder === mine.holder).length < mine.most
+  }
 
   const forget = (peerKey) => {
     clearTimeout(pending.get(peerKey)?.timer)
@@ -80,18 +98,14 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
   const stall = (peerKey) => {
     const count = (stalls.get(peerKey)?.count || 0) + 1
     stalls.set(peerKey, { count, until: Date.now() + limits.rtcCooldownMs })
-    const invite = provenBy(peerKey)?.name
-    audit.rejected({ transport: 'webrtc', remote: peerKey.slice(0, 12), reason: 'did not connect in time', ...(invite ? { invite } : {}) })
+    audit.rejected({ transport: 'webrtc', remote: peerKey.slice(0, 12), reason: 'did not connect in time', ...markOf(peerKey)?.told })
     if (count >= limits.rtcStallsBeforeBan) banned.add(peerKey)
     forget(peerKey)
     dropPeer(session, peerKey)
   }
 
-  const room = (peerKey) =>
-    (session.peers?.size ?? 0) < limits.maxRtcPeers || (!!provenBy(peerKey) && provenWaiting() < limits.maxProvenWaiting)
-
   const allows = (peerKey) =>
-    !banned.has(peerKey) && !(stalls.get(peerKey)?.until > Date.now()) && room(peerKey)
+    !banned.has(peerKey) && !(stalls.get(peerKey)?.until > Date.now()) && (open() || held(peerKey))
 
   const connecting = (peerKey) => {
     if (clients.has(peerKey) || pending.has(peerKey)) return
@@ -197,6 +211,7 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
     challenge: (peerKey) => host.challenge(peerKey),
     authenticate: (peerKey, text) => host.answer(peerKey, text),
     permits: (peerKey, needs) => host.permits(peerKey, needs),
+    claimed: (peerKey, claim) => host?.claimed(peerKey, claim),
     gone: (peerKey) => host.gone(peerKey)
   }
   const wired = wireRtcTransport(sharedSession, session, {
@@ -217,7 +232,7 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
     }
   })
   restrictPeers(session, wired.allows, wired.connecting)
-  if (!gate) readNames(session, wired.announced)
+  readPresence(session, wired.announced)
   leaveUnannounced(session)
   if (zellous) {
     const createSurface = zellous.createSurface ?? createTerminalSurface

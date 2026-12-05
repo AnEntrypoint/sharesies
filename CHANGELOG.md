@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Guests of Zellous shares (paired terminal, forwarded app, file store) can no
+  longer be kept out as easily by strangers announcing themselves: a guest of the
+  current Zellous page shows the share, sealed so that relays cannot see who it is,
+  that it holds a pass, and the share keeps places for it. Somebody who floods false
+  claims can still delay such guests, and somebody with access can hold two places.
+
 ## 2.0.17
 
 ### Strangers could keep browser guests out of a `--web` share

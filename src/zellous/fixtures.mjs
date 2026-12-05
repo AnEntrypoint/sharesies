@@ -1,7 +1,8 @@
-import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools'
-import { WebSocketServer } from 'ws'
+import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools'
+import { WebSocket, WebSocketServer } from 'ws'
 import { EphemeralRelay } from 'wireweave/ephemeral-relay'
 import { policy } from 'wireweave'
+import { until } from './live-fixtures.mjs'
 import { AUDIT_KIND, CHALLENGE_KIND, KIND, dTag, sign } from './events.js'
 
 export const person = () => {
@@ -110,6 +111,23 @@ export function fakeSurface() {
 }
 
 export const connections = (net) => net.relays.map((relay) => relay.wss.clients.size)
+
+export async function crowd(t, net, host, count) {
+  let presence = null
+  await until(() => (presence = net.relays[0].events.find((event) => event.pubkey === host && event.tags.some((tag) => tag[0] === 'room'))), 'the presence of the host')
+  const socket = new WebSocket(net.urls[0])
+  await new Promise((resolve) => socket.once('open', resolve))
+  t.after(() => socket.terminate())
+  const tag = (name) => presence.tags.find((one) => one[0] === name)[1]
+  const keys = new Set()
+  for (let n = 0; n < count; n += 1) {
+    const secret = generateSecretKey()
+    keys.add(getPublicKey(secret))
+    const content = JSON.stringify({ action: 'join', name: 'guest', room: tag('room'), ts: Date.now(), since: Date.now() })
+    socket.send(JSON.stringify(['EVENT', finalizeEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', tag('d')], ['action', 'join'], ['room', tag('room')], ['ns', tag('ns')]], content }, secret)]))
+  }
+  await until(() => net.relays[0].events.some((event) => event.pubkey === host && event.tags.some((one) => one[0] === 'p' && keys.has(one[1]))), 'the host to try the strangers', 20000)
+}
 
 export function signalling(net) {
   const signals = net.relays.flatMap((relay) => relay.events).filter((event) => event.tags.some((tag) => tag[0] === 'd' && tag[1].startsWith('wireweave-data-rtc:')))

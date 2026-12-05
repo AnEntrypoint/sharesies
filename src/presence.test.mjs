@@ -4,8 +4,6 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import createTestnet from 'hyperdht/testnet.js'
-import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools'
-import { WebSocket } from 'ws'
 import { createAccess, defaultGrants } from './access.js'
 import { guestName, parseInvite, presenceMessage, proofInName, proveInvite, roomForHost } from './invite.js'
 import { LIMITS } from './limits.js'
@@ -14,7 +12,7 @@ import { connectToHostOnly } from './rtc-peers.js'
 import { wireRtcTransport } from './rtc-server.js'
 import { runServer } from './server.js'
 import { createHostLink } from '../web/src/host-link.js'
-import { startRelays } from './zellous/fixtures.mjs'
+import { crowd, startRelays } from './zellous/fixtures.mjs'
 import { until } from './zellous/live-fixtures.mjs'
 
 const HOST = 'f'.repeat(64)
@@ -34,7 +32,7 @@ function lanes(limits) {
   }
   const [view, input] = access.invites()
   const proven = async (peerKey, seed = view.seed) => {
-    wired.announced(peerKey, await guestName(seed, HOST, peerKey))
+    wired.announced(peerKey, { name: await guestName(seed, HOST, peerKey) })
     return take(peerKey)
   }
   return { session, access, wired, take, proven, view, input }
@@ -45,7 +43,7 @@ test('pres-proof: only a proof of a live invite, for this host and this key, get
   t.after(() => wired.stop())
   assert.equal(take(key(1)), true)
   const claim = async (peerKey, name) => {
-    wired.announced(peerKey, await name)
+    wired.announced(peerKey, { name: await name })
     return take(peerKey)
   }
   assert.equal(await claim(key(2), 'guest'), false)
@@ -56,7 +54,7 @@ test('pres-proof: only a proof of a live invite, for this host and this key, get
   assert.equal(await proven(key(7)), true)
   access.revoke(input.name)
   assert.equal(await proven(key(8), input.seed), false, 'a revoked invite')
-  wired.announced(key(9), await guestName(view.seed, HOST, key(9)))
+  wired.announced(key(9), { name: await guestName(view.seed, HOST, key(9)) })
   access.revoke(view.name)
   assert.equal(take(key(9)), false, 'an invite revoked after the announcement')
   assert.equal(proofInName('guest v1.' + 'g'.repeat(64)), null)
@@ -87,19 +85,7 @@ async function flooded(t) {
     fs.rmSync(dir, { recursive: true, force: true })
   })
   const invite = parseInvite(host.invites[0].webUrl.split('#')[1])
-  let presence = null
-  await until(() => (presence = net.relays[0].events.find((event) => event.pubkey === invite.hostKey && event.tags.some((tag) => tag[0] === 'room'))), 'the presence of the host')
-  const socket = new WebSocket(net.urls[0])
-  await new Promise((resolve) => socket.once('open', resolve))
-  t.after(() => socket.terminate())
-  const tag = (name) => presence.tags.find((one) => one[0] === name)[1]
-  const strangers = Array.from({ length: LIMITS.maxRtcPeers + 8 }, () => generateSecretKey())
-  for (const secret of strangers) {
-    const content = JSON.stringify({ action: 'join', name: 'guest', room: tag('room'), ts: Date.now(), since: Date.now() })
-    socket.send(JSON.stringify(['EVENT', finalizeEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', tag('d')], ['action', 'join'], ['room', tag('room')], ['ns', tag('ns')]], content }, secret)]))
-  }
-  const keys = new Set(strangers.map(getPublicKey))
-  await until(() => net.relays[0].events.filter((event) => event.pubkey === invite.hostKey && event.tags.some((one) => one[0] === 'p' && keys.has(one[1]))).length > 0, 'the host to try the strangers', 20000)
+  await crowd(t, net, invite.hostKey, LIMITS.maxRtcPeers + 8)
   const join = async (named) => {
     const { session, relayPool, auth } = await createRtcTransport({ relays: net.urls, iceServers: [] })
     t.after(async () => {

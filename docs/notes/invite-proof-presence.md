@@ -1,8 +1,8 @@
 # Invite proof in presence, with places held for it
 
 Status: written 2026-12-05 and approved by the dispatcher. The invite form is
-sharesies' own and is built, in `src/` and the `--web` page, after 2.0.16. The
-form for paired shares is a proposal for Zellous and is not built until agreed.
+sharesies' own, in 2.0.17 and the `--web` page. The form for paired, forwarding
+and store shares was agreed with Zellous the same day and is built after 2.0.17.
 
 ## The problem
 
@@ -99,28 +99,26 @@ A guest without a proof (a cached page) has exactly the 32 places and the odds i
 has now. A host up to 2.0.16 ignores the name, so a new page changes nothing
 there. `--connect` guests use HyperDHT and are not concerned.
 
-## Paired, forwarding and store shares: proposal for Zellous
+## Paired, forwarding and store shares: the sealed claim (B)
 
-Their guests have no invite seed, and their guest pass is not read until the data
-channel is up. Until a form is agreed the host treats them as now, with no held
-places. What a guest holds already: the guest pass, a session key the user signed
-for this share.
+Agreed with Zellous 2026-12-05 and built after 2.0.17 (their
+`docs/notes/presence-claim.md`, `wireweave` `src/presence-claim.js`): presence
+carries `claim`, the guest pass sealed with NIP-44 from the guest's signalling key
+to the host. No second signature: the presence is signed by the key the pass names.
 
-- **A. In clear.** Presence names the pass, and a signature by the pass key over
-  `sharesies-presence-v1:<host>:<guest signalling key>`. The host looks up the
-  user of the pass among those with access before checking any signature. Cheap,
-  but it publishes which user a signalling key is, and so whose connection a
-  relay sees. Today only the host learns that.
-- **B. Sealed to the host** (recommended). The same two things, NIP-44 from the
-  guest's signalling key to the host's, in presence. Relays learn that a claim is
-  there, not whose. The host pays a key agreement per claim from a new key (5 to
-  16 ms on the build host), so claims need a budget of their own, and a flood of
-  false claims can use that budget up; it then delays claims, which a flood
-  without claims cannot.
+- The host opens a claim only once the 32 open places are used and only for a key
+  that holds none, at most 20 a second after a burst of 40.
+- A key is marked when the pass is whole, and holds a place only while its signer
+  may view or deposit by the same rules as at the data channel, is not removed at
+  the host and the host reads the relays. Ending access ends the mark.
+- 8 marked keys wait at once, 2 of one signer. A key that does not connect is
+  audited with its signer.
+- A flood of false claims uses up the openings and delays real ones. Somebody with
+  access can hold their 2 places. Relays learn that a key claims a pass, not whose
+  (`priv-relay-pass`).
 
-Either needs `wireweave` guests (terminal, forward, store) to put the claim in
-presence. A role or "everyone" grant makes many users entitled; the lookup is the
-policy engine's `view` or `mayDeposit`, which the host already has.
+Checks: `pres-claim`, `pres-claim-held`, `priv-relay-pass` (a paired share and the
+`wireweave` guest), `pres-claim-store`.
 
 ## Checks
 

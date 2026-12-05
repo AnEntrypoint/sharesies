@@ -25,6 +25,7 @@ bot and a store use them. A share over HyperDHT alone uses none.
 | Posts of a bot and file records of a store, which are public messages by design | bot, store | `bot-token-never` shows the webhook token is not among them | |
 | Which browser announcements in a `--web` room claim an invite. The claim is a value computed from the invite and that guest's key; it gives neither the invite nor what lets a guest in | `--web` | `priv-relay-claim` | Do not claim; a flood of announcements then keeps browser guests out |
 | That a `--web` guest key asks for the announcements of one key, the host's. The relay already sees the guest's signals addressed to it | `--web` | `priv-relay-claim` (the guest is given nobody else's) | Ask for the whole room's; a flood of announcements then delays every join |
+| That a guest of a paired, forwarding or store share claims a pass in presence. It is sealed to the host: not whose | paired, forward, store | `priv-relay-pass` | Send no claim; a flood of announcements then keeps that guest out |
 | That two keys exchange signals, when, how many and their size; and the address, times and sizes of every connection to the relay itself | all of the above | not tried | A proxy for relay connections. Cost: another party learns the same, and WebRTC still goes direct |
 
 How signals are sealed is in `encrypted-signalling-host.md`.
