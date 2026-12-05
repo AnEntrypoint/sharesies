@@ -10,6 +10,9 @@ Since 2.0.15, not released:
   `src/zellous/sealed.test.mjs` and `priv-relay-*`; the live check against the
   deployed page passed with both new seal checks. Forwarding and store shares
   signal through the same code and were not tried apart.
+- A push deploys the `--web` page, so it seals before any release does: the page
+  deployed from a3a82f2 watched and typed into an installed 2.0.15 host over
+  public relays.
 - The release file without source maps: witness `pin-maps`, red checks `pin-maps` and
   `pin-maps-refused`; the packed file is tried at the next release.
 - Refusals a guest or a bot's owner sees (`refusals.md`): witnesses `refused-notice`,
