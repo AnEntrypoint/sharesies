@@ -16,7 +16,7 @@ is installed on your system.
 ### Let someone watch a terminal program
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 htop
+npx github:AnEntrypoint/sharesies#v2.0.16 htop
 ```
 
 sharesies prints an invite and then runs `htop`. Send the printed `--connect` line
@@ -27,7 +27,7 @@ open in a browser instead. `Ctrl+C` ends the share.
 ### Let someone type
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 --sandbox --input bash
+npx github:AnEntrypoint/sharesies#v2.0.16 --sandbox --input bash
 ```
 
 Two invites are printed: send the one marked **CAN TYPE** only to a person you
@@ -40,14 +40,14 @@ you replace `--sandbox` with `--danger-shell`.
 ### Share a web app that runs on your computer
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 --pair <code> --forward 3000
+npx github:AnEntrypoint/sharesies#v2.0.16 --pair <code> --forward 3000
 ```
 
 Start your app on port 3000 first, and take `<code>` from Zellous. **Nobody can open
 the app yet:** the Zellous page that shows it is not released. You can pair, grant
 access and see who is there, no more. Until then, share the program in a terminal.
 
-If something fails, run `npx github:AnEntrypoint/sharesies#v2.0.15 doctor`: it
+If something fails, run `npx github:AnEntrypoint/sharesies#v2.0.16 doctor`: it
 checks this computer and the network and says what is wrong.
 
 ## 1. Install
@@ -56,14 +56,14 @@ You need [Node.js](https://nodejs.org) 18 or newer. Nothing else has to be
 installed first:
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 doctor
+npx github:AnEntrypoint/sharesies#v2.0.16 doctor
 ```
 
-`#v2.0.15` names a release. Keep it, or put a newer release there: without it you
+`#v2.0.16` names a release. Keep it, or put a newer release there: without it you
 get `main`, which takes each commit as it is made, before it has been checked. To
 run exactly one reviewed version with locked dependencies, follow the pinned install in
 [notes/supply-chain.md](notes/supply-chain.md) and write `node sharesies.mjs`
-where this guide writes `npx github:AnEntrypoint/sharesies#v2.0.15`.
+where this guide writes `npx github:AnEntrypoint/sharesies#v2.0.16`.
 
 ### The release file: the versions that were tested
 
@@ -150,7 +150,7 @@ Then make it readable by you alone, or sharesies refuses to use it:
 
 ```bash
 chmod 600 ~/.sharesies/turn.json
-npx github:AnEntrypoint/sharesies#v2.0.15 doctor
+npx github:AnEntrypoint/sharesies#v2.0.16 doctor
 ```
 
 `doctor` must print `ok   TURN: a relay was granted by …`. A warning there means
@@ -176,10 +176,10 @@ users of your computer can see the commands you run.
 ## 3. Share a terminal with an invite
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 htop              # people can watch
-npx github:AnEntrypoint/sharesies#v2.0.15 --input htop      # and one invite that can type
-npx github:AnEntrypoint/sharesies#v2.0.15 --invite ana --invite bo:input htop   # one each
-npx github:AnEntrypoint/sharesies#v2.0.15 --web htop        # also a link for a browser
+npx github:AnEntrypoint/sharesies#v2.0.16 htop              # people can watch
+npx github:AnEntrypoint/sharesies#v2.0.16 --input htop      # and one invite that can type
+npx github:AnEntrypoint/sharesies#v2.0.16 --invite ana --invite bo:input htop   # one each
+npx github:AnEntrypoint/sharesies#v2.0.16 --web htop        # also a link for a browser
 ```
 
 sharesies prints the invites, then starts the program in your terminal. Send an
@@ -233,7 +233,7 @@ The Zellous screens for this are still being built, so their wording may differ.
 
 1. In Zellous, ask for a pairing code. It starts with `zpair1` and lasts five
    minutes.
-2. Run `npx github:AnEntrypoint/sharesies#v2.0.15 --pair <code> htop`. Add `--input` if
+2. Run `npx github:AnEntrypoint/sharesies#v2.0.16 --pair <code> htop`. Add `--input` if
    anyone should be able to type, with one of two things beside it. `--sandbox` on
    Linux runs the program in bubblewrap or Docker. `--danger-shell` shares it with
    no sandbox, on any system: whoever you let type then acts as you on that
@@ -283,7 +283,7 @@ This works only through Zellous, and **the Zellous page that shows the app is no
 released yet**.
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 --pair <code> --forward 3000 --forward-label "my preview"
+npx github:AnEntrypoint/sharesies#v2.0.16 --pair <code> --forward 3000 --forward-label "my preview"
 ```
 
 Start your app first. Pairing is the same as above.
@@ -312,7 +312,7 @@ when something calls its webhook: a build server, a monitor, a script of yours.
 2. On the machine that will run the bot:
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 bot --pair <code> --name "Build robot"
+npx github:AnEntrypoint/sharesies#v2.0.16 bot --pair <code> --name "Build robot"
 ```
 
 3. Type `yes`, compare the six words, confirm in Zellous.
@@ -323,8 +323,8 @@ npx github:AnEntrypoint/sharesies#v2.0.15 bot --pair <code> --name "Build robot"
 curl -d '{"text":"build passed"}' http://127.0.0.1:8787/hook/<token>
 ```
 
-Later, `npx github:AnEntrypoint/sharesies#v2.0.15 bot` runs it again, and
-`npx github:AnEntrypoint/sharesies#v2.0.15 bot rotate main` gives the webhook a
+Later, `npx github:AnEntrypoint/sharesies#v2.0.16 bot` runs it again, and
+`npx github:AnEntrypoint/sharesies#v2.0.16 bot rotate main` gives the webhook a
 new address. Remove the bot in Zellous to stop it posting. By default only this
 machine can call it; `--listen` opens it further, without encryption, so put a
 server that provides TLS in front of it. `--hmac` makes callers sign what they
@@ -348,13 +348,13 @@ If you run one, know what you take on:
 2. Run it on the computer that will keep the files. It looks like this:
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.15 store --pair <code> --name "Shelf"
+npx github:AnEntrypoint/sharesies#v2.0.16 store --pair <code> --name "Shelf"
 ```
 
 3. Compare the six words in the terminal and in the page, then choose the channels,
    the sizes and who may deposit.
 
-Later, `npx github:AnEntrypoint/sharesies#v2.0.15 store` runs it again. It works only
+Later, `npx github:AnEntrypoint/sharesies#v2.0.16 store` runs it again. It works only
 while it runs. `--quarantine on` holds new deposits back until you release them,
 `--approve-depositors on` makes each new depositor wait for your approval, and
 `store list`, `store release <hash>`, `store approve <npub>` and `store remove <hash>`
@@ -481,7 +481,7 @@ happened. The new empty folder and the cleaned environment do not stop this.
 
 Use 2.0.13 or later for this: `--sandbox` in 2.0.0 to 2.0.12 let a guest out under
 firejail and let a contained program act on your terminal; to update, name
-`npx github:AnEntrypoint/sharesies#v2.0.15` or take the release file above. `--sandbox` runs the program inside bubblewrap or
+`npx github:AnEntrypoint/sharesies#v2.0.16` or take the release file above. `--sandbox` runs the program inside bubblewrap or
 Docker, without network, and refuses to share if neither starts. Run `doctor` first: it must say `ok` for at
 least one. What the boxed program prints is also cleaned before your own terminal
 shows it, so it cannot set your clipboard or your window title; programs that ask

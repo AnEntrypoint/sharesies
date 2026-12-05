@@ -1,19 +1,38 @@
 # Changelog
 
-## Unreleased
+## 2.0.16
 
-- Connection signals are encrypted between a share and a browser that can both do
-  it, as the current Zellous page and the `--web` page can: public relays no longer
-  hold your network addresses or your viewers'. Older browser pages and older
-  sharesies connect as before, in clear.
-- When the Zellous page asks for it, the answer to a pairing code no longer shows
-  the relays your program name and whether it is contained. The signed share still
-  carries the name.
-- The release file leaves out the source maps of what it bundles: 1.8 MB less to
-  download and a start about a tenth shorter.
+### Your network addresses can now stay off the public relays
+
+To connect a browser, both ends pass each other connection signals through public
+nostr relays. Until now they lay there in clear, with your network addresses and
+your viewers', local ones included. They are now encrypted between the two ends
+whenever both can do it: this version of sharesies, with the current Zellous page
+or the current `--web` page. When the Zellous page asks for it, the answer to a
+pairing code also no longer shows your program name or whether it is contained.
+
+What this does **not** hide:
+
+- The share you sign in Zellous still shows the program's name (or the forwarded
+  port and its label) to anyone who reads the relays.
+- With a guest that cannot encrypt, such as sharesies 2.0.15 or earlier or a
+  cached older page, the addresses of both ends are on the relays in clear, as
+  before.
+- Relays still see which keys signal each other, when, how often and how much,
+  and the address of every connection to them. Your viewers still learn your
+  address when they connect directly, as does a relay you reach them through.
+
+A share now takes on at most 40 senders it has not met at once, and 10 a second
+after that, because each costs it computation. Someone who keeps flooding your
+share with new keys might keep a new guest waiting while that lasts.
+
+### Also
+
 - A guest who is turned away or cut off is told what to do next.
 - A bot says in its log why it refused a webhook call that had a good token, and a
   store says when it could not carry out a request.
+- The release file leaves out the source maps of what it bundles: 1.8 MB less to
+  download and a start about a tenth shorter.
 
 ## 2.0.15
 
