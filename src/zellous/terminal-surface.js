@@ -1,4 +1,5 @@
 import { FRAME, encodeFrame } from '../rtc-protocol.js'
+import { forGuest } from '../notices.js'
 
 export function createTerminalSurface({ shared, dataSession, wired }) {
   const memberOf = (peerKey) => {
@@ -16,7 +17,7 @@ export function createTerminalSurface({ shared, dataSession, wired }) {
       const counts = member ? { inputs: member.inputs, inputBytes: member.inputBytes } : {}
       if (member) shared.kick(member.client, reason)
       else {
-        dataSession.send(peerKey, encodeFrame(FRAME.NOTICE, reason))
+        dataSession.send(peerKey, encodeFrame(FRAME.NOTICE, forGuest(reason)))
         wired.drop(peerKey)
       }
       return counts

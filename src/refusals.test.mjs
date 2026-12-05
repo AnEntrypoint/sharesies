@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -11,6 +13,10 @@ import { connectSession } from './client.js'
 import { findSandbox } from './contain.js'
 import { encodePairCode, parsePairCode } from './zellous/pairing.js'
 import { openDisk } from './store/disk.js'
+import { forGuest } from './notices.js'
+import { SharedSession } from './session.js'
+import { LIMITS } from './limits.js'
+import { createWebhook } from './bot/webhook.js'
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const posix = { skip: process.platform === 'win32', timeout: 60000 }
@@ -126,4 +132,49 @@ test('refused-next-step: the refusals of a pairing code and of a store say what 
   fs.writeFileSync(path.join(store, 'index.json'), '{')
   assert.throws(() => openDisk(store).index(), /cannot be read: .*Nothing was changed; restore that file from a copy, and keep the files beside it/)
   assert.equal(fs.readFileSync(path.join(store, 'index.json'), 'utf8'), '{')
+})
+
+test('refused-notice: a guest who is turned away or cut off is told what to do, and the audit keeps the short reason', async () => {
+  const records = []
+  const audit = { includeContent: false, record: (event, fields) => records.push(fields.reason), rejected: (fields) => records.push(fields.reason) }
+  const pty = Object.assign(new EventEmitter(), { write() {}, resize() {}, kill() {} })
+  const session = new SharedSession({ command: 'sh', ptyFactory: () => pty, audit, limits: { ...LIMITS, maxClients: 1 } })
+  await session.start()
+  const guest = () => {
+    const heard = []
+    const sink = { send() {} }
+    return { heard, channel: { messages: [sink, sink, sink, sink, sink, sink, { send: (text) => heard.push(text) }], close() {} } }
+  }
+  const first = guest()
+  session.addClient(first)
+  const second = guest()
+  assert.equal(session.addClient(second), false)
+  assert.deepEqual(second.heard, ['session full: try again when someone has left, or ask the host'])
+  session.dropInvite(null, 'revoked')
+  assert.deepEqual(first.heard, ['revoked: the host withdrew this access; ask the host if that was not meant'])
+  assert.ok(records.includes('session full') && records.includes('revoked'), records.join())
+  assert.equal(forGuest('host closed'), 'host closed')
+  assert.equal(forGuest('constructor'), 'constructor')
+})
+
+test('refused-webhook: whoever runs a bot sees why a call with a good token was refused, once for each cause, without the token', async (t) => {
+  const token = '5c'.repeat(32)
+  const said = []
+  let allowed = 'not granted'
+  const server = createWebhook({ hooks: () => ({ main: { token: createHash('sha256').update(token).digest('hex'), channel: 'general' } }), permit: () => allowed, post: async () => 'limited', log: (line) => said.push(line) })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const call = async (body) => (await fetch('http://127.0.0.1:' + server.address().port + '/hook/' + token, { method: 'POST', body, signal: AbortSignal.timeout(5000) })).status
+  assert.equal(await call('{"text":"a"}'), 404)
+  assert.equal(await call('{"text":"a"}'), 404)
+  allowed = 'unreadable'
+  assert.equal(await call('{"text":"a"}'), 503)
+  allowed = 'ok'
+  assert.equal(await call('{"text":"a"}'), 429)
+  assert.deepEqual(said, [
+    'webhook main: refused, not granted: grant the bot that channel in Zellous, under Bots',
+    'webhook main: refused, unreadable: the relays have not been read lately; check the network of this computer',
+    'webhook main: refused, limited: the channel allows no more for now; the sender may try again later'
+  ])
+  assert.ok(!said.join().includes(token))
 })

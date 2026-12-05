@@ -52,9 +52,27 @@ export function sourceOf(req, proxyHeader) {
   return isIP(added) ? added : peer
 }
 
+const NEXT = {
+  'not granted': 'grant the bot that channel in Zellous, under Bots',
+  private: 'a bot does not post in a private channel; give the webhook another channel',
+  unreadable: 'the relays have not been read lately; check the network of this computer',
+  limited: 'the channel allows no more for now; the sender may try again later',
+  'not sent': 'check in Zellous, under Bots, that the bot may still post there',
+  'too large': 'the sender must send less in one call',
+  'wrong signature': 'set the same secret at the sender as the one shown when the webhook was made'
+}
+
 export function createWebhook({ hooks, permit, post, proxyHeader = null, now = Date.now, onRefused = () => {}, log = () => {} }) {
   const failures = new Map()
   const deliveries = new Map()
+  const told = new Map()
+
+  const refused = (hook, why) => 'webhook ' + hook.label + ': refused, ' + why + ': ' + NEXT[why]
+  function sayOnce(hook, why) {
+    if (told.get(hook.label) === why) return
+    told.set(hook.label, why)
+    log(refused(hook, why))
+  }
 
   const recentFailures = (source) => (failures.get(source) ?? []).filter((at) => now() - at < 60000)
 
@@ -82,9 +100,16 @@ export function createWebhook({ hooks, permit, post, proxyHeader = null, now = D
     const hook = token ? findHook(hooks(), token) : null
     if (!hook) return refuse(res, source)
     const raw = await readBody(req)
-    if (!raw) return answer(res, 413)
-    if (hook.hmac && !signed(hook.hmac, raw, req.headers['x-hub-signature-256'])) return refuse(res, source)
+    if (!raw) {
+      sayOnce(hook, 'too large')
+      return answer(res, 413)
+    }
+    if (hook.hmac && !signed(hook.hmac, raw, req.headers['x-hub-signature-256'])) {
+      sayOnce(hook, 'wrong signature')
+      return refuse(res, source)
+    }
     const allowed = permit(hook.channel)
+    if (allowed !== 'ok') sayOnce(hook, allowed)
     if (allowed === 'unreadable') return answer(res, 503)
     if (allowed !== 'ok') {
       onRefused()
@@ -109,14 +134,15 @@ export function createWebhook({ hooks, permit, post, proxyHeader = null, now = D
     }
     const posted = await post(hook.channel, text)
     if (posted !== 'ok') deliveries.delete(key)
-    log('webhook ' + hook.label + ': ' + (posted === 'ok' ? 'posted' : 'refused, ' + posted))
+    told.delete(hook.label)
+    log(posted === 'ok' ? 'webhook ' + hook.label + ': posted' : refused(hook, posted))
     if (posted === 'limited') return answer(res, 429)
     return posted === 'ok' ? answer(res, 200, { ok: true }) : answer(res, 503)
   }
 
   const server = http.createServer((req, res) => {
-    handle(req, res).catch(() => {
-      log('webhook: a request failed')
+    handle(req, res).catch((err) => {
+      log('webhook: a request failed (' + (err?.code ?? err?.name ?? 'error') + ')')
       req.socket.destroy()
     })
   })

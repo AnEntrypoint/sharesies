@@ -52,7 +52,7 @@ test('store-live: the guest of wireweave deposits at a paired store and another 
   const at = Date.now()
   await until(() => other.guest.state === 'ended', 'the banned member to be dropped', 5000)
   t.diagnostic('dropped ' + (Date.now() - at) + ' ms after the relays had the ban')
-  assert.equal(other.guest.reason, 'your access ended')
+  assert.equal(other.guest.reason, 'your access ended: ask whoever runs it if that was not meant')
   await assert.rejects(() => other.guest.fetch(wanted), /your access ended/)
   await started.stop()
 })

@@ -48,7 +48,7 @@ function minute(limit, now) {
   }
 }
 
-export function createStoreHost({ policy, disk, audit, hostKey, settings = () => ({}), limits = STORE_LIMITS, now = Date.now, send, backlog = () => 0, drop, relayAdd = () => {} }) {
+export function createStoreHost({ policy, disk, audit, hostKey, settings = () => ({}), limits = STORE_LIMITS, now = Date.now, send, backlog = () => 0, drop, relayAdd = () => {}, onFault = () => {} }) {
   const challenges = new Map()
   const guests = new Map()
   const people = new Map()
@@ -238,7 +238,10 @@ export function createStoreHost({ policy, disk, audit, hostKey, settings = () =>
       if (!stillIn(g)) return Promise.resolve(out(peerKey, whyOut()))
       const starts = header.t === 'deposit' || header.t === 'fetch'
       if (starts && !person(g.guest.subject).requests.take()) return Promise.resolve(refuse(peerKey, header.id, 'too many requests; try again later'))
-      const failed = () => refuse(peerKey, header.id, 'the store could not do that')
+      const failed = (err) => {
+        onFault(header.t, err?.code ?? err?.name ?? 'error')
+        refuse(peerKey, header.id, 'the store could not do that; whoever runs it can see why')
+      }
       if (header.t === 'fetch') return fetch(peerKey, g, header).catch(failed)
       g.queue = g.queue.then(() => (guests.get(peerKey) === g ? handlers[header.t](peerKey, g, header, bytes) : null)).catch(failed)
       return g.queue

@@ -71,6 +71,7 @@ export async function storeWorld(t) {
     const relays = createRelaySet(net.urls)
     const said = []
     const dropped = []
+    const faults = []
     const kept = { settings }
     let host = null
     const rules = createStorePolicy({ relays, key, server, admin: paired.pubkey, guests: () => host?.guests() ?? [], probeMs: 500, healthAt })
@@ -79,7 +80,7 @@ export async function storeWorld(t) {
     const localLines = []
     const audit = createStoreAudit({ key, server, state: rules.state, publish: (event) => relays.publish(event), local: { record: (type, fields) => localLines.push(JSON.stringify([type, fields])) } })
     const hostKey = store
-    host = createStoreHost({ policy: rules, disk, audit, hostKey, settings: () => kept.settings, limits, send: (peerKey, payload) => said.push({ peerKey, ...readMessage(payload) }), drop: (peerKey, reason) => dropped.push({ peerKey, reason }), backlog, relayAdd: (event) => relays.add(event) })
+    host = createStoreHost({ policy: rules, disk, audit, hostKey, settings: () => kept.settings, limits, send: (peerKey, payload) => said.push({ peerKey, ...readMessage(payload) }), drop: (peerKey, reason) => dropped.push({ peerKey, reason }), backlog, relayAdd: (event) => relays.add(event), onFault: (request, code) => faults.push(request + ' ' + code) })
     closing.push(() => {
       host.close()
       rules.close()
@@ -122,7 +123,7 @@ export async function storeWorld(t) {
       await host.evaluate()
     }
     const tidy = () => sweep({ policy: rules, disk, keepMs })
-    return { key, store, rules, relays, disk, host, audit, guest, said, dropped, kept, localLines, settle, tidy, dir: diskDir }
+    return { key, store, rules, relays, disk, host, audit, guest, said, dropped, faults, kept, localLines, settle, tidy, dir: diskDir }
   }
 
   const seen = (opened, event) => until(async () => {

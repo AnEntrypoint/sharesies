@@ -5,6 +5,7 @@ import { boundedMap, boundedSet, dropPeer, leaveUnannounced, restrictPeers } fro
 import { LIMITS } from './limits.js'
 import { silentAudit } from './audit.js'
 import { createTerminalSurface } from './zellous/terminal-surface.js'
+import { forGuest } from './notices.js'
 
 const NOTICE_FLUSH_MS = 200
 
@@ -51,7 +52,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
 
   const reject = (peerKey, reason) => {
     audit.rejected({ transport: 'webrtc', remote: peerKey.slice(0, 12), reason })
-    session.send(peerKey, encodeFrame(FRAME.NOTICE, reason))
+    session.send(peerKey, encodeFrame(FRAME.NOTICE, forGuest(reason)))
     drop(peerKey)
   }
 

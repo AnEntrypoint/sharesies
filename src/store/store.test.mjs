@@ -258,6 +258,15 @@ test('store-link: a link in the place of a kept file is neither served nor writt
   assert.equal(fs.readFileSync(secret, 'utf8'), 's'.repeat(file.size))
 })
 
+test('store-fault-said: a request the store could not carry out is reported to whoever runs it, without the file', slow, async (t) => {
+  const w = await storeWorld(t)
+  const { s, file } = await shared(w)
+  const guest = s.guest(w.member)
+  s.disk.reserve = () => { throw Object.assign(new Error('no space for ' + file.sha256), { code: 'ENOSPC' }) }
+  assert.equal((await guest.deposit(file)).reason, 'the store could not do that; whoever runs it can see why')
+  assert.deepEqual(s.faults, ['deposit ENOSPC'])
+})
+
 const limits = (over) => ({ requestsPerMinute: 30, bytesPerPersonPerMinute: 1e6, bytesPerMinute: 1e6, maxBuffered: 1e6, idleUploadMs: 60000, ...over })
 
 for (const [id, over, second] of [

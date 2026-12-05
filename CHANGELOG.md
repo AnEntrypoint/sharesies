@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A guest who is turned away or cut off is told what to do next.
+- A bot says in its log why it refused a webhook call that had a good token, and a
+  store says when it could not carry out a request.
+
 ## 2.0.15
 
 ### If you used `--rtc-proxy`: it never worked

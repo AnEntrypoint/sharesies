@@ -21,6 +21,7 @@ import { createStoreHost } from './serve.js'
 import { sweep } from './removal.js'
 import { pairStore, storeSummary } from './pair.js'
 import { loadStore, saveStore, storeDir, storeFile, switched } from './settings.js'
+import { forGuest } from '../notices.js'
 
 const GRANT_WAIT_MS = 20000
 const EVALUATE_MS = 1000
@@ -104,10 +105,11 @@ export async function runStore(opts = {}) {
     send: (peerKey, payload) => rtc.session.send(peerKey, encodeFrame(FRAME.FORWARD, payload)),
     backlog: (peerKey) => rtc.session.peers?.get(peerKey)?.dc?.bufferedAmount ?? 0,
     drop: (peerKey, reason) => {
-      rtc.session.send(peerKey, encodeFrame(FRAME.NOTICE, reason))
+      rtc.session.send(peerKey, encodeFrame(FRAME.NOTICE, forGuest(reason)))
       wired.drop(peerKey)
     },
-    relayAdd: (event) => relays.add(event)
+    relayAdd: (event) => relays.add(event),
+    onFault: (request, code) => print('store: a ' + request + ' request failed (' + code + '). Check the disk and the folder of the store, then its audit log')
   })
   const welcome = (peerKey, subject) => {
     const grant = rules.grant()

@@ -13,6 +13,7 @@ import { spawnDrainable } from './pty-drain.js'
 import { silentAudit } from './audit.js'
 import { startGuard } from './guard.js'
 import { createScreen } from './screen.js'
+import { forGuest } from './notices.js'
 
 export const ROLES = Object.freeze({ view: 'view', input: 'input' })
 const SLOT = { stdin: 0, stdout: 1, stderr: 2, exit: 3, resize: 4, role: 5, notice: 6 }
@@ -149,7 +150,7 @@ export class SharedSession {
       (!holdsPlace && this._viewers() >= this.limits.maxViewClients && 'no viewer place left')
     if (refusal) {
       this.audit.rejected({ transport, remote, invite, reason: refusal })
-      this._send(client, SLOT.notice, refusal)
+      this._send(client, SLOT.notice, forGuest(refusal))
       return false
     }
     client.id = this._nextId++
@@ -326,7 +327,7 @@ export class SharedSession {
   }
 
   _disconnect(client, reason) {
-    this._send(client, SLOT.notice, reason)
+    this._send(client, SLOT.notice, forGuest(reason))
     this.removeClient(client)
     try {
       if (client.disconnect) client.disconnect(reason)

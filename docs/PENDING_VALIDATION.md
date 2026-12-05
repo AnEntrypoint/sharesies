@@ -1,5 +1,12 @@
 # Pending validation
 
+Since 2.0.15, not released:
+
+- Refusals a guest or a bot's owner sees (`refusals.md`): witnesses `refused-notice`,
+  `refused-webhook`, `store-fault-said`; red checks `refused-notice`,
+  `refused-notice-sent`, `refused-webhook`, `refused-webhook-once`,
+  `store-fault-said`.
+
 2.0.15 (tag on 062656b, release file SHA-256
 adbd3eaecc383a28aa2c1c19ca018e8d8788f1efc5c9ae12303277fc1819a4e1): `window.sh checks` on 062656b: 444/444 with and without forced exit, browser
 checks, forwarding, 3 browser red, install from the commit, audit 0, no stray. The
@@ -12,8 +19,8 @@ failed once (47477755777): the page's share dialog did not appear within 30 s at
 second pairing, before sharesies was started. The same check from this host against
 the page deployed at 04:22Z, with the program installed from the release file: 89
 ok, pass. Run again on a hosted runner (47478893390): pass, the typist did not find a file
-outside the working directory. Why the first run's dialog did not appear is not
-established.
+outside the working directory. Zellous established why the first run failed: its page
+called a function its pinned library did not yet have, from 03:44Z to 04:22Z.
 
 Passed for 2.0.15:
 

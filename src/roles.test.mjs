@@ -125,7 +125,7 @@ test('client-cap: clients beyond the limit are turned away', async () => {
   const extra = mockClient()
   assert.equal(session.addClient(extra), false)
   assert.equal(session.clients.size, 1)
-  assert.deepEqual(extra.got.notice, ['session full'])
+  assert.deepEqual(extra.got.notice, ['session full: try again when someone has left, or ask the host'])
 })
 
 test('kick: a kicked client is closed and its later input is ignored', async () => {
