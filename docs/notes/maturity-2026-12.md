@@ -91,6 +91,20 @@ median 290 ms after the click before and 270 ms after (112–399 and 157–372),
 viewer's screen closed a median 356 and 388 ms after (268–429 and 287–533). A removal
 no relay pushes is still read within 20 seconds (`idle-paged`).
 
+## The soak before 2.0.15
+
+180 minutes under the deployed page over public relays, with the program installed
+from ce54d04: 45 checks, pass. Six removals, at the start, middle and end: on the
+relays 95 to 132 ms after the click, the host dropped the viewer after 121 to
+371 ms, the screen closed after 352 to 472 ms. New output reached the viewer within
+365 ms at every five-minute line, each relay with one connection. Two relay
+connections closed by themselves or by hand (one dropped by hand at minute 90, back
+in 1.3 s; one at minute 163); no relay refused or warned. Host resident memory 164
+MB first, 148 MB last, 164 MB at most.
+
+A shorter live check on ace6edf, with the pairing changes made since: 89 checks,
+pass, among them a paired terminal share whose `dht` field is empty.
+
 ## Time to the first share
 
 `scripts/release/first-run.mjs` types the printed install command with an empty

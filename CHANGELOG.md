@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.15
 
 ### If you used `--rtc-proxy`: it never worked
 
@@ -15,8 +15,8 @@ over a direct connection.
 
 ### Also
 
-- Pairing with a code whose relays cannot be reached ended without a word and with
-  success. It now says which relays did not answer, what to run, and fails.
+- Up to 2.0.14, pairing with a code whose relays cannot be reached ended without a
+  word and with success. It now says which relays did not answer, what to run, and fails.
 - A mistyped program, a `--cwd` that is no folder, a file that cannot be read or
   written, an invite no host answers and a sandbox that does not start now say what
   happened and what to do, and a program or folder is checked before anything is
@@ -27,6 +27,8 @@ over a direct connection.
 - A paired terminal share no longer puts a DHT key it never used on the relays.
   With `--identity` it was the same on every run, so anyone reading the relays
   could tell two of your shares were from one machine.
+- The guide opens with a quickstart, and says how to install a checked release file
+  once so that later starts need no download.
 - A paired share and a store hold one connection to each relay instead of two.
 - Zellous now also lets people type into a program shared with `--input
   --danger-shell` and no sandbox, and warns them. Guide and help say so, and the

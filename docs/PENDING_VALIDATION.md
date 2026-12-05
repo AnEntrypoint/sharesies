@@ -1,7 +1,9 @@
 # Pending validation
 
-Since 2.0.14, not released:
+For 2.0.15:
 
+- Soak on ce54d04, 180 minutes, and the live check on ace6edf against the deployed
+  page over public relays: both pass (`maturity-2026-12.md`).
 - Installing the release file once (guide): measured on the build host with the
   2.0.14 file; the four systems follow from `release-first-run.yml` on the next
   release.
@@ -20,7 +22,7 @@ Since 2.0.14, not released:
   `pair-unreachable-said` and `refused-folder`.
 - A paired terminal share sends the `dht` field empty: witness `priv-dht-empty`,
   red check of the same name; `wireweave` reads an empty field (a forwarding share
-  has sent one all along). The live page with a terminal share follows from a live check.
+  has sent one all along). The live page read it in the live check on ace6edf.
 - Switching between joined sessions in a real terminal: witness `switch-keys`
   (`src/switch.test.mjs`), red checks `switch-keys`, `switch-keys-literal`,
   `switch-keys-leave`.

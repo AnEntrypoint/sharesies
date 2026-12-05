@@ -10,11 +10,11 @@ In Zellous: server menu, Bots, choose channels, Get a pairing code. On the machi
 that runs the bot:
 
 ```bash
-npx github:AnEntrypoint/sharesies#v2.0.14 bot --pair zpair1... --name "Build robot"
+npx github:AnEntrypoint/sharesies#v2.0.15 bot --pair zpair1... --name "Build robot"
 ```
 
 Type `yes`, compare the six words, confirm in Zellous. The program prints each new
-webhook address once, then listens. Later runs: `npx github:AnEntrypoint/sharesies#v2.0.14 bot`. A new
+webhook address once, then listens. Later runs: `npx github:AnEntrypoint/sharesies#v2.0.15 bot`. A new
 token: the same with `bot rotate main`, while it runs or not.
 
 ```bash
