@@ -74,19 +74,19 @@ everything inside at the tested versions. It works wherever this guide writes th
 other command:
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.16/sharesies-2.0.16.tgz htop
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.17/sharesies-2.0.17.tgz htop
 ```
 
-SHA-256 of that file: `e9f187988044af40cb363c8a04f3e6ed5d2cef9d8813063e407fab83c7d643f8`
+SHA-256 of that file: `7b0fc47a04a79b7bd972b1cd45340d2eb1dc84223cf021c441b021b39c849a43`
 
 `npx` does not check this sum. To check the file and then run the very copy you
 checked (on macOS write `shasum -a 256 -c` for `sha256sum -c`):
 
 ```bash
-curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.16/sharesies-2.0.16.tgz && echo "e9f187988044af40cb363c8a04f3e6ed5d2cef9d8813063e407fab83c7d643f8  sharesies-2.0.16.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.16.tgz" sharesies htop
+curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.17/sharesies-2.0.17.tgz && echo "7b0fc47a04a79b7bd972b1cd45340d2eb1dc84223cf021c441b021b39c849a43  sharesies-2.0.17.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.17.tgz" sharesies htop
 ```
 
-On Windows, download the file and compare what `Get-FileHash sharesies-2.0.16.tgz` prints. The sum
+On Windows, download the file and compare what `Get-FileHash sharesies-2.0.17.tgz` prints. The sum
 protects you against a file swapped on the way or later; whoever controls the GitHub
 repository could change the file and this page together.
 
@@ -95,14 +95,14 @@ seconds. If you share often, install the checked file once into a folder of its 
 and start it from there, which takes a second or two:
 
 ```bash
-npm install --prefix "$HOME/sharesies" --no-audit --no-fund "$PWD/sharesies-2.0.16.tgz"
+npm install --prefix "$HOME/sharesies" --no-audit --no-fund "$PWD/sharesies-2.0.17.tgz"
 "$HOME/sharesies/node_modules/.bin/sharesies" htop
 ```
 
 Run it in the folder you downloaded the file into, and keep `--prefix`. On Windows
 the program is `sharesies\node_modules\.bin\sharesies.cmd` under your home folder.
 
-Sharing from the 2.0.16 file was tried on GitHub's test machines with Linux x64,
+Sharing from the 2.0.17 file was tried on GitHub's test machines with Linux x64,
 macOS on Apple and Intel processors and Windows x64: a program shared from a terminal,
 a guest in a second terminal and a guest in Chrome on the web page, each seeing the
 program and typing into it. Not tried there: sharing through Zellous and `--sandbox`;
@@ -462,7 +462,7 @@ the user's service does. After a new release, repeat the download and the two `s
 lines that install it, then `sudo systemctl restart sharesies-store.service`.
 
 These commands, filled in, were run on GitHub's test machines with Ubuntu 22.04 and a
-newer Ubuntu, from the 2.0.16 release file, for a store and a bot.
+newer Ubuntu, from the 2.0.17 release file, for a store and a bot.
 
 ### macOS and Windows
 

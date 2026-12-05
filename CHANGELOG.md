@@ -38,6 +38,11 @@ What this does **not** close:
 - Relays now see which announcements claim an invite. They cannot check the claim
   or use it to get in.
 
+### Release file
+
+`sharesies-2.0.17.tgz`, SHA-256
+`7b0fc47a04a79b7bd972b1cd45340d2eb1dc84223cf021c441b021b39c849a43`.
+
 ## 2.0.16
 
 ### Your network addresses can now stay off the public relays

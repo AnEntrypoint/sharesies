@@ -14,7 +14,25 @@ removed viewer in 175 to 303 ms, resident 200 MB first and 179 last. Install run
 service commands from the file on both Ubuntu versions (47496003748). The file is
 printed.
 
-Since 2.0.16:
+2.0.17 (tag on 67d1e14, release file SHA-256
+7b0fc47a04a79b7bd972b1cd45340d2eb1dc84223cf021c441b021b39c849a43): `window.sh checks` on 67d1e14:
+462/462 with and without forced exit, browser checks, forwarding, 3 browser red,
+install from the commit, audit 0, no stray. Red windows 1/3, 2/3 and 3/3: 149 rows
+red each, no stray. Soak of 60 minutes on the program installed from that commit
+against the deployed page: 47 ok, 0 failed, a relay connection dropped by hand and back in
+1.1 s, the host dropping a removed viewer in 119 to 346 ms, resident 163 MB first
+and 143 last. Install run 47513305518 and sharing run 47513308899 passed on all
+four systems, the guide's service commands from the file on both Ubuntu versions
+(47513312245). The file is printed.
+
+Since 2.0.17:
+
+- The sealed claim of Zellous guests and the `wireweave` pin of 0d1ad80: witnesses
+  `pres-claim`, `pres-claim-held`, `priv-relay-pass`, `pres-claim-store`; red checks
+  `claim-signer`, `claim-budget`, `claim-lazy`, `claim-access`, `claim-blocked`,
+  `claim-read`, `claim-store`. A window is due, with `window.sh red pin`.
+
+Passed for 2.0.17:
 
 - Places for guests that prove an invite in their presence: witnesses `pres-proof`,
   `pres-held`, `priv-relay-claim`, the browser check, and the flood table of
