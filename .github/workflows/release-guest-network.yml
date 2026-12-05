@@ -1,0 +1,77 @@
+name: A guest on another network
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        type: string
+      sha256:
+        required: true
+        type: string
+      host_here:
+        description: also run the sharer on a hosted runner
+        type: boolean
+        default: false
+      invite_web:
+        required: true
+        type: string
+      invite_cli:
+        required: true
+        type: string
+      key:
+        type: string
+      identity:
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: node scripts/release/guest-network.mjs mask "$GITHUB_EVENT_PATH"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.1
+      - name: The released file, checked
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          file="$RUNNER_TEMP/sharesies-${TAG#v}.tgz"
+          curl -fsSL --max-time 120 -o "$file" "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/sharesies-${TAG#v}.tgz"
+          echo "$SHA256  $file" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/installed" && echo '{}' > "$RUNNER_TEMP/installed/package.json"
+          npm install --prefix "$RUNNER_TEMP/installed" --ignore-scripts --no-audit --no-fund "$file"
+      - name: Join as a browser and as a terminal
+        run: timeout 480 node scripts/release/guest-network.mjs guest "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/installed/node_modules/sharesies/sharesies.mjs" "$RUNNER_TEMP/guest"
+
+  host:
+    if: ${{ inputs.host_here }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: node scripts/release/guest-network.mjs mask "$GITHUB_EVENT_PATH"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: The released file, checked
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          file="$RUNNER_TEMP/sharesies-${TAG#v}.tgz"
+          curl -fsSL --max-time 120 -o "$file" "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/sharesies-${TAG#v}.tgz"
+          echo "$SHA256  $file" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/installed" && echo '{}' > "$RUNNER_TEMP/installed/package.json"
+          npm install --prefix "$RUNNER_TEMP/installed" --ignore-scripts --no-audit --no-fund "$file"
+      - name: Share a counter, read only
+        run: timeout 720 node scripts/release/guest-network.mjs host "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/installed/node_modules/sharesies/sharesies.mjs" "$RUNNER_TEMP/host"
