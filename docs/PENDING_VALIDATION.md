@@ -14,6 +14,16 @@ removed viewer in 175 to 303 ms, resident 200 MB first and 179 last. Install run
 service commands from the file on both Ubuntu versions (47496003748). The file is
 printed.
 
+Since 2.0.16:
+
+- A forwarding share and a store leave no signal in clear: `fwd-webrtc`,
+  `store-live`; red checks `sig-forward`, `sig-store`, red, with `store-link`,
+  `store-blob-lost` and `store-blob-damaged` run again.
+- A guest on another network (`guest-network.md`): runs 47497308535 and
+  47497312401 passed.
+- Floods against a joining guest (`encrypted-signalling-host.md`): measured, not a
+  check. A flood of presence announcements keeps browser guests out; open.
+
 Passed for 2.0.16:
 
 - A deposit of a file whose blob is gone or changed stores the bytes: witnesses
@@ -25,7 +35,7 @@ Passed for 2.0.16:
 - Encrypted signalling (`encrypted-signalling-host.md`): witnesses `sig-*` in
   `src/zellous/sealed.test.mjs` and `priv-relay-*`; the live check against the
   deployed page passed with both new seal checks. Forwarding and store shares
-  signal through the same code and were not tried apart.
+  signal through the same code (tried apart since, above).
 - A push deploys the `--web` page, so it seals before any release does: the page
   deployed from a3a82f2 watched and typed into an installed 2.0.15 host over
   public relays.
