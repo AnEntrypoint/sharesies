@@ -2,6 +2,8 @@
 
 Since 2.0.14, not released:
 
+- Privacy inventory (`docs/notes/privacy.md`): witnesses `src/privacy.test.mjs` and
+  the readable assertion of `turn-relayed`; red checks of the `priv-` names.
 - Flags from the command line to the share: witnesses `flag-identity`, `flag-app`,
   `flag-web-base`, `fwd-flag-sensitive`, `fwd-flags`; red checks `flag-identity`,
   `flag-app`, `flag-web-base`, `fwd-flag-sensitive`, `fwd-flags-ipv6`,

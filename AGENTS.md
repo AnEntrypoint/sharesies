@@ -86,7 +86,9 @@
 - GitHub's Ubuntu runners have a default access list on `/opt`.
 - A `bot` or `store` failure that a restart cannot repair carries exit status 78
   (`src/exit-status.js`); a supervisor restarts every other status.
-- The threat model is `docs/notes/host-security.md`.
+- The threat model is `docs/notes/host-security.md`, what others learn from a share
+  `docs/notes/privacy.md`. A change to what a relay, a guest or a log is given
+  changes that note and its `priv-` test.
 - `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
   disagreements are in `docs/notes/zellous-p3-differences.md`.
 - Host sockets to one relay are shared (`src/zellous/shared-sockets.js`). A message

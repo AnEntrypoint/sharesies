@@ -127,6 +127,7 @@ test('turn-relayed: two peers exchange data through the configured relay', { tim
   assert.equal(heard, 'through the relay', JSON.stringify(seen))
   assert.ok(offered.length && offered.every((c) => / typ relay/.test(c)))
   assert.ok(seen.relayedBytes > 0)
+  assert.equal(seen.readable, false, 'the relay could read what it carried')
 })
 
 test('turn-refused-settings: a setting the WebRTC library rejects is not repeated in the error', () => {

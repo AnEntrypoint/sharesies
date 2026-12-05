@@ -406,6 +406,15 @@ const CHECKS = [
   ["fwd-flags-header","src/forward/serve.js","(opts.forwardHeaders ?? []).map(extraHeader)","[]","src/forward/flags.test.mjs","fwd-flags:"],
   ["fwd-flags-socket","src/forward/serve.js","websockets: !!opts.forwardWebsockets,","websockets: false,","src/forward/flags.test.mjs","fwd-flags:"],
   ["fwd-flags-origin","src/forward/serve.js","frameAncestor: opts.forwardOrigin ? ","frameAncestor: false ? ","src/forward/flags.test.mjs","fwd-flags:"],
+  ["priv-relay-private","src/server.js","label: path.basename(command),","label: [command, ...args].join(' '),","src/privacy.test.mjs","priv-relay-private:"],
+  ["priv-relay-clear","src/server.js","label: path.basename(command),","label: '',","src/privacy.test.mjs","priv-relay-clear:"],
+  ["priv-relay-addresses","node_modules/wireweave/src/data.js","peerSince: this.presenceSeen.get(toPubkey)?.since || undefined })","peerSince: this.presenceSeen.get(toPubkey)?.since || undefined }).replace(/\\d+\\.\\d+\\.\\d+\\.\\d+/g, 'x')","src/privacy.test.mjs","priv-relay-addresses:"],
+  ["priv-relay-audit","src/zellous/audit.js","to[reader] = nip44.encrypt(plain, nip44.getConversationKey(sessionKey, reader))","to[reader] = plain","src/privacy.test.mjs","priv-relay-audit:"],
+  ["priv-guest-sees","src/zellous/host.js","[...guests.values()].filter((g) => g.scope).map((g) => ({ pubkey: g.guest.subject, scope: g.scope }))","[]","src/privacy.test.mjs","priv-guest-sees:"],
+  ["priv-program","src/sandbox.js","'TZ', ","","src/privacy.test.mjs","priv-program:"],
+  ["priv-local-log","src/audit.js","fs.appendFileSync(file, '', { mode: 0o600 })","fs.appendFileSync(file, '', { mode: 0o644 })","src/privacy.test.mjs","priv-local-log:"],
+  ["priv-dht-linkable","src/server.js","      dht: hostKey,\n","      dht: '',\n","src/privacy.test.mjs","priv-dht-linkable:"],
+  ["priv-dht-lookup","src/server.js","await server?.listen(keyPair)","await 0","src/privacy.test.mjs","priv-dht-lookup:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

@@ -63,7 +63,7 @@ export async function startTurn({ username, password }) {
   const address = localAddress()
   const server = dgram.createSocket('udp4')
   const allocations = new Map()
-  const seen = { usernames: [], granted: 0, refused: 0, relayedBytes: 0 }
+  const seen = { usernames: [], granted: 0, refused: 0, relayedBytes: 0, readable: false }
   const bind = (socket) => new Promise((resolve) => socket.bind(0, address, resolve))
 
   const handle = async (message, from) => {
@@ -72,6 +72,7 @@ export async function startTurn({ username, password }) {
     const toClient = (bytes) => server.send(bytes, from.port, from.address)
     const relay = (bytes, peer) => {
       seen.relayedBytes += bytes.length
+      seen.readable ||= bytes.includes('through the relay')
       allocation.socket.send(bytes, peer.port, peer.address)
     }
     if (message[0] >= 0x40 && message[0] <= 0x7f) {
