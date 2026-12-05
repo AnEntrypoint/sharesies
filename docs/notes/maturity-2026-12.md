@@ -104,8 +104,42 @@ they see the screen, over public HyperDHT. 2.0.14 on the build host, two runs ea
 | the release file | 14.8, 13.7 | 45.4, 29.0 | 8.5, 10.0 | 7.1, 3.7 |
 
 Nearly all of a first run is npm fetching. A later run from the release file takes
-longer than from the tag. The four hosted systems are measured by
-`release-first-run.yml`.
+longer than from the tag.
+
+On GitHub's machines (run 47467704395, `release-first-run.yml`, one run each,
+Node 22), seconds:
+
+| System | Tag: invite, screen, later invite, later screen | Release file: the same |
+| --- | --- | --- |
+| Ubuntu x64 | 9.8, 7.7, 3.5, 3.0 | 5.7, 4.8, 3.1, 2.3 |
+| macOS arm64 | 20.7, 12.0, 4.1, 3.3 | 10.0, 8.3, 4.4, 2.9 |
+| macOS x64 | 16.2, 15.1, 4.4, 3.2 | 17.0, 20.6, 9.8, 12.1 |
+| Windows x64 | 21.9, 12.5, 3.9, 3.6 | 14.7, 13.7, 6.2, 5.4 |
+
+### Where npm spends it
+
+From npm 11.19.0's own timers on the build host. Downloading the 14 MB file takes
+0.2 s there and unpacking it with `tar` 0.6 s at most.
+
+- First run from the file, 18.9 s: building the dependency tree 10.2 s (it reads
+  the file to learn what is bundled, 3.9 s of it loading the bundle), unpacking 3.8 s,
+  the rest outside the named timers.
+- First run from the tag, 19.9 s: tree 10.6 s, fetching and unpacking 125 packages
+  6.1 s.
+- Later run from the file, 4.4 to 11 s: nothing is installed, but npm fetches the
+  whole file again, because GitHub answers with a new signed address each time and
+  the cache is kept by address, then reads it to learn its name.
+- Later run from the tag, 2.6 s: npm only resolves the tag.
+- Installed once with `--prefix`: 8 to 23 s to install, then `--version` in 0.5 to
+  1.0 s and an invite in 1.9 and 2.5 s. The guide now says how.
+
+Making the file smaller is possible and not done. Without source maps, type files
+and the Android and iOS prebuilt libraries it is 8.4 MB packed and 31.8 MB unpacked
+instead of 14.2 and 53.9, and a first start from a local copy took 5.9 and 6.4 s
+against 12.0 and 22.4 s (two runs, noisy). Dropping the Android and iOS libraries
+would take sharesies from anyone running it there, and dropping type files from
+anyone building on the SDK in TypeScript. Source maps are 7.7 MB of the unpacked
+size and nobody's function; their own effect was not measured.
 
 ## Feature manifest
 

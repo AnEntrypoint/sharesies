@@ -86,6 +86,18 @@ checked (on macOS write `shasum -a 256 -c` for `sha256sum -c`):
 curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.14/sharesies-2.0.14.tgz && echo "13dbc1831722fee822face0e492ffdd964a02e7d3e7558dabd73b91c572c7f79  sharesies-2.0.14.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.14.tgz" sharesies htop
 ```
 
+Each `npx` start with the file's address downloads it again and takes several
+seconds. If you share often, install the checked file once into a folder of its own
+and start it from there, which takes under a second:
+
+```bash
+npm install --prefix "$HOME/sharesies" --no-audit --no-fund "$PWD/sharesies-2.0.14.tgz"
+"$HOME/sharesies/node_modules/.bin/sharesies" htop
+```
+
+Run it in the folder you downloaded the file into, and keep `--prefix`. On Windows
+the program is `sharesies\node_modules\.bin\sharesies.cmd` under your home folder.
+
 On Windows, download the file and compare what `Get-FileHash sharesies-2.0.14.tgz` prints. The sum
 protects you against a file swapped on the way or later; whoever controls the GitHub
 repository could change the file and this page together.

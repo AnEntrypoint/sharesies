@@ -29,9 +29,9 @@ function machine(name) {
   return { folder, env }
 }
 
-function timed(where, args, wanted) {
+function timed(where, command, args, wanted) {
   const started = Date.now()
-  const child = spawn(windows ? 'npx.cmd' : 'npx', ['-y', spec, ...args], { cwd: where.folder, env: where.env, detached: !windows, shell: windows })
+  const child = spawn(command, args, { cwd: where.folder, env: where.env, detached: !windows, shell: windows })
   running.add(child)
   return new Promise((resolve, reject) => {
     let said = ''
@@ -47,26 +47,43 @@ function timed(where, args, wanted) {
     }
     child.stdout.on('data', hear)
     child.stderr.on('data', hear)
-    child.on('exit', (code) => give(reject, new Error('ended with ' + code + ': ' + said.slice(-800))))
+    child.on('exit', (code) => give(code === 0 && wanted === ENDED ? resolve : reject, wanted === ENDED ? { ms: Date.now() - started } : new Error('ended with ' + code + ': ' + said.slice(-800))))
   })
 }
 
+const ENDED = /(?!)/
 const INVITE = /--connect ([0-9a-f]{64}\.[0-9a-f]{64})/
 const app = ['node', 'app.cjs']
+const npx = (where, args, wanted) => timed(where, windows ? 'npx.cmd' : 'npx', ['-y', spec, ...args], wanted)
+
+async function keptInstall() {
+  const where = machine('kept')
+  const prefix = path.join(where.folder, 'home', 'sharesies')
+  const installing = await timed(where, windows ? 'npm.cmd' : 'npm', ['install', '--prefix', prefix, '--no-audit', '--no-fund', spec], ENDED)
+  const bin = path.join(prefix, 'node_modules', '.bin', windows ? 'sharesies.cmd' : 'sharesies')
+  const first = await timed(where, bin, ['--cwd', '.', ...app], INVITE)
+  stop(first.child)
+  const second = await timed(where, bin, ['--cwd', '.', ...app], INVITE)
+  stop(second.child)
+  console.log('installed once with --prefix:       ' + installing.ms + ' ms, then to the invite ' + first.ms + ' and ' + second.ms + ' ms')
+}
 let status = 0
 try {
   const sharer = machine('sharer')
-  const cold = await timed(sharer, ['--cwd', '.', ...app], INVITE)
-  const guest = await timed(machine('guest'), ['--connect', cold.found[1]], new RegExp(SEEN))
+  const cold = await npx(sharer, ['--cwd', '.', ...app], INVITE)
+  const guest = await npx(machine('guest'), ['--connect', cold.found[1]], new RegExp(SEEN))
   stop(guest.child)
   stop(cold.child)
-  const warm = await timed(sharer, ['--cwd', '.', ...app], INVITE)
-  const again = await timed(machine('guest'), ['--connect', warm.found[1]], new RegExp(SEEN))
+  const warm = await npx(sharer, ['--cwd', '.', ...app], INVITE)
+  const again = await npx(machine('guest'), ['--connect', warm.found[1]], new RegExp(SEEN))
   console.log('FIRST_RUN ' + process.platform + ' ' + process.arch + ' node ' + process.versions.node + ' ' + spec)
   console.log('sharer, empty cache, to the invite: ' + cold.ms + ' ms')
   console.log('guest, empty cache, to the screen:  ' + guest.ms + ' ms')
   console.log('sharer, second run, to the invite:  ' + warm.ms + ' ms')
   console.log('guest, second run, to the screen:   ' + again.ms + ' ms')
+  stop(again.child)
+  stop(warm.child)
+  if (/^https:/.test(spec)) await keptInstall()
 } catch (err) {
   console.log('FAIL ' + err.message.replace(/[0-9a-f]{64}/g, '<64 hex>'))
   status = 1

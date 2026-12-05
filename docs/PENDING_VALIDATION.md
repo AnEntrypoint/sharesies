@@ -2,11 +2,15 @@
 
 Since 2.0.14, not released:
 
+- Installing the release file once (guide): measured on the build host with the
+  2.0.14 file; the four systems follow from `release-first-run.yml` on the next
+  release.
 - On 487fe32: `npm test` 444/444 through the gate, and the 173 red rows of the files
   changed since ce54d04, all red, no stray.
 - `refusals.md`: witness `refused-next-step`, red check of the same name.
 - Time to the first share (`maturity-2026-12.md`): measured on the build host;
-  `release-first-run.yml` against 2.0.14 on four hosted systems, not yet read.
+  `release-first-run.yml` against 2.0.14 passed on four hosted systems (run
+  47467704395).
 - `doctor` names the failure: witnesses `doctor-relays`, `doctor-relay-refuses`,
   `doctor-sandbox-why`, `doctor-direct`; red checks `doctor-relay-why`,
   `doctor-relay-refuses`, `doctor-relay-refuses-text`, `doctor-sandbox-why`,
