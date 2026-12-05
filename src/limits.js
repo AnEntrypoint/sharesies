@@ -4,6 +4,7 @@ export const LIMITS = Object.freeze({
   maxClients: 16,
   maxViewClients: 12,
   maxRtcPeers: 32,
+  maxProvenWaiting: 8,
   newSealersPerSecond: 10,
   newSealerBurst: 40,
   rtcConnectTimeoutMs: 15000,

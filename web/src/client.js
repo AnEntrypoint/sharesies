@@ -8,7 +8,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { createRtcTransport, connectToHostOnly, describeSelectedCandidatePair } from './rtc-browser.js'
 import { createHostLink } from './host-link.js'
-import { parseInvite, roomForHost } from '../../src/invite.js'
+import { guestName, parseInvite, roomForHost } from '../../src/invite.js'
 
 const statusEl = document.getElementById('status')
 const termEl = document.getElementById('terminal')
@@ -121,7 +121,7 @@ async function joinSession(text) {
   })
 
   setStatus('Finding host…', 'info')
-  await session.connect(roomId, { displayName: 'guest' })
+  await session.connect(roomId, { displayName: await guestName(invite.seed, invite.hostKey, auth.pubkey) })
 }
 
 formEl.addEventListener('submit', (ev) => {

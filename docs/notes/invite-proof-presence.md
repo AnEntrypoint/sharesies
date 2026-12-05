@@ -1,8 +1,8 @@
 # Invite proof in presence, with places held for it
 
-Status: written 2026-12-05, before the host side is built. Approved by the
-dispatcher. The invite form is sharesies' own; the form for paired shares is a
-proposal for Zellous and is not built until agreed.
+Status: written 2026-12-05 and approved by the dispatcher. The invite form is
+sharesies' own and is built, in `src/` and the `--web` page, after 2.0.16. The
+form for paired shares is a proposal for Zellous and is not built until agreed.
 
 ## The problem
 
@@ -93,10 +93,12 @@ Either needs `wireweave` guests (terminal, forward, store) to put the claim in
 presence. A role or "everyone" grant makes many users entitled; the lookup is the
 policy engine's `view` or `mayDeposit`, which the host already has.
 
-## Checks the build will have
+## Checks
 
 | Check | Proves |
 | --- | --- |
 | `pres-proof` | A guest with a live invite connects while strangers hold every open place; one without, or with a proof for another key, host or revoked invite, does not |
 | `pres-held` | At most 8 marked keys wait at once, and old guests keep all 32 places |
-| flood table | 10 stranger announcements a second, relay and sender in processes of their own, exclusive: a guest with a valid invite joins within 3 s |
+| `priv-relay-claim` | The relay holds the claim, and neither the invite nor what the data channel asks for |
+| browser check | The built page announces itself with a proof |
+| flood table (`scripts/maturity/flood.mjs`) | 10 stranger announcements a second, relay and sender in processes of their own, exclusive: a guest with a valid invite joins within 3 s |

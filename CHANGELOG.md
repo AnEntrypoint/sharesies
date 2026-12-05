@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Someone who reads the public relays could keep new browser guests out of a
+  `--web` share by announcing themselves a few times a second. The browser page
+  now proves it holds an invite when it announces itself, and a share keeps places
+  for guests that do. Cached older pages connect as before. Guests of Zellous
+  shares do not have this yet.
+
 ## 2.0.16
 
 ### Your network addresses can now stay off the public relays

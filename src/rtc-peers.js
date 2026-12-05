@@ -51,6 +51,23 @@ export function restrictPeers(session, allow, onConnecting) {
   }
 }
 
+const nameIn = (content) => {
+  try {
+    return JSON.parse(content)?.name
+  } catch {
+    return null
+  }
+}
+
+export function readNames(session, read) {
+  if (typeof session._onPresence !== 'function') throw new Error('this wireweave version does not let presence be read first')
+  const act = session._onPresence.bind(session)
+  session._onPresence = (event) => {
+    read(event.pubkey, nameIn(event.content))
+    return act(event)
+  }
+}
+
 export function leaveUnannounced(session) {
   if (typeof session._publishPresence !== 'function') {
     throw new Error('this wireweave version cannot leave without announcing it')

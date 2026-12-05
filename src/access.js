@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import { proofMessage } from './invite.js'
+import { presenceMessage, proofMessage } from './invite.js'
 import { ROLES } from './session.js'
 
 const NAME = /^[a-z0-9_-]{1,32}$/i
@@ -24,6 +24,13 @@ export function createAccess({ master, grants = defaultGrants() }) {
     invites.set(name, { name, role, seed, revoked: false })
   }
   const live = () => [...invites.values()].filter((i) => !i.revoked)
+  const signer = (message, proof) => {
+    const given = Buffer.from(String(proof))
+    return live().find((invite) => {
+      const expected = Buffer.from(createHmac('sha256', invite.seed).update(message).digest('hex'))
+      return expected.length === given.length && timingSafeEqual(expected, given)
+    }) || null
+  }
 
   return {
     invites: () => [...invites.values()],
@@ -35,12 +42,7 @@ export function createAccess({ master, grants = defaultGrants() }) {
       invite.revoked = true
       return true
     },
-    matchProof(proof, hostKey, guestKey) {
-      const given = Buffer.from(String(proof))
-      return live().find((invite) => {
-        const expected = Buffer.from(createHmac('sha256', invite.seed).update(proofMessage(hostKey, guestKey)).digest('hex'))
-        return expected.length === given.length && timingSafeEqual(expected, given)
-      }) || null
-    }
+    matchProof: (proof, hostKey, guestKey) => signer(proofMessage(hostKey, guestKey), proof),
+    matchPresence: (proof, hostKey, guestKey) => signer(presenceMessage(hostKey, guestKey), proof)
   }
 }

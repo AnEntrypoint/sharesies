@@ -146,6 +146,11 @@
   `sealing: false`.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies
   uses only the reliable one.
+- `--web` keeps places for guests whose presence name proves an invite
+  (`docs/notes/invite-proof-presence.md`); `readNames` wraps wireweave's
+  `_onPresence` before `connect`. `scripts/maturity/flood.mjs` is the flood
+  table: run it alone (`GATE_EXCLUSIVE=1`), its relay and sender are processes
+  of their own.
 - Refusing and dropping WebRTC peers relies on the wireweave methods
   `_maybeConnect` and `_closePeer`; a test fails if an upgrade removes them.
 - Hosts publish no goodbye (`leaveUnannounced`): guests on a `wireweave` before

@@ -23,6 +23,7 @@ bot and a store use them. A share over HyperDHT alone uses none.
 | That a host is up, its signalling key, its room, when it joined and left or was last heard | `--web`, paired, forward, store | `rtc-auth` shows the room admits nobody by that knowledge | None while presence is how a browser finds a host |
 | When someone joined, left or was refused, from the times of audit records, and that they are for the owner and named admins. Not what they say | paired, bot, store | `priv-relay-audit` (terminal; bot and store records are built the same way, not tried here) | Send records in batches at fixed times. Cost: the owner sees them later |
 | Posts of a bot and file records of a store, which are public messages by design | bot, store | `bot-token-never` shows the webhook token is not among them | |
+| Which browser announcements in a `--web` room claim an invite. The claim is a value computed from the invite and that guest's key; it gives neither the invite nor what lets a guest in | `--web` | `priv-relay-claim` | Do not claim; a flood of announcements then keeps browser guests out |
 | That two keys exchange signals, when, how many and their size; and the address, times and sizes of every connection to the relay itself | all of the above | not tried | A proxy for relay connections. Cost: another party learns the same, and WebRTC still goes direct |
 
 How signals are sealed is in `encrypted-signalling-host.md`.

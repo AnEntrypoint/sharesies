@@ -9,6 +9,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { verifyEvent } from 'nostr-tools'
 import { EphemeralRelay } from 'wireweave/ephemeral-relay'
 import { runServer } from '../src/server.js'
+import { guestName, parseInvite } from '../src/invite.js'
 
 const dir = path.dirname(fileURLToPath(import.meta.url))
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json' }
@@ -75,6 +76,10 @@ try {
   const [view, input] = host.invites.map((i) => i.webUrl.split('#')[1])
   const typist = await join(input)
   await status(typist, 'Connected')
+  const { seed, hostKey } = parseInvite(input)
+  const named = await Promise.all(relay.events.map(async (event) => JSON.parse(event.content || '{}').name === await guestName(seed, hostKey, event.pubkey)))
+  if (!named.includes(true)) throw new Error('the page did not announce itself with a proof of its invite')
+  console.log('PASS the page announces itself with a proof of its invite')
   await typeLine(typist, 'echo EARLIER_$((20+3))')
   await shows(typist, 'EARLIER_23')
   console.log('PASS a guest with an input invite joins from the first screen and runs a command')
