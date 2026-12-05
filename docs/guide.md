@@ -10,7 +10,8 @@ before you let anyone type.
 ## Quickstart
 
 You need [Node.js](https://nodejs.org) 18 or newer. The first run downloads
-sharesies, which takes up to a minute; nothing else is installed on your system.
+sharesies, which takes about half a minute; later runs a few seconds. Nothing else
+is installed on your system.
 
 ### Let someone watch a terminal program
 

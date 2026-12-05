@@ -91,6 +91,22 @@ median 290 ms after the click before and 270 ms after (112–399 and 157–372),
 viewer's screen closed a median 356 and 388 ms after (268–429 and 287–533). A removal
 no relay pushes is still read within 20 seconds (`idle-paged`).
 
+## Time to the first share
+
+`scripts/release/first-run.mjs` types the printed install command with an empty
+home and npm cache and times the invite, then a guest on a second empty one until
+they see the screen, over public HyperDHT. 2.0.14 on the build host, two runs each,
+2026-12-05, in seconds (a soak was running beside it):
+
+| From | Sharer to the invite, first run | Guest to the screen, first run | Sharer, later runs | Guest, later runs |
+| --- | --- | --- | --- | --- |
+| the tag (`github:`) | 26.4, 29.0 | 19.8, 31.6 | 4.2, 3.0 | 3.0, 2.6 |
+| the release file | 14.8, 13.7 | 45.4, 29.0 | 8.5, 10.0 | 7.1, 3.7 |
+
+Nearly all of a first run is npm fetching. A later run from the release file takes
+longer than from the tag. The four hosted systems are measured by
+`release-first-run.yml`.
+
 ## Feature manifest
 
 A row may be added and not removed. `src/inventory.test.mjs` fails when a flag

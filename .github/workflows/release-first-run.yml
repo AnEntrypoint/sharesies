@@ -1,0 +1,33 @@
+name: Time to the first share
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  first-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          status=0
+          node scripts/release/first-run.mjs "github:${GITHUB_REPOSITORY}#$TAG" "$RUNNER_TEMP/from-tag" || status=1
+          node scripts/release/first-run.mjs "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/sharesies-${TAG#v}.tgz" "$RUNNER_TEMP/from-file" || status=1
+          exit $status

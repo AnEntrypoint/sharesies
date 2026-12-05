@@ -2,6 +2,8 @@
 
 Since 2.0.14, not released:
 
+- Time to the first share (`maturity-2026-12.md`): measured on the build host;
+  `release-first-run.yml` against 2.0.14 on four hosted systems, not yet read.
 - `doctor` names the failure: witnesses `doctor-relays`, `doctor-relay-refuses`,
   `doctor-sandbox-why`, `doctor-direct`; red checks `doctor-relay-why`,
   `doctor-relay-refuses`, `doctor-relay-refuses-text`, `doctor-sandbox-why`,
