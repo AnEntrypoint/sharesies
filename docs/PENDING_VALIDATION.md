@@ -2,6 +2,9 @@
 
 Since 2.0.14, not released:
 
+- Gate windows on 1dfd8b7: `window.sh checks` (416/416 twice, browser checks,
+  forwarding, 3 browser red, install from the commit, audit 0, no stray) and the 20
+  red checks whose witness files changed, all red.
 - On d73cb88: `scripts/maturity/window.sh` (counts in `maturity-2026-12.md`), the
   live check against the deployed page over public relays (pass, with the stand-in
   for bubblewrap), and removal times against the released 2.0.14, eight each (same
