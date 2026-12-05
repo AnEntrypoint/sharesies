@@ -25,18 +25,27 @@ and 143 last. Install run 47513305518 and sharing run 47513308899 passed on all
 four systems, the guide's service commands from the file on both Ubuntu versions
 (47513312245). The file is printed.
 
-Since 2.0.17:
+2.0.18 (tag on e2e2bd0, release file SHA-256
+6d2648527638fdb91d9ed3a4426b60b0ec477b3971d74cac38867a9b4244615c): `window.sh checks` on e2e2bd0:
+466/466 with and without forced exit, browser checks, forwarding, 3 browser red,
+install from the commit, audit 0, no stray. Red checks, all 454 that are not browser
+rows, in pieces on the code of the tag: the `pin` set on 8400b06 (154 rows), the
+other rows of the files changed (`pres-held` was not red there; its witness now
+uses two invites, red since 417b1c3), the rest on e2e2bd0 in two parts (127 and 126
+rows) and the second row named `host-key`, which the selection by name had left
+out, alone. Soak of 60 minutes on the program installed from e2e2bd0 against the
+deployed page: 47 ok, 0 failed, a relay connection dropped by hand and back in
+1.3 s, three relay connections closed in all, the host dropping a removed viewer in
+108 to 357 ms, resident 164 MB first and 145 last. Install run 47528795916 and
+sharing run 47528799427 passed on all four systems, the guide's service commands
+from the file on both Ubuntu versions (47528802811). The file is printed.
+
+Passed for 2.0.18:
 
 - The sealed claim of Zellous guests and the `wireweave` pin of 0d1ad80: witnesses
   `pres-claim`, `pres-claim-held`, `priv-relay-pass`, `pres-claim-store`; red checks
   `claim-signer`, `claim-budget`, `claim-lazy`, `claim-access`, `claim-blocked`,
-  `claim-read`, `claim-store`. On 8400b06: `window.sh checks` (466/466 with and
-  without forced exit, browser checks, forwarding, 3 browser red, install from the
-  commit, audit 0, no stray), `window.sh red pin` (154 rows red, 1414 s) and the
-  flood run alone: pass at 10 a second. Of 46 further red checks of the files
-  changed, 45 were red and `pres-held` was not: the new limit per signer covered it
-  with one invite. Its witness now uses two (417b1c3), and `pres-held` and
-  `pres-lane` are red. Not released.
+  `claim-read`, `claim-store`. The flood run alone on 8400b06: pass at 10 a second.
 
 Passed for 2.0.17:
 

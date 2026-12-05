@@ -44,7 +44,7 @@ To run the dependency versions the release was tested with, use the release file
 (its SHA-256 and how to check it are in the [guide](docs/guide.md#the-release-file-the-versions-that-were-tested)):
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.17/sharesies-2.0.17.tgz htop
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.18/sharesies-2.0.18.tgz htop
 ```
 
 ---

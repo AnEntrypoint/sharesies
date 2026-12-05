@@ -32,6 +32,11 @@ What this does **not** close:
 Terminal shares and file stores were tried with the guests Zellous uses. A forwarded
 app accepts claims the same way; no page opens a forwarded app yet.
 
+### Release file
+
+`sharesies-2.0.18.tgz`, SHA-256
+`6d2648527638fdb91d9ed3a4426b60b0ec477b3971d74cac38867a9b4244615c`.
+
 ## 2.0.17
 
 ### Strangers could keep browser guests out of a `--web` share
