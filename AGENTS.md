@@ -92,6 +92,10 @@
 - Host sockets to one relay are shared (`src/zellous/shared-sockets.js`). A message
   limit there must never end the shared connection: strangers can write to a room's
   signalling.
+- `SOAK_MINUTES=180 node web/zellous-live-check.mjs` leaves a share up under the
+  deployed page, removes access at the start, middle and end and cuts one of the
+  host's relay connections (`web/soak-tap.mjs`). Give it an installed copy as
+  `SHARESIES_ENTRY`, so that work in the checkout goes on beside it.
 - A relay set's `probe` owns the live subscription; any other read of the same
   set uses `lookup`, or removals wait for the next probe.
 - `src/bot/` follows zellous `docs/notes/bots-and-webhooks.md`; choices it leaves

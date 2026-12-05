@@ -17,6 +17,9 @@ import { createRelaySet } from '../src/zellous/relays.js'
 
 const LIVE = process.env.ZELLOUS_LIVE || 'https://anentrypoint.github.io/zellous/nostr-chat/'
 const ROUNDS = Number(process.env.ROUNDS || 2)
+const SOAK_MINUTES = Number(process.env.SOAK_MINUTES || 0)
+const BEAT_MS = Number(process.env.BEAT_MS || 300000)
+if (SOAK_MINUTES) process.env.ONLY = 'terminal'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const entry = process.env.SHARESIES_ENTRY || path.join(root, 'sharesies.mjs')
 const RELEASE_FILE = /^npx -y https:\/\/github\.com\/AnEntrypoint\/sharesies\/releases\/download\/v([\d.]+)\/sharesies-\1\.tgz /
@@ -56,7 +59,7 @@ const cleanup = async () => {
 setTimeout(() => {
   console.log('FAIL  the live check ran out of time at ' + at)
   cleanup().finally(() => process.exit(1))
-}, 600000).unref()
+}, 600000 + SOAK_MINUTES * 60000).unref()
 
 const REAL = process.env.SANDBOX === 'real'
 const appNode = process.env.APP_NODE || process.execPath
@@ -83,9 +86,9 @@ const standIn = path.join(scratch, 'stand-in')
 fs.mkdirSync(standIn)
 fs.writeFileSync(path.join(standIn, 'bwrap'), '#!/bin/sh\n[ "$1" = --version ] && { echo "bubblewrap 0.11.1"; exit 0; }\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n', { mode: 0o755 })
 
-const runHost = (words, { before = [] } = {}) => {
+const runHost = (words, { before = [], env = {} } = {}) => {
   const command = [process.execPath, entry, ...words].map((w) => "'" + w + "'").join(' ')
-  const child = spawn('script', ['-qfec', command, '/dev/null'], { detached: true, cwd: scratch, env: { PATH: [...before, process.env.PATH].join(path.delimiter), HOME: scratch, SHARESIES_HOME: path.join(scratch, 'home'), TERM: 'xterm', COLUMNS: '100', LINES: '30' } })
+  const child = spawn('script', ['-qfec', command, '/dev/null'], { detached: true, cwd: scratch, env: { PATH: [...before, process.env.PATH].join(path.delimiter), HOME: scratch, SHARESIES_HOME: path.join(scratch, 'home'), TERM: 'xterm', COLUMNS: '100', LINES: '30', ...env } })
   const host = { child, text: '', exited: false }
   child.stdout.on('data', (d) => { host.text += strip(String(d)) })
   child.stderr.on('data', (d) => { host.text += strip(String(d)) })
@@ -152,9 +155,10 @@ try {
     const dialog = (await owner.locator('#shareTerminalModal').innerText()).replace(/\s+/g, ' ')
     return { host, dialog }
   }
-  const pairWith = async (words, { typing = false, ...where } = {}) => {
+  const pairWith = async (words, { typing = false, hours = 0, ...where } = {}) => {
     const { host, dialog } = await pairAnswered(words, where)
     if (typing) await owner.locator('#pairTyping').check()
+    if (hours) await owner.locator('#pairHours').selectOption(String(hours))
     await owner.locator('#pairConfirm').click()
     await owner.locator('#pairEnd').waitFor()
     return { host, dialog }
@@ -175,7 +179,8 @@ try {
   at = 'terminal pairing'
   console.log(REAL ? '      typing is walked with the bubblewrap of this machine' : '      typing is walked with a stand-in for bubblewrap that contains nothing')
   const contained = ['--input', '--sandbox-kind', 'bwrap', '--cwd', appDir, '--app', appNode + ' ' + appFile + ' ' + outsideFile]
-  const { host } = await pairWith(contained, { typing: true, before: REAL ? [] : [standIn] })
+  const tapped = SOAK_MINUTES ? { hours: 8, env: { SOAK_DIR: scratch, NODE_OPTIONS: '--import=' + path.join(root, 'web', 'soak-tap.mjs') } } : {}
+  const { host } = await pairWith(contained, { typing: true, before: REAL ? [] : [standIn], ...tapped })
   await must('the host takes the signed share and starts', () => /Ctrl\+C closes sharesies|Ctrl\+\]/.test(host.text), 60000, host.tail)
   await owner.locator('#pairClose').click()
   host.type('own-line\r')
@@ -237,34 +242,107 @@ try {
   const watching = createRelaySet(pageRelayList.slice(0, 8))
   await watching.probe([{ kinds: [30078], authors: [mineIds.pubkey], limit: 100 }], 5000)
   const waits = []
-  for (let round = 1; round <= ROUNDS; round++) {
+  const giveAgain = async (label) => {
     await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click()
-    if (round > 1) {
-      await wait(1100)
-      await owner.locator('#accessPerson').fill(nip19.npubEncode(guestKey))
-      await owner.locator('#accessGive').click()
-      await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click()
-      await guest.locator('.ds-g3-termpanel button[aria-label="close the remote screen"]').click()
-      await guest.getByRole('button', { name: /^Watch the terminal/ }).click()
-      await must('round ' + round + ': access given again, the viewer is back', async () => (await panel.getAttribute('data-state')) === 'live', 90000, panelText)
-      await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click()
-    }
+    await wait(1100)
+    await owner.locator('#accessPerson').fill(nip19.npubEncode(guestKey))
+    await owner.locator('#accessGive').click()
+    await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click()
+    await guest.locator('.ds-g3-termpanel button[aria-label="close the remote screen"]').click()
+    await guest.getByRole('button', { name: /^Watch the terminal/ }).click()
+    await must(label + ': access given again, the viewer is back', async () => (await panel.getAttribute('data-state')) === 'live', 90000, panelText)
+  }
+  const removal = async (label, justBefore = () => {}) => {
+    await watching.probe([{ kinds: [30078], authors: [mineIds.pubkey], limit: 100 }], 5000)
+    await owner.getByRole('button', { name: /^Who may watch the terminal/ }).click()
     await wait(1100)
     const before = revokes()
     let since = 0
     let onRelays = null
     const unlisten = watching.listen((e) => { if (since && e.pubkey === mineIds.pubkey && e.content.includes('"revoked":true') && e.tags.some((t) => t[0] === 'd' && t[1].startsWith('zellous-grant:'))) onRelays ??= Date.now() - since })
+    justBefore()
     since = Date.now()
     await owner.locator('#accessList [data-grantee="' + guestKey + '"] button').click()
     const atHost = eventually(() => revokes() > before, 30000).then(() => Date.now() - since)
-    await must('round ' + round + ': removing access closes the remote screen', async () => (await panel.getAttribute('data-state')) === 'ended', 30000, panelText)
+    await must(label + ': removing access closes the remote screen', async () => (await panel.getAttribute('data-state')) === 'ended', 30000, panelText)
     const closed = Date.now() - since
     const host = await atHost
     await wait(500)
     unlisten()
     waits.push({ onRelays, host, closed })
-    console.log('      after the click: on the relays ' + onRelays + ' ms, host dropped the viewer ' + host + ' ms, screen closed ' + closed + ' ms')
+    console.log('      ' + stamp() + 'after the click: on the relays ' + onRelays + ' ms, host dropped the viewer ' + host + ' ms, screen closed ' + closed + ' ms')
     await owner.locator('#terminalAccessModal button', { hasText: 'Close' }).click()
+  }
+  const shared = Date.now()
+  const stamp = () => (SOAK_MINUTES ? 'minute ' + ((Date.now() - shared) / 60000).toFixed(1) + ': ' : '')
+  if (!SOAK_MINUTES) {
+    for (let round = 1; round <= ROUNDS; round++) {
+      if (round > 1) await giveAgain('round ' + round)
+      await removal('round ' + round)
+    }
+  } else {
+    const hostPid = Number(fs.readFileSync(path.join(scratch, 'host.pid'), 'utf8'))
+    const tap = () => fs.readFileSync(path.join(scratch, 'tap.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
+    const held = () => {
+      const open = new Map()
+      for (const one of tap()) {
+        if (one.what === 'open') open.set(one.url, (open.get(one.url) ?? 0) + 1)
+        if (one.what === 'close') open.set(one.url, open.get(one.url) - 1)
+      }
+      return [...open].filter(([, count]) => count > 0)
+    }
+    const beats = []
+    const quiet = async (until) => {
+      while (Date.now() < until) {
+        await wait(Math.min(BEAT_MS, Math.max(0, until - Date.now())))
+        const word = 'soak-' + (beats.length + 1)
+        const sent = Date.now()
+        host.type(word + '\r')
+        const seen = await eventually(async () => (await screen()).includes('GOT<' + word.toUpperCase() + '>'), 20000)
+        beats.push(seen)
+        const now = held()
+        console.log('      ' + stamp() + (seen ? 'viewer saw new output after ' + (Date.now() - sent) + ' ms' : 'VIEWER SAW NOTHING, panel ' + await panel.getAttribute('data-state')) + '; host holds ' + now.length + ' relays, most on one: ' + Math.max(0, ...now.map(([, count]) => count)) + ' connections')
+      }
+    }
+    await removal('start 1')
+    await giveAgain('start 2')
+    await removal('start 2')
+    await giveAgain('first half')
+    await quiet(shared + SOAK_MINUTES * 30000)
+    const full = held().length
+    let dropped = null
+    await removal('middle, one relay connection just dropped by hand', () => process.kill(hostPid, 'SIGUSR2'))
+    await must('the dropped relay connection comes back', () => {
+      const entries = tap()
+      dropped = entries.findLast((one) => one.what === 'drop')
+      return dropped?.url && entries.some((one) => one.what === 'open' && one.url === dropped.url && one.at > dropped.at) && held().length >= full
+    }, 90000, () => JSON.stringify(tap().slice(-5)))
+    const back = tap().find((one) => one.what === 'open' && one.url === dropped.url && one.at > dropped.at)
+    console.log('      ' + stamp() + 'dropped ' + dropped.url + ' holding ' + dropped.subscriptions.join(' ') + '; open again after ' + (back.at - dropped.at) + ' ms')
+    await wait(65000)
+    const after = tap().findLast((one) => one.what === 'status')?.sockets.find((one) => one.url === dropped.url)
+    console.log('      on it again: ' + (after?.subscriptions.join(' ') ?? 'no status yet'))
+    await giveAgain('middle, after it came back')
+    await removal('middle, after it came back')
+    await giveAgain('second half')
+    await quiet(shared + SOAK_MINUTES * 60000)
+    await removal('end 1')
+    await giveAgain('end 2')
+    await removal('end 2')
+    check('every five-minute line reached the viewer', beats.length > 0 && beats.every(Boolean), beats.filter((seen) => !seen).length + ' of ' + beats.length + ' missed')
+    const entries = tap()
+    const closes = entries.filter((one) => one.what === 'close')
+    console.log('      relay connections closed: ' + closes.length + ' (' + (closes.map((one) => one.url.replace('wss://', '') + ' ' + one.code + ' at minute ' + ((one.at - shared) / 60000).toFixed(1)).join(', ') || 'none') + ')')
+    const said = new Map()
+    for (const one of entries.filter((each) => each.what === 'said')) {
+      const what = one.url.replace('wss://', '') + ' ' + one.text.replace(/[0-9a-f]{16,}/g, '(id)').slice(0, 140)
+      said.set(what, (said.get(what) ?? 0) + 1)
+    }
+    console.log('      relays said no or warned: ' + (said.size ? '' : 'nothing'))
+    for (const [what, count] of [...said].sort((x, y) => y[1] - x[1]).slice(0, 30)) console.log('        ' + count + 'x ' + what)
+    const states = entries.filter((one) => one.what === 'status')
+    console.log('      host resident MB first ' + states[0]?.residentMB + ', last ' + states.at(-1)?.residentMB + ', most ' + Math.max(...states.map((one) => one.residentMB)) + '; CPU ms a minute ' + Math.round((states.at(-1).cpuMs - states[0].cpuMs) / ((states.at(-1).at - states[0].at) / 60000)))
+    if (process.env.SOAK_KEEP) fs.copyFileSync(path.join(scratch, 'tap.jsonl'), process.env.SOAK_KEEP)
   }
   watching.close()
   check('every removal closes the screen within 5 s and the host acts within 1 s of the relays having it', waits.every((w) => w.closed < 5000 && w.onRelays !== null && w.host - w.onRelays < 1000), JSON.stringify(waits))
