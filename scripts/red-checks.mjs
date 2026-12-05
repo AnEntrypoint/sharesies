@@ -437,6 +437,8 @@ const CHECKS = [
   ["doctor-sandbox-why","src/contain.js","    const hint = hintFor(kind, why, image)\n","    const hint = null\n","src/doctor.test.mjs","doctor-sandbox-why:"],
   ["doctor-udp-blocked","src/doctor.js","A TURN server does not help here, since this program reaches it over UDP only: ","","src/doctor.test.mjs","doctor-direct:"],
   ["guide-quickstart","docs/guide.md","--sandbox --input bash","--input --danger-shell bash","src/guide.test.mjs","guide-quickstart:"],
+  ["pin-maps","scripts/release/checks.mjs","    else if (SOURCE_MAP.test(entry.name)) rmSync(at)\n","","scripts/release/release.test.mjs","pin-maps:"],
+  ["pin-maps-refused","scripts/release/checks.mjs","    else if (SOURCE_MAP.test(name)) problems.push('a source map, which nothing reads and every start unpacks: ' + name)\n","","scripts/release/release.test.mjs","pin-maps:"],
   ["refused-notice","src/notices.js","(NEXT.has(reason) ? reason + ': ' + NEXT.get(reason) : reason)","reason","src/refusals.test.mjs","refused-notice:"],
   ["refused-notice-sent","src/session.js","      this._send(client, SLOT.notice, forGuest(refusal))\n","      this._send(client, SLOT.notice, refusal)\n","src/refusals.test.mjs","refused-notice:"],
   ["refused-webhook","src/bot/webhook.js","    if (allowed !== 'ok') sayOnce(hook, allowed)\n","","src/refusals.test.mjs","refused-webhook:"],

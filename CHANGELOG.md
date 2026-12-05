@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The release file leaves out the source maps of what it bundles: 1.8 MB less to
+  download and a start about a tenth shorter.
 - A guest who is turned away or cut off is told what to do next.
 - A bot says in its log why it refused a webhook call that had a good token, and a
   store says when it could not carry out a request.

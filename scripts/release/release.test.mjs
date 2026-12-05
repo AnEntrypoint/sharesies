@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { contentProblems, digestProblems, driftProblems, runProblems, sha256 } from './checks.mjs'
+import { dropSourceMaps, contentProblems, digestProblems, driftProblems, runProblems, sha256 } from './checks.mjs'
 import { cleanEnvironment } from './install.mjs'
 import { watched } from './watched.mjs'
 import { selected } from '../red-select.mjs'
@@ -61,6 +61,16 @@ test('pin-contents: only the package files and the locked runtime packages go ou
 test('pin-host-binary: a node-datachannel binary of the build machine never goes out', () => {
   assert.match(contentProblems(['package/node_modules/node-datachannel/build/Release/node_datachannel.node'], manifest, lock).join(), /fetched on this machine/)
   assert.deepEqual(contentProblems(['package/node_modules/node-datachannel/dist/index.js'], manifest, lock), [])
+})
+
+test('pin-maps: source maps are left out of the installed packages and a file that carries one is refused', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-maps-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(root, 'ms', 'dist'), { recursive: true })
+  for (const name of ['dist/a.js', 'dist/a.js.map', 'dist/a.d.ts.map', 'dist/a.cjs.map', 'dist/a.mjs.map', 'dist/tiles.map', 'dist/a.d.ts']) fs.writeFileSync(path.join(root, 'ms', name), 'x')
+  dropSourceMaps(root)
+  assert.deepEqual(fs.readdirSync(path.join(root, 'ms', 'dist')).sort(), ['a.d.ts', 'a.js', 'tiles.map'])
+  assert.match(contentProblems([...good, 'package/node_modules/ms/index.js.map'], manifest, lock).join(), /a source map/)
 })
 
 test('pin-digest: a published file that is not the checked one is refused', () => {

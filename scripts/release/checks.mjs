@@ -1,12 +1,21 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 const HOST_BINARY = 'node_modules/node-datachannel/build/'
+const SOURCE_MAP = /\.(js|cjs|mjs|ts)\.map$/
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 export const runtimePackages = (lock) => new Map(Object.entries(lock.packages).filter(([key, entry]) => key && !entry.dev).map(([key, entry]) => [key, entry.version]))
+
+export function dropSourceMaps(folder) {
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const at = path.join(folder, entry.name)
+    if (entry.isDirectory()) dropSourceMaps(at)
+    else if (SOURCE_MAP.test(entry.name)) rmSync(at)
+  }
+}
 
 export function installedPackages(root) {
   const found = new Map()
@@ -49,6 +58,7 @@ export function contentProblems(entries, manifest, lock) {
     const name = entry.replace(/^package\//, '')
     if (name === entry || name.split('/').includes('..')) problems.push('outside the package: ' + entry)
     else if (name.includes(HOST_BINARY)) problems.push('a binary built or fetched on this machine: ' + name)
+    else if (SOURCE_MAP.test(name)) problems.push('a source map, which nothing reads and every start unpacks: ' + name)
     else if (!own.some((pattern) => pattern.test(name)) && !bundled.some((key) => name.startsWith(key + '/'))) problems.push('not meant to be published: ' + name)
   }
   return problems

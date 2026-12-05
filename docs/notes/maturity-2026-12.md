@@ -140,6 +140,26 @@ also installed once:
 | macOS x64 | 19.9, 17.9, 4.4, 3.6 | 22.3, 27.6, 9.0, 14.1 | 16.4, 2.7, 2.4 |
 | Windows x64 | 20.4, 12.8, 4.0, 3.1 | 11.6, 10.7, 5.3, 4.1 | 7.9, 2.3, 2.0 |
 
+### Without source maps
+
+On hosted runners (47480845542, `release-maps-compare.yml`), the 2.0.15 file packed
+again with and without its source maps, eight starts of `--version` each from a local
+copy, in turns, medians in seconds:
+
+| System | First start, with and without | Later start, with and without |
+| --- | --- | --- |
+| Ubuntu x64 | 3.43, 3.07 | 2.57, 2.28 |
+| macOS arm64 | 6.53, 5.64 | 5.05, 4.47 |
+| macOS x64 | 16.12, 14.47 | 12.21, 10.77 |
+| Windows x64 | 11.78, 10.24 | 8.86, 7.83 |
+
+10 to 14% faster everywhere, 1.8 MB less to download (14.5 to 12.7 MB), 7.7 MB less on
+disk. `scripts/release/pack.mjs` now leaves the maps of the bundled packages out, from
+the next release on; type files and the Android and iOS libraries stay. What goes with
+them: an SDK user running Node with `--enable-source-maps` sees built file positions
+inside dependencies. The same comparison on the build host was not usable: its load was
+about 10 and one file's starts ranged from 9 to 35 s.
+
 ### Where npm spends it
 
 From npm 11.19.0's own timers on the build host. Downloading the 14 MB file takes

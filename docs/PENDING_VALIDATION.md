@@ -2,6 +2,8 @@
 
 Since 2.0.15, not released:
 
+- The release file without source maps: witness `pin-maps`, red checks `pin-maps` and
+  `pin-maps-refused`; the packed file is tried at the next release.
 - Refusals a guest or a bot's owner sees (`refusals.md`): witnesses `refused-notice`,
   `refused-webhook`, `store-fault-said`; red checks `refused-notice`,
   `refused-notice-sent`, `refused-webhook`, `refused-webhook-once`,

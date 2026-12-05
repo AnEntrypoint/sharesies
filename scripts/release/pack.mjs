@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { contentProblems, driftProblems, runProblems, sha256 } from './checks.mjs'
+import { contentProblems, driftProblems, dropSourceMaps, runProblems, sha256 } from './checks.mjs'
 import { installed, run, serving } from './install.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
@@ -32,6 +32,7 @@ if ('v' + manifest.version !== tag) throw new Error('the tree of ' + tag + ' say
 
 await must('npm audit', 'npm', ['audit', '--package-lock-only'])
 await must('installing from the lockfile', 'npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'])
+dropSourceMaps(path.join(stage, 'node_modules'))
 writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ ...manifest, bundleDependencies: true }, null, 2) + '\n')
 await must('npm pack', 'npm', ['pack', '--pack-destination', work])
 
