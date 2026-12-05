@@ -105,6 +105,25 @@ MB first, 148 MB last, 164 MB at most.
 A shorter live check on ace6edf, with the pairing changes made since: 89 checks,
 pass, among them a paired terminal share whose `dht` field is empty.
 
+## Idle memory, 2.0.15 and 2.0.16
+
+Both release files installed on the build host, hosts of both side by side, alone,
+local relays, three rounds; resident memory and JavaScript heap in MB after a
+forced collection, 210 s after the share was ready (medians).
+
+| Host | Resident, 2.0.15 → 2.0.16 | Heap |
+| --- | --- | --- |
+| paired, no guest | 100.3 → 100.8 | 19.8 → 19.9 |
+| paired, one Zellous guest | 118.5 → 122.7 | 20.2 → 20.4 |
+| --web, one guest | 117.5 → 122.1 | 19.6 → 19.8 |
+
+2.0.16 holds about 4 to 5 MB more with a guest connected, outside the JavaScript
+heap and the buffers it counts (5.5 MB in both). A cache of sealing keys would be
+in the heap, which differs by 0.2 MB. The 36 MB between the two soaks (164 and 200
+MB at their start) did not appear here, with or without the soak's tap on a 2.0.16
+host. Those were single runs, of 180 and 60 minutes, over public relays; what made
+the difference is not established.
+
 ## Time to the first share
 
 `scripts/release/first-run.mjs` types the printed install command with an empty

@@ -54,6 +54,25 @@ for the host's announcements only (`connectToHostOnly`), which is all it acts on
 Guests of paired, forwarding and store shares are `wireweave`'s and still read
 everyone's.
 
+## Measured
+
+`scripts/maturity/flood.mjs` on 3e0f391, the build host, alone, relay and sender in
+processes of their own; five guests with a proof and five without at each rate, in
+turns, 30 s each to be let in. Join times in seconds; "out" was not let in.
+
+| Flood | Sharing process, one core | With a proof | Without |
+| --- | --- | --- | --- |
+| none | 0% | 1.1 to 1.3 | 1.1 to 1.1 |
+| junk sealed signals, 50 a second | 18% | 1.1 to 1.3 | 1.1 to 1.2 |
+| junk sealed signals, 100 a second | 30% | 1.3 to 1.8 | 1.3 to 1.6 |
+| stranger announcements, 1 a second | 2% | 1.1 to 1.2 | 0.1 to 1.1 |
+| 5 a second | 5% | 0.2 to 1.2 | 0.2 to 1.2, one out |
+| 10 a second | 4% | 1.1 to 1.1 | two in 1.1 to 1.2, three in 12.2 |
+| 30 a second | 14% | 1.1 to 1.2 | all out |
+
+The strangers of this flood send wrong proofs. A flood by a holder of a live
+invite is not in the table.
+
 ## What a stranger can still do
 
 | Who | What | Effect |

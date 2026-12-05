@@ -19,7 +19,11 @@ Since 2.0.16:
 - Places for guests that prove an invite in their presence: witnesses `pres-proof`,
   `pres-held`, `priv-relay-claim`, the browser check, and the flood table of
   `scripts/maturity/flood.mjs`; red checks `pres-lane`, `pres-held`,
-  `pres-revoked`, `pres-label`, `pres-read`, `pres-backlog`.
+  `pres-revoked`, `pres-label`, `pres-read`, `pres-backlog`. On 3e0f391:
+  `window.sh checks` (462/462 with and without forced exit, browser checks,
+  forwarding, 3 browser red, install from the commit, audit 0, no stray), the 21 red
+  checks of the files changed, all red, and the flood table, alone: pass.
+- Idle memory of 2.0.15 against 2.0.16 (`maturity-2026-12.md`): measured, not a check.
 - A forwarding share and a store leave no signal in clear: `fwd-webrtc`,
   `store-live`; red checks `sig-forward`, `sig-store`, red, with `store-link`,
   `store-blob-lost` and `store-blob-damaged` run again.

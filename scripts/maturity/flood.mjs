@@ -43,7 +43,7 @@ async function flooding([url, kind, rate, hostKey, roomId, room, ns]) {
       const content = kind === 'sealed' ? { v: 1, enc: 'nip44', box } : { action: 'join', name: 'guest v1.' + randomBytes(32).toString('hex'), room, ts: Date.now(), since: Date.now(), seals: 1 }
       socket.send(JSON.stringify(['EVENT', finalizeEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags, content: JSON.stringify(content) }, secret)]))
       sent += 1
-      if (sent % 50 === 0) console.log(sent + ' sent, ' + Math.round(sent / ((Date.now() - began) / 1000)) + ' a second')
+      if (sent % 10 === 0) console.log(sent + ' sent, ' + Math.round(sent / ((Date.now() - began) / 1000)) + ' a second')
     }
     await wait(5)
   }

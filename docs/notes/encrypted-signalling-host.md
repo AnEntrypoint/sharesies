@@ -31,6 +31,9 @@ The format is Zellous's `docs/notes/encrypted-signalling.md` and `wireweave`
 - The signed share and the grants are Zellous's records. The host compares neither
   `label` nor `sandbox` in the signed share, which still carries the name.
 
+After 2.0.16 browser guests of a `--web` share that prove an invite are let in
+through the presence flood (`invite-proof-presence.md`, with its table).
+
 ## Witnesses
 
 On c9c36da the live check (`web/zellous-live-check.mjs`, terminal part, over
