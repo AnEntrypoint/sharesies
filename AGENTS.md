@@ -151,6 +151,9 @@
   `_onPresence` before `connect`. `scripts/maturity/flood.mjs` is the flood
   table: run it alone (`GATE_EXCLUSIVE=1`), its relay and sender are processes
   of their own.
+- `scripts/maturity/flood-hour.mjs` is the hour under a standing flood (a claimed
+  join and a removal every ten minutes); `SHARESIES_DIR` names an installed copy
+  to share from. Run it alone through the gate.
 - A paired, forwarding or store host reads `claim` in presence only when its open
   places are used (`wired.announced`); a test of it fills them first (`crowd` in
   `src/zellous/fixtures.mjs`).

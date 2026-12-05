@@ -19,7 +19,7 @@ export async function until(check, what, ms = 30000) {
   }
 }
 
-export async function browser(w, urls, scopes, { opens = true } = {}) {
+export async function browser(w, urls, scopes, { opens = true, lasts = 3600 } = {}) {
   const relays = createRelaySet(urls)
   const nonce = randomBytes(16)
   const expiry = w.seconds(300)
@@ -43,7 +43,7 @@ export async function browser(w, urls, scopes, { opens = true } = {}) {
     w.session = fields.session
     w.host = fields.host
     const publish = (who, d, content) => relays.publish(sign(who.secret, { tags: [['d', d], ['s', w.server], ['r', fields.session]], content }))
-    publish(w.owner, dTag.delegation(fields.session), { v: 1, ...fields, server: w.server, channel: 'general', admins: [w.admin.pubkey], relays: urls, pair: pairId(nonce), exp: w.seconds(3600), revoked: false })
+    publish(w.owner, dTag.delegation(fields.session), { v: 1, ...fields, server: w.server, channel: 'general', admins: [w.admin.pubkey], relays: urls, pair: pairId(nonce), exp: w.seconds(lasts), revoked: false })
     relays.publish(sign(w.owner.secret, { tags: [['d', 'zellous-roles:' + w.server], ['s', w.server]], content: { admins: [w.admin.pubkey], mods: [] } }))
     return {
       grant(who, scope) {
