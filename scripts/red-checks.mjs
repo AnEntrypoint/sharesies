@@ -436,6 +436,7 @@ const CHECKS = [
   ["doctor-relay-refuses-text","src/doctor.js","return 'it refused to keep a message: ' + plainText(String(fourth)).slice(0, 100)","return 'it refused to keep a message: ' + String(fourth)","src/doctor.test.mjs","doctor-relay-refuses:"],
   ["doctor-sandbox-why","src/contain.js","    const hint = hintFor(kind, why, image)\n","    const hint = null\n","src/doctor.test.mjs","doctor-sandbox-why:"],
   ["doctor-udp-blocked","src/doctor.js","A TURN server does not help here, since this program reaches it over UDP only: ","","src/doctor.test.mjs","doctor-direct:"],
+  ["guide-quickstart","docs/guide.md","--sandbox --input bash","--input --danger-shell bash","src/guide.test.mjs","guide-quickstart:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

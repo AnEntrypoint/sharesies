@@ -15,6 +15,9 @@ npx github:AnEntrypoint/sharesies#v2.0.14 --input htop    # also print an invite
 npx github:AnEntrypoint/sharesies#v2.0.14 --connect <invite>
 ```
 
+New here? The [quickstart](docs/guide.md#quickstart) has the three common cases:
+watch, type, and a web app on your computer.
+
 Friends without a terminal can join **from a browser** with `--web`, see
 [Browser / GitHub Pages client](#browser--github-pages-client).
 

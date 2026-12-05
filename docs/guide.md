@@ -7,6 +7,48 @@ open ports or set up a server.
 Read [What a person who can type can do](#what-a-person-who-can-type-can-do)
 before you let anyone type.
 
+## Quickstart
+
+You need [Node.js](https://nodejs.org) 18 or newer. The first run downloads
+sharesies, which takes up to a minute; nothing else is installed on your system.
+
+### Let someone watch a terminal program
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.14 htop
+```
+
+sharesies prints an invite and then runs `htop`. Send the printed `--connect` line
+to the person; they run it in their terminal. They see your screen and cannot
+type. Put your own program in place of `htop`; add `--web` to print a link they can
+open in a browser instead. `Ctrl+C` ends the share.
+
+### Let someone type
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.14 --sandbox --input bash
+```
+
+Two invites are printed: send the one marked **CAN TYPE** only to a person you
+trust. `--sandbox` boxes the program in and needs Linux with bubblewrap or Docker;
+if it refuses, the message says what is missing. Without a sandbox, whoever types
+is you on your computer: read
+[What a person who can type can do](#what-a-person-who-can-type-can-do) before
+you replace `--sandbox` with `--danger-shell`.
+
+### Share a web app that runs on your computer
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.14 --pair <code> --forward 3000
+```
+
+Start your app on port 3000 first, and take `<code>` from Zellous. **Nobody can open
+the app yet:** the Zellous page that shows it is not released. You can pair, grant
+access and see who is there, no more. Until then, share the program in a terminal.
+
+If something fails, run `npx github:AnEntrypoint/sharesies#v2.0.14 doctor`: it
+checks this computer and the network and says what is wrong.
+
 ## 1. Install
 
 You need [Node.js](https://nodejs.org) 18 or newer. Nothing else has to be

@@ -18,6 +18,22 @@ test('guide-flags: every flag the user guide names is one the command accepts', 
   for (const flag of flags) assert.doesNotThrow(() => parseArgs([flag, flag === '--invite' ? 'a' : '1h']), flag + ' is not a flag of the command')
 })
 
+test('guide-quickstart: the guide opens with three commands that mean what their headings say', () => {
+  const start = guide.indexOf('## Quickstart')
+  assert.ok(start > 0 && start < guide.indexOf('## 1. Install'))
+  const section = guide.slice(start, guide.indexOf('## 1. Install'))
+  const commands = [...section.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(([, line]) => {
+    assert.ok(line.startsWith(RUN_COMMAND + ' '), line)
+    return parseArgs(line.slice(RUN_COMMAND.length + 1).replace('<code>', 'zpair1code').split(' '))
+  })
+  assert.equal(commands.length, 3)
+  const [watch, typed, forwarded] = commands
+  assert.deepEqual([!!watch.input, watch.invites.length, !!watch.pair, watch.positionals], [false, 0, false, ['htop']])
+  assert.deepEqual([!!typed.input, !!typed.sandbox, !!typed.dangerShell, typed.positionals], [true, true, false, ['bash']])
+  assert.deepEqual([!!forwarded.input, forwarded.pair, forwarded.forward, forwarded.positionals], [false, 'zpair1code', '3000', []])
+  assert.match(section, /Nobody can open\nthe app yet/)
+})
+
 test('guide-turn: the TURN settings file the guide shows is accepted, and its names are the real ones', (t) => {
   const section = guide.split('### Your own TURN server')[1].split('\n## ')[0]
   const home = mkdtempSync(path.join(os.tmpdir(), 'sharesies-guide-'))
