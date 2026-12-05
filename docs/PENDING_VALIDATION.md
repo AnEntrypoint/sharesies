@@ -40,6 +40,10 @@ deployed page: 47 ok, 0 failed, a relay connection dropped by hand and back in
 sharing run 47528799427 passed on all four systems, the guide's service commands
 from the file on both Ubuntu versions (47528802811). The file is printed.
 
+Since 2.0.18: the hour under a standing flood (`scripts/maturity/flood-hour.mjs`, the
+released file, alone, 2026-12-05) passed; its table is in
+`docs/notes/invite-proof-presence.md`.
+
 Passed for 2.0.18:
 
 - The sealed claim of Zellous guests and the `wireweave` pin of 0d1ad80: witnesses

@@ -138,6 +138,27 @@ second: in after 0.9, 1.4 and 1.5 s, and without its claim not after 60 s. They
 also saw a 2.0.17 host still checking 1,800 announcements put on the relays at once
 8 s earlier (join 3.9 to 5.8 s, 1.3 s after 30 s); 0f59e4d took 1.2 s after 8 s.
 
+## An hour under a standing flood
+
+The released 2.0.18 file, sharing a paired terminal on the build host, alone, with a
+stranger announcing 5 times a second for the whole hour (`scripts/maturity/flood-hour.mjs`).
+At each mark one guest without a claim joins and is removed if it got in, then a
+`wireweave` terminal guest with a claim joins and is removed.
+
+| Minute | Strangers announced by the end of the row | Join with a claim, ms | Screen shows output, ms | Join without a claim, ms | Host dropped the removed guest, ms | Guest screen closed, ms | Host resident MB | Host CPU, % of a core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 330 | 1744 | 1798 | 5018 | 347 | 196 | 204 | 5 |
+| 10 | 3080 | 1372 | 1382 | 10679 | 136 | 125 | 179 | 3 |
+| 20 | 6070 | 1552 | 1562 | 9124 | 224 | 209 | 214 | 3 |
+| 30 | 9200 | 1729 | 1739 | out | 153 | 123 | 158 | 3 |
+| 40 | 12050 | 1735 | 1745 | 6452 | 277 | 245 | 187 | 3 |
+| 50 | 15080 | 1876 | 1887 | 10512 | 187 | 170 | 221 | 3 |
+| 60 | 18090 | 1644 | 1666 | 11007 | 119 | 105 | 280 | 3 |
+
+Every guest with a claim was in within 1.9 s. Without a claim a guest took 5 to 11 s,
+and one was still out after 30 s. Resident memory is one sample a mark and moves both
+ways; the highest was the last, which this run cannot explain.
+
 ## Checks
 
 | Check | Proves |
