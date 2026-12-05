@@ -40,7 +40,7 @@ const CHECKS = [
   ['late-screen', 'src/session.js', '    this._showCurrentScreen(client)\n', '', 'src/e2e.test.mjs', 'late-screen-e2e'],
   ['jail', 'src/sandbox.js', 'cwd: cwd ? path.resolve(cwd) : home,', 'cwd: os.homedir(),', 'src/sandbox.test.mjs', 'jail:'],
   ['shell-confirm', 'src/server.js', 'if (shell && !opts.sandbox && !opts.dangerShell) {', 'if (false) {', 'src/host-console.test.mjs', 'shell-confirm'],
-  ['sandbox-missing', 'src/contain.js', "throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + ')')", 'return null', 'src/contain.test.mjs', 'sandbox: nothing usable'],
+  ['sandbox-missing', 'src/contain.js', "throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ')", 'return null', 'src/contain.test.mjs', 'sandbox: nothing usable'],
   ['sandbox-probe', 'src/contain.js', 'if (run.status === 0) return', 'return', 'src/contain.test.mjs', 'sandbox: one that cannot start'],
   ['audit', 'src/audit.js', 'if (!rejections.take()) {', 'if (false) {', 'src/audit.test.mjs', 'audit:'],
   ['audit-content', 'src/session.js', 'if (this.audit.includeContent) this.audit.record', 'this.audit.record', 'src/roles.test.mjs', 'audit: joins'],
@@ -426,6 +426,11 @@ const CHECKS = [
   ["switch-keys-leave","src/client.js","    try { restoreStdin() } catch {}\n","","src/switch.test.mjs","switch-keys:"],
   ["pair-unreachable","src/zellous/pair.js","  const held = setInterval(() => {}, 60000)\n","  const held = null\n","src/refusals.test.mjs","pair-unreachable:"],
   ["pair-unreachable-said","src/zellous/pair.js","  throw new Error('nothing was paired: none of the relays","  return ''\n  throw new Error('nothing was paired: none of the relays","src/refusals.test.mjs","pair-unreachable:"],
+  ["refused-program","src/server.js","  if (!sandbox) checkProgram(resolveCommand(opts.command))\n","","src/refusals.test.mjs","refused-program:"],
+  ["refused-folder","src/server.js","  if (opts.cwd) checkFolder(opts.cwd)\n","","src/refusals.test.mjs","refused-program:"],
+  ["refused-files","src/trouble.js","    if (!err?.code) throw err\n","    throw err\n","src/refusals.test.mjs","refused-files:"],
+  ["refused-invite","src/client.js","  PEER_NOT_FOUND: 'no host answers to this invite: the share has ended, or the invite is old'\n","","src/refusals.test.mjs","refused-invite:"],
+  ["refused-sandbox","src/contain.js","    const hint = hintFor(kind, why, image)\n","    const hint = null\n","src/refusals.test.mjs","refused-sandbox:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

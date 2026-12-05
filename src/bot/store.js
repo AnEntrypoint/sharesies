@@ -14,7 +14,7 @@ export const digestOf = (token) => createHash('sha256').update(token).digest()
 export function loadBot(file) {
   const bot = readPrivate(file, 'the bot file holds the bot key')
   if (bot === null) return null
-  if (bot?.v !== 1 || !HEX64.test(bot.key ?? '') || typeof bot.hooks !== 'object') throw forGood(file + ' is not a bot file')
+  if (bot?.v !== 1 || !HEX64.test(bot.key ?? '') || typeof bot.hooks !== 'object') throw forGood(file + ' is not a bot file: move it aside and pair again, or name another with --bot-file')
   return bot
 }
 
@@ -31,7 +31,7 @@ export function newHook(bot, label, channel, { hmac = false } = {}) {
 export function rotateHook(file, label) {
   const bot = loadBot(file)
   const hook = bot && Object.hasOwn(bot.hooks, label) ? bot.hooks[label] : null
-  if (!hook) throw new Error('no webhook named ' + label + ' in ' + file)
+  if (!hook) throw new Error('no webhook named ' + label + ' in ' + file + '. Check the label, or add that webhook with: sharesies bot --hook ' + label)
   const made = newHook(bot, label, hook.channel, { hmac: !!hook.hmac })
   saveBot(file, bot)
   return { ...made, listen: bot.listen }

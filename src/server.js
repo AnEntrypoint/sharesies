@@ -15,7 +15,7 @@ import { refuseProxy } from './rtc-node.js'
 import { createAccess, defaultGrants, parseGrant } from './access.js'
 import { createAuditLog } from './audit.js'
 import { createHostIdentity, masterKey, stateDir } from './identity.js'
-import { createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandbox.js'
+import { checkFolder, checkProgram, createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandbox.js'
 import { createHostConsole, takeKeyboard } from './host-console.js'
 import { formatInvite } from './invite.js'
 import { RUN_COMMAND, VERSION } from './version.js'
@@ -62,6 +62,8 @@ export async function runServer(opts = {}) {
   }
   const expiresMs = checkExpiry(opts.expiresMs ?? DEFAULT_EXPIRY_MS)
   const sandbox = opts.sandbox ? findSandbox(opts.sandbox === true ? 'auto' : opts.sandbox, { image: opts.sandboxImage }) : null
+  if (opts.cwd) checkFolder(opts.cwd)
+  if (!sandbox) checkProgram(resolveCommand(opts.command))
   const key = opts.key ?? opts.seed
   const master = masterKey(key)
   const identity = createHostIdentity({ file: opts.identity ?? (key ? path.join(stateDir(), 'identity') : null) })

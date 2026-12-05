@@ -233,6 +233,7 @@ async function main() {
   }
 
   refuseProxy(args.rtcProxy)
+  if (args.bootstrap?.some((node) => !/^[^\s]+:\d{1,5}$/.test(node))) throw new Error('--bootstrap needs host:port, for example 192.0.2.1:49737')
 
   if (args.positionals[0] === 'doctor' && !args.app && !args.shell && !args.connect.length) {
     if (args.positionals.length > 1 || args.pair !== undefined) throw new Error('doctor takes only --offline, --relay, --turn, --turn-config and --bootstrap; to share a program named doctor use --app doctor')

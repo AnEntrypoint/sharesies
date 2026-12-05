@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { stateDir } from './identity.js'
 import { STUN_SERVERS } from './stun.js'
+import { onFile } from './trouble.js'
 
 export const TURN_FILE = 'turn.json'
 export const TURN_USERNAME = 'SHARESIES_TURN_USERNAME'
@@ -34,10 +35,10 @@ function setting(urls, username, password, source) {
 
 function fromFile(file, platform) {
   let text
-  const handle = fs.openSync(file, 'r')
+  const handle = onFile('read the TURN settings file', file, 'Give the right path with --turn-config, or leave the flag out', () => fs.openSync(file, 'r'))
   try {
     if (platform !== 'win32' && fs.fstatSync(handle).mode & 0o077) throw new Error(file + ' can be read by other users of this computer; run: chmod 600 ' + file)
-    text = fs.readFileSync(handle, 'utf8')
+    text = onFile('read the TURN settings file', file, 'It must be a plain file holding url, username and password', () => fs.readFileSync(handle, 'utf8'))
   } finally {
     fs.closeSync(handle)
   }

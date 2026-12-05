@@ -2,6 +2,9 @@
 
 Since 2.0.14, not released:
 
+- Refusals say what happened and what to do: witnesses `pair-unreachable` and the
+  `refused-` names of `src/refusals.test.mjs`; red checks of the same names,
+  `pair-unreachable-said` and `refused-folder`.
 - A paired terminal share sends the `dht` field empty: witness `priv-dht-empty`,
   red check of the same name; `wireweave` reads an empty field (a forwarding share
   has sent one all along). The live page with a terminal share follows from a live check.

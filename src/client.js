@@ -13,6 +13,7 @@
 import { deriveKeyPair } from './keys.js'
 import { getProtocol } from './protocol.js'
 import { parseInvite } from './invite.js'
+import { RUN_COMMAND } from './version.js'
 import { chunkInput } from './rtc-protocol.js'
 import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
 
@@ -20,6 +21,9 @@ const SWITCH_KEY = 0x1d
 const BACKLOG_LIMIT = 256 * 1024
 const CONNECT_TIMEOUT_MS = 30000
 const INTERRUPT = 0x03
+const UNREACHED = {
+  PEER_NOT_FOUND: 'no host answers to this invite: the share has ended, or the invite is old'
+}
 const RESTORE_TERMINAL = '\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1006l\x1b[?1015l\x1b[?2004l\x1b[?1047l\x1b[<u\x1b[>4m\x1b>\x1b(B\x0f\x1b[!p\x1b[0m\x1b[?25h'
 
 function once(emitter, event) {
@@ -69,11 +73,17 @@ class Backlog {
 
 function opened(socket, timeoutMs) {
   let timer
-  const failure = (why) => new Error(why + ' (is the host running, and the invite still valid?)')
+  let cause = null
+  socket.once('error', (err) => { cause = err })
+  const failure = (why) => new Error(why + '. Check that the host is still running and ask for a fresh invite; if it is, run this on both computers: ' + RUN_COMMAND + ' doctor')
+  const explained = (otherwise) => failure(cause?.code ? UNREACHED[cause.code] ?? 'could not connect to the host (' + cause.code + ')' : otherwise)
   return Promise.race([
-    once(socket, 'open'),
+    once(socket, 'open').catch((err) => {
+      cause = err
+      throw explained()
+    }),
     new Promise((_, reject) => {
-      socket.once('close', () => reject(failure('the host refused or closed the connection')))
+      socket.once('close', () => reject(explained('the host refused or closed the connection')))
       timer = setTimeout(() => reject(failure('timed out connecting')), timeoutMs)
     })
   ]).finally(() => clearTimeout(timer))
@@ -81,7 +91,7 @@ function opened(socket, timeoutMs) {
 
 export async function connectSession(node, text, { onStdout, onStderr, onExit, onRole = () => {}, onNotice = () => {}, onLost = () => {}, connectTimeoutMs = CONNECT_TIMEOUT_MS }) {
   const invite = parseInvite(text)
-  if (!invite) throw new Error('not a sharesies invite: expected <seed>.<host key> as printed by the host')
+  if (!invite) throw new Error('not a sharesies invite: expected <seed>.<host key> as printed by the host. Copy the whole line after --connect')
   const { handshakeSpawn, resize } = await getProtocol()
   const { buffer, uint, string } = (await import('compact-encoding')).default ?? (await import('compact-encoding'))
   const Protomux = (await import('protomux')).default ?? (await import('protomux'))

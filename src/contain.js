@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import { RUN_COMMAND } from './version.js'
 
 export const DEFAULT_IMAGE = 'debian:stable-slim'
 export const WITNESSED_SANDBOXES = Object.freeze(['bwrap', 'docker'])
@@ -86,6 +87,19 @@ export function sandboxWarning(sandbox, { platform = process.platform } = {}) {
   return what + '; the settings of sharesies were tried with ' + tried.join(' and ') + ', and another version may hold less'
 }
 
+const HINTS = {
+  bwrap: [[/user namespaces|No permissions to create a new namespace|setting up uid map|RTM_NEWADDR/i, () => 'this system does not let it make namespaces, which Ubuntu does through AppArmor; use docker, or ask the administrator for an AppArmor profile that allows bwrap, and do not lift the restriction for the whole machine']],
+  docker: [
+    [/permission denied/i, () => 'your account may not use the Docker service; ask the administrator, knowing that this right amounts to root'],
+    [/Cannot connect to the Docker daemon|failed to connect to the docker API/i, () => 'the Docker service is not running; start it'],
+    [/No such image|Unable to find image/i, (image) => 'the image is not on this computer; run: docker pull ' + image]
+  ]
+}
+
+function hintFor(kind, why, image) {
+  return HINTS[kind].find(([pattern]) => pattern.test(why))?.[1](image) ?? null
+}
+
 function attempt(kind, { env, userHome, image }) {
   const { title, binary, build, asksVersion } = KINDS[kind]
   const file = which(binary, env)
@@ -97,7 +111,8 @@ function attempt(kind, { env, userHome, image }) {
     const run = spawnSync(trial.command, trial.args, { env, encoding: 'utf8', timeout: PROBE_TIMEOUT_MS })
     if (run.status === 0) return { sandbox: { kind, title, wrap, version: versionOf(file, asksVersion, env) } }
     const why = (run.stderr || run.error?.message || 'exit ' + run.status).trim().split('\n')[0]
-    return { reason: title + ': ' + why.slice(0, 200) }
+    const hint = hintFor(kind, why, image)
+    return { reason: title + ': ' + (hint ? hint + ' -- it said: ' + why.slice(0, 120) : why.slice(0, 200)) }
   } catch (err) {
     return { reason: title + ': ' + err.message }
   } finally {
@@ -114,5 +129,5 @@ export function findSandbox(wanted = 'auto', { env = process.env, userHome = os.
     if (sandbox) return sandbox
     reasons.push(reason)
   }
-  throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + ')')
+  throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + '). See what is missing with: ' + RUN_COMMAND + ' doctor . Or share without letting anyone type')
 }

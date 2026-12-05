@@ -54,7 +54,7 @@ export async function storeCommand(args, { print = (line) => console.log(line) }
     const run = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null
     if (!run || rest.length || (action === 'list') !== (subject === undefined)) throw new Error(USAGE)
     const saved = loadStore(storeFile(args.storeFile))
-    if (!saved) throw new Error('no store yet')
+    if (!saved) throw new Error('no store yet at ' + storeFile(args.storeFile) + ': make a code in Zellous and run: sharesies store --pair <code> --name "<name>", or name its file with --store-file')
     run(openDisk(saved.dir), subject, print)
     return null
   }

@@ -103,7 +103,7 @@ export function checkSandboxes({ env = process.env, userHome = os.homedir(), nam
     try {
       sandbox = findSandbox(kind, { env, userHome })
     } catch (err) {
-      return result(WARN, 'sandbox ' + kind, 'not usable: ' + err.message.replace(/^.*?nothing was shared \((.*)\)$/s, '$1'))
+      return result(WARN, 'sandbox ' + kind, 'not usable: ' + err.message.replace(/^.*?nothing was shared \((.*)\)[^()]*$/s, '$1'))
     }
     let probe
     try {

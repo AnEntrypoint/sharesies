@@ -46,6 +46,39 @@ export function createJail({ cwd, base = os.tmpdir() } = {}) {
   }
 }
 
+const runnable = (file) => {
+  try {
+    fs.accessSync(file, fs.constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+const isFile = (file) => {
+  try {
+    return fs.statSync(file).isFile()
+  } catch {
+    return false
+  }
+}
+
+export function checkProgram(command, { search = process.env.PATH ?? '', platform = process.platform } = {}) {
+  if (platform === 'win32') return
+  const named = command.includes('/')
+  const found = (named ? [command] : search.split(path.delimiter).filter(Boolean).map((dir) => path.join(dir, command))).filter(isFile)
+  if (!found.length) throw new Error('cannot share "' + command + '": ' + (named ? 'there is no such file' : 'no program of that name is on your PATH') + '. Check the spelling or give the full path of the program. Nothing was shared')
+  if (!found.some(runnable)) throw new Error('cannot share "' + command + '": ' + found[0] + ' is not a program you may run. Make it executable with chmod +x, or name the program that reads it. Nothing was shared')
+}
+
+export function checkFolder(folder) {
+  let found = false
+  try {
+    found = fs.statSync(folder).isDirectory()
+  } catch {}
+  if (!found) throw new Error('--cwd ' + folder + ' is not a folder you can reach. Create it or name another. Nothing was shared')
+}
+
 export function resolveCommand(command, from = process.cwd()) {
   return /[\\/]/.test(command) ? path.resolve(from, command) : command
 }
