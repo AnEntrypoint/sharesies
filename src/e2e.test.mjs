@@ -105,7 +105,7 @@ test('HyperDHT with a real PTY: roles, scrubbed environment, revoke and host ide
 
     assert.equal(host.revoke('view'), true)
     await until(() => watcher.seen.closed, 'revoked guest to be dropped', 5000)
-    assert.deepEqual(watcher.seen.notices, ['revoked'])
+    assert.deepEqual(watcher.seen.notices, ['revoked: the host withdrew this access; ask the host if that was not meant'])
     await assert.rejects(guest(node, view.invite))
 
     const impostor = parseInvite(input.invite).seed + '.' + (await deriveKeyPair('someone else')).keyPair.publicKey.toString('hex')
@@ -198,7 +198,7 @@ test('WebRTC with a real PTY and a local relay: proof, roles and a forced viewer
     assert.equal(stranger.seen.output, '')
 
     host.revoke('view')
-    await until(() => viewer.seen.notices.includes('revoked'), 'revoked browser guest', 5000)
+    await until(() => viewer.seen.notices.includes('revoked: the host withdrew this access; ask the host if that was not meant'), 'revoked browser guest', 5000)
     assert.equal(host.clients().length, 1)
   } finally {
     for (const g of open) await g.close()

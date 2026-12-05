@@ -70,11 +70,11 @@ test('the CLI host in a real terminal: refuse a bare shell, then list, revoke an
   host.pty.write('\x1dl')
   await until(() => /\d: view invite=view via hyperdht/.test(host.out), 'guest list from the host keyboard', 8000)
   host.pty.write('\x1dx' + /(\d): view invite=view/.exec(host.out)[1] + '\r')
-  await until(() => viewer.seen.closed && viewer.seen.notices.includes('revoked'), 'revoked viewer is dropped', 8000)
+  await until(() => viewer.seen.closed && viewer.seen.notices.includes('revoked: the host withdrew this access; ask the host if that was not meant'), 'revoked viewer is dropped', 8000)
   await assert.rejects(join(view))
 
   host.pty.write('\x1dp')
-  await until(() => typist.seen.closed && typist.seen.notices.includes('panic'), 'panic', 8000)
+  await until(() => typist.seen.closed && typist.seen.notices.includes('panic: the host ended all access at once'), 'panic', 8000)
   host.pty.write('echo HOST_STILL_$((5+5))\r')
   await until(() => host.out.includes('HOST_STILL_10'), 'the host shell keeps running')
   host.pty.write('exit\r')
