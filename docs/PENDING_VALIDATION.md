@@ -44,6 +44,9 @@ Since 2.0.18: the hour under a standing flood (`scripts/maturity/flood-hour.mjs`
 released file, alone, 2026-12-05) passed; its table is in
 `docs/notes/invite-proof-presence.md`.
 
+Open: a host keeps entries for every key that ever announced in its room (same note,
+"What a host keeps for each stranger").
+
 Passed for 2.0.18:
 
 - The sealed claim of Zellous guests and the `wireweave` pin of 0d1ad80: witnesses

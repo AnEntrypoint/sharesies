@@ -159,6 +159,31 @@ Every guest with a claim was in within 1.9 s. Without a claim a guest took 5 to 
 and one was still out after 30 s. Resident memory is one sample a mark and moves both
 ways; the highest was the last, which this run cannot explain.
 
+## What a host keeps for each stranger
+
+Read 2026-12-05 on the released 2.0.18 file, beside other work, not a timing
+measurement: the same harness, a paired share, 18,950 stranger announcements at 25 a
+second over 13 minutes, the same 7 marks with the same two guests each, the heap read
+after a forced collection.
+
+| Minute | Strangers announced by the end of the row | Join with a claim, ms | Screen shows output, ms | Join without a claim, ms | Host dropped the removed guest, ms | Guest screen closed, ms | Host resident MB | Host heap after a collection MB | Host CPU, % of a core |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2300 | 1482 | 1529 | out | 535 | 335 | 207 | 31 | 9 |
+| 2 | 3860 | 1564 | 1579 | out | 322 | 250 | 207 | 32 | 9 |
+| 4 | 7330 | 1505 | 1519 | out | 249 | 210 | 211 | 35 | 9 |
+| 6 | 9820 | 1366 | 1366 | out | 170 | 113 | 265 | 37 | 9 |
+| 8 | 13070 | 1469 | 1480 | out | 262 | 199 | 161 | 38 | 8 |
+| 10 | 15960 | 1528 | 1552 | out | 193 | 162 | 186 | 37 | 9 |
+| 12 | 18950 | 1539 | 1550 | out | 253 | 222 | 190 | 40 | 9 |
+
+Heap after a collection went from 31 to 40 MB, about half a kilobyte a stranger if the
+growth is all theirs; there was no run without strangers to subtract. Resident memory
+did not follow a trend. In the pinned `wireweave`, `DataSession` adds to `participants`,
+`presenceSeen` and, for a presence that says it seals, `sealers` for every key that
+announces, and drops them only when the session ends or the key says it leaves
+(`participants` alone). Nothing bounds them. If the rate held, 5 strangers a second for
+a day would be about 240 MB; that is arithmetic, not a measurement.
+
 ## Checks
 
 | Check | Proves |
