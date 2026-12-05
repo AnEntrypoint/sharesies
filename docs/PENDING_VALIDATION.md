@@ -2,6 +2,10 @@
 
 Since 2.0.14, not released:
 
+- `doctor` names the failure: witnesses `doctor-relays`, `doctor-relay-refuses`,
+  `doctor-sandbox-why`, `doctor-direct`; red checks `doctor-relay-why`,
+  `doctor-relay-refuses`, `doctor-relay-refuses-text`, `doctor-sandbox-why`,
+  `doctor-udp-blocked`.
 - Refusals say what happened and what to do: witnesses `pair-unreachable` and the
   `refused-` names of `src/refusals.test.mjs`; red checks of the same names,
   `pair-unreachable-said` and `refused-folder`.

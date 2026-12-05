@@ -21,6 +21,9 @@ over a direct connection.
   written, an invite no host answers and a sandbox that does not start now say what
   happened and what to do, and a program or folder is checked before anything is
   shared or paired.
+- `doctor` says why a relay does not answer or what it refused, why a sandbox does
+  not start, and no longer advises a TURN server when outgoing UDP is blocked,
+  where one cannot help.
 - A paired terminal share no longer puts a DHT key it never used on the relays.
   With `--identity` it was the same on every run, so anyone reading the relays
   could tell two of your shares were from one machine.

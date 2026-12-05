@@ -80,9 +80,13 @@ test('doctor-relays: a relay that does not answer is named and the others still 
   assert.deepEqual(some.reachable, net.urls)
   assert.deepEqual(some.results.map((r) => r.level), [OK, OK, OK, WARN, OK])
   assert.match(some.results[3].title, /127\.0\.0\.1:1$/)
-  const none = await checkRelays(['ws://127.0.0.1:1', 'ws://relay.invalid'], { timeoutMs: 500 })
+  const none = await checkRelays(['ws://127.0.0.1:1', 'wss://relay.invalid', 'ws://relay.example'], { timeoutMs: 1500 })
   assert.deepEqual(none.reachable, [])
   assert.equal(none.results.at(-1).level, WARN)
+  assert.match(none.results[0].detail, /^no answer: the connection was refused$/)
+  assert.match(none.results[1].detail, /^no answer: its name cannot be looked up/)
+  assert.match(none.results[2].detail, /^no answer: sharesies uses wss addresses only$/)
+  assert.match(none.results.at(-1).detail, /Check that this network lets you reach wss addresses/)
 })
 
 test('doctor-pairing: a pairing completes over working relays', { timeout: 40000 }, async (t) => {
@@ -99,6 +103,27 @@ test('doctor-pairing-broken: relays that keep nothing are reported, within the t
   const found = await checkPairing(net.urls, { timeoutMs: 4000, retryMs: 300 })
   assert.equal(found.level, WARN)
   assert.match(found.detail, /did not complete/)
+})
+
+test('doctor-relay-refuses: a relay that refuses what it is sent is named with its own reason', { timeout: 40000 }, async (t) => {
+  const net = await startRelays()
+  t.after(() => net.close())
+  net.relays[0]._handleEvent = (socket, event) => socket.send(JSON.stringify(['OK', event.id, false, 'rate-limited: too many events \u001b]0;x\u0007']))
+  const found = await checkPairing(net.urls, { timeoutMs: 15000, retryMs: 300 })
+  assert.equal(found.level, WARN)
+  assert.match(found.detail, /not every relay played its part\. 127\.0\.0\.1:\d+: it refused to keep a message: rate-limited: too many events/)
+  assert.doesNotMatch(found.detail, /[\u0000-\u001f]/)
+})
+
+test('doctor-sandbox-why: a system that lets no sandbox start is told which door is shut', posix, (t) => {
+  const tools = folder(t, 'sharesies-tools-')
+  const home = folder(t, 'sharesies-home-')
+  fs.writeFileSync(path.join(tools, 'bwrap'), '#!/bin/sh\necho "bwrap: setting up uid map: Permission denied" >&2\nexit 1\n', { mode: 0o755 })
+  fs.writeFileSync(path.join(tools, 'docker'), '#!/bin/sh\necho "failed to connect to the docker API at unix:///var/run/docker.sock" >&2\nexit 1\n', { mode: 0o755 })
+  const [bwrap, docker] = checkSandboxes({ env: { PATH: tools + ':/usr/bin:/bin' }, userHome: home })
+  assert.match(bwrap.detail, /^not usable: bubblewrap: this system does not let it make namespaces, which Ubuntu does through AppArmor/)
+  assert.match(docker.detail, /^not usable: docker: the Docker service is not running; start it/)
+  assert.doesNotMatch(bwrap.detail + docker.detail, /doctor/)
 })
 
 async function stun(t, port) {
@@ -129,7 +154,8 @@ test('doctor-direct: a router that changes ports, and blocked UDP, are told apar
   assert.match(changed.detail, /symmetric NAT/)
   const blocked = await checkDirect({ servers: [{ urls: 'stun:127.0.0.1:9' }], timeoutMs: 700 })
   assert.equal(blocked.level, WARN)
-  assert.match(blocked.detail, /UDP looks blocked/)
+  assert.match(blocked.detail, /UDP looks blocked\. A TURN server does not help here, since this program reaches it over UDP only/)
+  assert.match(changed.detail, /--turn or ~\/\.sharesies\/turn\.json/)
 })
 
 test('doctor-turn: only a granted relay counts, and no relay is a warning', async () => {

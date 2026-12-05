@@ -6,6 +6,8 @@ import { randomBytes } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
 import { spawnSync } from 'node:child_process'
 import { generateSecretKey, getPublicKey } from 'nostr-tools'
+import { WebSocket } from 'ws'
+import { plainText } from 'wireweave/terminal-filter'
 import { RelayPool } from 'wireweave'
 import { SANDBOX_KINDS, findSandbox } from './contain.js'
 import { ensureNodeDatachannelBinary } from './native.js'
@@ -124,10 +126,55 @@ export function checkSandboxes({ env = process.env, userHome = os.homedir(), nam
 
 export const defaultRelays = () => new RelayPool({}).urls
 
+const NETWORK_REASONS = {
+  ENOTFOUND: 'its name cannot be looked up',
+  EAI_AGAIN: 'its name cannot be looked up just now',
+  ECONNREFUSED: 'the connection was refused',
+  ECONNRESET: 'the connection was cut',
+  ETIMEDOUT: 'the connection timed out',
+  ENETUNREACH: 'this computer has no route to it'
+}
+
+const reasonOf = (err) => {
+  if (NETWORK_REASONS[err.code]) return NETWORK_REASONS[err.code]
+  if (/CERT|SIGNATURE/.test(err.code ?? '')) return 'its certificate is not trusted here, as behind a filtering proxy'
+  return plainText(String(err.message)).slice(0, 100)
+}
+
+function complaintOf(raw) {
+  let message
+  try {
+    message = JSON.parse(raw.toString())
+  } catch {
+    return null
+  }
+  if (!Array.isArray(message)) return null
+  const [type, , third, fourth] = message
+  if (type === 'OK' && third === false) return 'it refused to keep a message: ' + plainText(String(fourth)).slice(0, 100)
+  if (type === 'CLOSED') return 'it refused a question: ' + plainText(String(third)).slice(0, 100)
+  if (type === 'AUTH') return 'it asks to be signed in to, which sharesies does not do'
+  return null
+}
+
+function listening(heard, Base = WebSocket) {
+  return class extends Base {
+    constructor(url, ...rest) {
+      super(url, ...rest)
+      this.on?.('error', (err) => heard(url, reasonOf(err)))
+      this.on?.('message', (raw) => {
+        const complaint = complaintOf(raw)
+        if (complaint) heard(url, complaint)
+      })
+    }
+  }
+}
+
 export async function checkRelays(urls = defaultRelays(), { timeoutMs = TIMEOUT_MS, WebSocketImpl } = {}) {
+  const why = new Map()
+  const Watched = listening((url, reason) => why.set(url, reason), WebSocketImpl)
   const answers = await Promise.all(urls.map(async (url) => {
     if (!allowedRelay(url)) return false
-    const set = createRelaySet([url], { WebSocketImpl })
+    const set = createRelaySet([url], { WebSocketImpl: Watched })
     try {
       return (await set.probe([{ kinds: [0], authors: [getPublicKey(generateSecretKey())], limit: 1 }], timeoutMs)) === 1
     } catch {
@@ -137,11 +184,12 @@ export async function checkRelays(urls = defaultRelays(), { timeoutMs = TIMEOUT_
     }
   }))
   const reachable = urls.filter((_, i) => answers[i])
-  const each = urls.map((url, i) => result(answers[i] ? OK : WARN, 'relay ' + hostOf(url), answers[i] ? 'answers' : 'no answer'))
+  const silent = (url) => 'no answer' + (allowedRelay(url) ? ': ' + (why.get(url) ?? 'nothing came back in time') : ': sharesies uses wss addresses only')
+  const each = urls.map((url, i) => result(answers[i] ? OK : WARN, 'relay ' + hostOf(url), answers[i] ? 'answers' : silent(url)))
   const needed = Math.min(MIN_RELAYS, urls.length)
   const summary = reachable.length >= needed
     ? result(OK, 'relays', reachable.length + ' of ' + urls.length + ' answer')
-    : result(WARN, 'relays', reachable.length + ' of ' + urls.length + ' answer; browser guests and Zellous sharing are unlikely to work')
+    : result(WARN, 'relays', reachable.length + ' of ' + urls.length + ' answer; browser guests and Zellous sharing are unlikely to work. Check that this network lets you reach wss addresses, or name relays that answer with --relay and use them in Zellous')
   return { reachable, results: [...each, summary] }
 }
 
@@ -180,12 +228,16 @@ export async function checkPairing(reachable, { timeoutMs = PAIRING_MS, retryMs 
   const code = encodePairCode({ nonce, user: getPublicKey(owner), expiry, relays: relays.slice(0, 3) })
   const stop = new AbortController()
   const other = pretendZellous({ relays, owner, nonce, signal: stop.signal }).catch(() => {})
+  const refused = new Map()
+  const Watched = listening((url, reason) => refused.set(url, reason))
+  const complaints = () => [...refused].map(([url, reason]) => '. ' + hostOf(url) + ': ' + reason).join('')
   try {
-    const paired = await bounded(pairHost({ code, cap: 'terminal', label: 'doctor', scopes: ['view'], confirm: () => true, retryMs }), timeoutMs, 'pairing')
+    const paired = await bounded(pairHost({ code, cap: 'terminal', label: 'doctor', scopes: ['view'], confirm: () => true, retryMs, WebSocketImpl: Watched }), timeoutMs, 'pairing')
     paired.relays.close()
-    return result(OK, title, 'a test pairing with a stand-in for Zellous completed over your relays')
+    const done = 'a test pairing with a stand-in for Zellous completed over your relays'
+    return refused.size ? result(WARN, title, done + ', but not every relay played its part' + complaints()) : result(OK, title, done)
   } catch (err) {
-    return result(WARN, title, 'a test pairing over your relays did not complete: ' + err.message)
+    return result(WARN, title, 'a test pairing over your relays did not complete: ' + err.message + complaints() + '. Try again later, or name other relays with --relay and use them in Zellous')
   } finally {
     stop.abort()
     await other
@@ -254,8 +306,8 @@ export async function checkDirect({ servers = STUN_SERVERS, timeoutMs = TIMEOUT_
     socket.removeAllListeners('message')
     socket.close()
   }
-  if (!mapped.size) return result(WARN, title, 'no STUN server answered: outgoing UDP looks blocked, so browser guests need a TURN relay')
-  if (new Set(mapped.values()).size > 1) return result(WARN, title, 'your router gives each destination another port (symmetric NAT): direct connections will often fail and need a TURN relay')
+  if (!mapped.size) return result(WARN, title, 'no STUN server answered: outgoing UDP looks blocked. A TURN server does not help here, since this program reaches it over UDP only: allow outgoing UDP, or share from another network')
+  if (new Set(mapped.values()).size > 1) return result(WARN, title, 'your router gives each destination another port (symmetric NAT): direct connections will often fail and need a TURN relay. Set your own with --turn or ~/.sharesies/' + TURN_FILE + ', see Your own TURN server in the guide')
   if (mapped.size === 1) return result(OK, title, 'outgoing UDP works; only one STUN server answered, so the kind of NAT is unknown')
   return result(OK, title, 'outgoing UDP works and your router keeps one port for every destination, so direct connections are likely. Incoming blocks cannot be tested from here')
 }
@@ -311,10 +363,10 @@ export async function checkDht({ bootstrap, timeoutMs = 15000 } = {}) {
   const node = new DHT(bootstrap ? { bootstrap } : {})
   try {
     await bounded(node.fullyBootstrapped(), timeoutMs, 'joining HyperDHT')
-    if (!node.toArray().length) return result(FAIL, 'HyperDHT', 'no node answered: the join command will not work from this network')
+    if (!node.toArray().length) return result(FAIL, 'HyperDHT', 'no node answered: the join command will not work from this network. Allow outgoing UDP, or share from another network')
     return result(OK, 'HyperDHT', 'joined' + (node.firewalled ? '; you are behind a firewall or NAT, which hole punching usually crosses' : ''))
   } catch (err) {
-    return result(FAIL, 'HyperDHT', 'could not join, so the join command will not work from this network: ' + err.message)
+    return result(FAIL, 'HyperDHT', 'could not join, so the join command will not work from this network: ' + err.message + '. Allow outgoing UDP, or share from another network')
   } finally {
     await bounded(node.destroy(), 3000, 'leaving HyperDHT').catch(() => {})
   }

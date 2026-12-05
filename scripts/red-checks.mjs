@@ -240,7 +240,7 @@ const CHECKS = [
   ['doctor-sandbox-partial', 'src/doctor.js', 'if (!mine || !seen[name]) return { tested: false, leaks }', '', 'src/doctor.test.mjs', 'doctor-sandbox-partial:'],
   ['doctor-sandbox-clean', 'src/doctor.js', 'for (const file of [canary, target]) fs.rmSync(file, { force: true })', '', 'src/doctor.test.mjs', 'doctor-sandbox-real:'],
   ['doctor-relays', 'src/doctor.js', 'const needed = Math.min(MIN_RELAYS, urls.length)', 'const needed = 0', 'src/doctor.test.mjs', 'doctor-relays:'],
-  ['doctor-pairing', 'src/doctor.js', 'await bounded(pairHost({ code, cap: \'terminal\', label: \'doctor\', scopes: [\'view\'], confirm: () => true, retryMs }), timeoutMs, \'pairing\')', '{ relays: { close() {} } }', 'src/doctor.test.mjs', 'doctor-pairing-broken:'],
+  ['doctor-pairing', 'src/doctor.js', 'await bounded(pairHost({ code, cap: \'terminal\', label: \'doctor\', scopes: [\'view\'], confirm: () => true, retryMs, WebSocketImpl: Watched }), timeoutMs, \'pairing\')', '{ relays: { close() {} } }', 'src/doctor.test.mjs', 'doctor-pairing-broken:'],
   ['doctor-direct', 'src/doctor.js', 'if (new Set(mapped.values()).size > 1) return', 'if (false) return', 'src/doctor.test.mjs', 'doctor-direct:'],
   ['doctor-turn', 'src/doctor.js', 'if (works) return [binary, result(OK', 'if (true) return [binary, result(OK', 'src/doctor.test.mjs', 'doctor-turn:'],
   ['doctor-dht', 'src/doctor.js', 'return result(FAIL, \'HyperDHT\', \'could not join,', 'return result(OK, \'HyperDHT\', \'could not join,', 'src/doctor.test.mjs', 'doctor-dht:'],
@@ -431,6 +431,11 @@ const CHECKS = [
   ["refused-files","src/trouble.js","    if (!err?.code) throw err\n","    throw err\n","src/refusals.test.mjs","refused-files:"],
   ["refused-invite","src/client.js","  PEER_NOT_FOUND: 'no host answers to this invite: the share has ended, or the invite is old'\n","","src/refusals.test.mjs","refused-invite:"],
   ["refused-sandbox","src/contain.js","    const hint = hintFor(kind, why, image)\n","    const hint = null\n","src/refusals.test.mjs","refused-sandbox:"],
+  ["doctor-relay-why","src/doctor.js","      this.on?.('error', (err) => heard(url, reasonOf(err)))\n","","src/doctor.test.mjs","doctor-relays:"],
+  ["doctor-relay-refuses","src/doctor.js","        if (complaint) heard(url, complaint)\n","","src/doctor.test.mjs","doctor-relay-refuses:"],
+  ["doctor-relay-refuses-text","src/doctor.js","return 'it refused to keep a message: ' + plainText(String(fourth)).slice(0, 100)","return 'it refused to keep a message: ' + String(fourth)","src/doctor.test.mjs","doctor-relay-refuses:"],
+  ["doctor-sandbox-why","src/contain.js","    const hint = hintFor(kind, why, image)\n","    const hint = null\n","src/doctor.test.mjs","doctor-sandbox-why:"],
+  ["doctor-udp-blocked","src/doctor.js","A TURN server does not help here, since this program reaches it over UDP only: ","","src/doctor.test.mjs","doctor-direct:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 
