@@ -84,7 +84,7 @@ export async function runServer(opts = {}) {
   const audit = createAuditLog({
     file: opts.auditLog || path.join(stateDir(), 'audit.log'),
     includeContent: !!opts.auditContent,
-    onError: (err) => console.error('sharesies: audit log write failed: ' + err.message)
+    onError: (err) => console.error('sharesies: audit log write failed, so what follows is not recorded: ' + err.message + '. Free space or fix the file, and start the share again')
   })
   const command = resolveCommand(opts.command)
   const args = opts.args && opts.args.length ? opts.args : []
@@ -261,7 +261,7 @@ export async function runServer(opts = {}) {
       if (paired) {
         paired.relays.close()
         jail.cleanup()
-        throw new Error('the Zellous share could not start: ' + rtcError)
+        throw new Error('the Zellous share could not start: ' + rtcError + '. Check this computer with: ' + RUN_COMMAND + ' doctor . Then make a new code in Zellous')
       }
     }
   }
@@ -303,7 +303,7 @@ export async function runServer(opts = {}) {
   }
   if (opts.web && !rtc && !paired) {
     console.log('')
-    console.log('Browser access is unavailable: ' + rtcError)
+    console.log('Browser access is unavailable: ' + rtcError + '. The --connect command below still works; run ' + RUN_COMMAND + ' doctor to see why')
   }
   console.log('')
   if (allowsInput && !sandbox) console.log('Warning: whoever holds an input invite acts as you inside this app.')

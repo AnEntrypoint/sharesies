@@ -161,7 +161,7 @@ export async function runBot(opts = {}) {
     log: print
   })
   await new Promise((resolve, reject) => {
-    server.once('error', (err) => reject(withStatus(PASSING_LISTEN.has(err.code) ? RETRY : STOP, new Error('cannot listen on ' + listen.host + ':' + listen.port + ' (' + err.code + ')'))))
+    server.once('error', (err) => reject(withStatus(PASSING_LISTEN.has(err.code) ? RETRY : STOP, new Error('cannot listen on ' + listen.host + ':' + listen.port + ' (' + err.code + '): stop what already listens there, or name another address with --listen'))))
     server.listen(listen.port, listen.host, resolve)
   })
   const port = server.address().port

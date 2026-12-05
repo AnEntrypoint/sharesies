@@ -5,7 +5,7 @@ import { createHostConsole, takeKeyboard } from '../host-console.js'
 import { attachRtcTransport } from '../rtc-server.js'
 import { refuseProxy } from '../rtc-node.js'
 import { plainText } from 'wireweave/terminal-filter'
-import { VERSION } from '../version.js'
+import { RUN_COMMAND, VERSION } from '../version.js'
 import { pairHost } from '../zellous/pair.js'
 import { confirmOnTerminal, describeSubject } from '../zellous/prompts.js'
 import { createZellousHost } from '../zellous/host.js'
@@ -127,7 +127,7 @@ export async function runForward(opts) {
     })
   } catch (err) {
     paired.relays.close()
-    throw new Error('the forwarding share could not start: ' + (err?.message ?? err))
+    throw new Error('the forwarding share could not start: ' + (err?.message ?? err) + '. Check this computer with: ' + RUN_COMMAND + ' doctor . Then make a new code in Zellous')
   }
 
   audit.record('forward-start', { version: VERSION, port, label })

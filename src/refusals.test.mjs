@@ -9,7 +9,8 @@ import createTestnet from 'hyperdht/testnet.js'
 import DHT from 'hyperdht'
 import { connectSession } from './client.js'
 import { findSandbox } from './contain.js'
-import { encodePairCode } from './zellous/pairing.js'
+import { encodePairCode, parsePairCode } from './zellous/pairing.js'
+import { openDisk } from './store/disk.js'
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const posix = { skip: process.platform === 'win32', timeout: 60000 }
@@ -112,4 +113,17 @@ test('refused-sandbox: when no sandbox starts, the reason says what is missing a
   assert.match(refusal('bwrap: setting up uid map: Permission denied', 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock'), /through AppArmor.*do not lift the restriction.*Docker service is not running.*doctor/)
   assert.match(refusal('bwrap: No permissions to create a new namespace', 'permission denied while trying to connect to the Docker daemon socket'), /AppArmor.*your account may not use the Docker service/)
   assert.match(refusal('bwrap: something else', "Unable to find image 'debian:stable-slim' locally"), /bwrap: something else.*docker pull debian:stable-slim/)
+})
+
+test('refused-next-step: the refusals of a pairing code and of a store say what to do next', posix, (t) => {
+  const late = { nonce: Buffer.alloc(16, 1), user: '7e'.repeat(32), relays: [NOWHERE] }
+  assert.throws(() => parsePairCode(encodePairCode({ ...late, expiry: 10 })), /expired; make a new one in Zellous.*clock/)
+  assert.throws(() => parsePairCode(encodePairCode({ ...late, expiry: Math.floor(Date.now() / 1000) + 4000 })), /longer than 5 minutes: check the clock/)
+  assert.throws(() => parsePairCode(encodePairCode({ ...late, expiry: Math.floor(Date.now() / 1000) + 200, relays: ['ws://relay.example'] })), /uses wss addresses only/)
+  const dir = folder(t)
+  const store = path.join(dir, 'files')
+  openDisk(store)
+  fs.writeFileSync(path.join(store, 'index.json'), '{')
+  assert.throws(() => openDisk(store).index(), /cannot be read: .*Nothing was changed; restore that file from a copy, and keep the files beside it/)
+  assert.equal(fs.readFileSync(path.join(store, 'index.json'), 'utf8'), '{')
 })

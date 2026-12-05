@@ -31,7 +31,7 @@ const CHECKS = [
   ['escape-filter', 'node_modules/wireweave/src/terminal-filter.js', 'if (char === \'[\') begin(\'control\')\n    else if (STRING_OPENERS.has(char)) begin(\'string\')', 'if (char === \'[\') begin(\'control\')', 'src/e2e.test.mjs', 'escape-filter-cli'],
   ['escape-filter', 'src/client.js', '{ encoding: buffer, onmessage: filtered(onStdout) },', '{ encoding: buffer, onmessage: onStdout },', 'src/e2e.test.mjs', 'escape-filter-cli'],
   ['escape-filter', 'web/src/host-link.js', 'onOutput(filters[frame.type](frame.payload))', 'onOutput(frame.payload)', 'web/src/host-link.test.mjs', 'escape-filter-web'],
-  ['guest-timeout', 'src/client.js', "onLost(admitted ? 'the connection to the host was lost' : 'the host never answered (timed out or closed before letting you in)')", '', 'src/client-lost.test.mjs', 'guest-timeout: a guest whose connection drops'],
+  ['guest-timeout', 'src/client.js', "onLost(admitted ? 'the connection to the host was lost: run the same command again to rejoin' : 'the host never answered (timed out or closed before letting you in): ask whether the share is still running, and for a fresh invite')", '', 'src/client-lost.test.mjs', 'guest-timeout: a guest whose connection drops'],
   ['guest-timeout', 'src/client.js', `  silence = setTimeout(() => {
     finish()
     socket.destroy()
@@ -437,6 +437,7 @@ const CHECKS = [
   ["doctor-sandbox-why","src/contain.js","    const hint = hintFor(kind, why, image)\n","    const hint = null\n","src/doctor.test.mjs","doctor-sandbox-why:"],
   ["doctor-udp-blocked","src/doctor.js","A TURN server does not help here, since this program reaches it over UDP only: ","","src/doctor.test.mjs","doctor-direct:"],
   ["guide-quickstart","docs/guide.md","--sandbox --input bash","--input --danger-shell bash","src/guide.test.mjs","guide-quickstart:"],
+  ["refused-next-step","src/zellous/pairing.js",": check the clock of this computer, then make a new code in Zellous","","src/refusals.test.mjs","refused-next-step:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

@@ -15,7 +15,7 @@ const nap = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5
 
 function claim(dir) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-  if (!fs.lstatSync(dir).isDirectory()) throw new Error(dir + ' is not a directory of its own')
+  if (!fs.lstatSync(dir).isDirectory()) throw new Error(dir + ' is not a directory of its own: name a new or empty directory with --store-dir')
   const marker = path.join(dir, MARKER)
   if (!fs.existsSync(marker)) {
     if (fs.readdirSync(dir).length) throw new Error(dir + ' already holds files; give the store a new or empty directory')
@@ -25,7 +25,7 @@ function claim(dir) {
   for (const name of ['blobs', 'partial']) {
     const inner = path.join(dir, name)
     if (!fs.existsSync(inner)) fs.mkdirSync(inner, { mode: 0o700 })
-    if (!fs.lstatSync(inner).isDirectory()) throw new Error(inner + ' is not a directory of its own')
+    if (!fs.lstatSync(inner).isDirectory()) throw new Error(inner + ' is not a directory of its own: move it aside, or give the store a new directory with --store-dir')
   }
 }
 
@@ -49,7 +49,7 @@ export function openDisk(dir, { running = false, floor = FREE_FLOOR_BYTES, free 
       return { ...empty(), ...JSON.parse(fs.readFileSync(indexFile, 'utf8')) }
     } catch (err) {
       if (err.code === 'ENOENT') return empty()
-      throw new Error('the store index cannot be read: ' + indexFile)
+      throw new Error('the store index cannot be read: ' + indexFile + '. Nothing was changed; restore that file from a copy, and keep the files beside it')
     }
   }
 

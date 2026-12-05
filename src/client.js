@@ -131,7 +131,7 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
     clearTimeout(silence)
     try { socket.end() } catch {}
     if (exitCode === null && !told && !left) {
-      onLost(admitted ? 'the connection to the host was lost' : 'the host never answered (timed out or closed before letting you in)')
+      onLost(admitted ? 'the connection to the host was lost: run the same command again to rejoin' : 'the host never answered (timed out or closed before letting you in): ask whether the share is still running, and for a fresh invite')
     }
     onExit(exitCode)
   }

@@ -29,7 +29,7 @@ export function parsePairCode(text, { now = Date.now } = {}) {
   } catch {
     throw new Error('this is not a pairing code; copy the whole zpair1... text from Zellous')
   }
-  if (bytes.length < 54 || bytes[0] !== CODE_VERSION) throw new Error('unsupported pairing code version')
+  if (bytes.length < 54 || bytes[0] !== CODE_VERSION) throw new Error('unsupported pairing code version: make a new code in Zellous, and update sharesies if it is refused again')
   const nonce = bytes.subarray(1, 17)
   const user = bytes.subarray(17, 49).toString('hex')
   const expiry = bytes.readUInt32BE(49)
@@ -41,11 +41,11 @@ export function parsePairCode(text, { now = Date.now } = {}) {
     at += 1 + length
   }
   if (at !== bytes.length || relays.length < 1 || relays.length > 3 || !relays.every(allowedRelay)) {
-    throw new Error('the pairing code names no usable relay')
+    throw new Error('the pairing code names no usable relay: sharesies uses wss addresses only, so check the relays set in Zellous and make a new code')
   }
   const seconds = Math.floor(now() / 1000)
-  if (expiry <= seconds) throw new Error('the pairing code has expired; make a new one in Zellous')
-  if (expiry > seconds + PAIR_TTL_S + 60) throw new Error('the pairing code lives longer than 5 minutes')
+  if (expiry <= seconds) throw new Error('the pairing code has expired; make a new one in Zellous. If it was just made, check the clock of this computer')
+  if (expiry > seconds + PAIR_TTL_S + 60) throw new Error('the pairing code lives longer than 5 minutes: check the clock of this computer, then make a new code in Zellous')
   return { nonce, user, expiry, relays }
 }
 

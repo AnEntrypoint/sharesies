@@ -34,7 +34,7 @@ const ACTIONS = {
     print((gone ? 'deleted' : 'not held') + '; this store refuses those bytes from now on')
   },
   release(disk, hash, print) {
-    if (!disk.release(hash)) throw new Error('no such file is held')
+    if (!disk.release(hash)) throw new Error('no such file is held: see the hashes with sharesies store list')
     print('released')
   },
   approve(disk, who, print) {
