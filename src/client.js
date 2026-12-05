@@ -89,7 +89,7 @@ function opened(socket, timeoutMs) {
   ]).finally(() => clearTimeout(timer))
 }
 
-export async function connectSession(node, text, { onStdout, onStderr, onExit, onRole = () => {}, onNotice = () => {}, onLost = () => {}, connectTimeoutMs = CONNECT_TIMEOUT_MS }) {
+export async function connectSession(node, text, { onStdout, onStderr, onExit, onRole = () => {}, onNotice = () => {}, onLost = () => {}, connectTimeoutMs = CONNECT_TIMEOUT_MS, size = termSize() }) {
   const invite = parseInvite(text)
   if (!invite) throw new Error('not a sharesies invite: expected <seed>.<host key> as printed by the host. Copy the whole line after --connect')
   const { handshakeSpawn, resize } = await getProtocol()
@@ -153,7 +153,7 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
     ]
   })
 
-  channel.open({ command: '', args: [], ...termSize() })
+  channel.open({ command: '', args: [], ...size })
 
   socket.once('close', finish)
   silence = setTimeout(() => {

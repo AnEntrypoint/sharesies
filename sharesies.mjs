@@ -9,6 +9,7 @@ import { parseDuration } from './src/limits.js'
 import { SANDBOX_KINDS } from './src/contain.js'
 import { VERSION } from './src/version.js'
 import { runForward } from './src/forward/serve.js'
+import { runCheck } from './src/check.js'
 import { runDoctor } from './src/doctor.js'
 import { ensureNodeDatachannelBinary, packageDirectory } from './src/native.js'
 import { botCommand } from './src/bot/command.js'
@@ -116,6 +117,11 @@ CHECK THIS MACHINE BEFORE SHARING:
                                     HyperDHT, relays, pairing, WebRTC and TURN
   --offline                         Only the checks that use no network
   --relay <wss url>                 Check these relays instead (repeatable)
+
+CHECK A SHARE THAT IS RUNNING (on the computer that shares):
+  ${RUN_COMMAND} check <invite or link>
+                                    Joins it as a guest for a moment and says
+                                    what a guest gets, and what to fix
 
 JOIN (client, give this to a friend):
   ${RUN_COMMAND} --connect <invite>
@@ -235,12 +241,18 @@ async function main() {
   refuseProxy(args.rtcProxy)
   if (args.bootstrap?.some((node) => !/^[^\s]+:\d{1,5}$/.test(node))) throw new Error('--bootstrap needs host:port, for example 192.0.2.1:49737')
 
+  if (args.positionals[0] === 'check' && !args.app && !args.shell && !args.connect.length) {
+    if (args.positionals.length !== 2 || args.pair !== undefined || args.offline) throw new Error('check takes one invite or link, and --audit-log, --relay, --bootstrap, --turn and --turn-config; to share a program named check use --app check')
+    const { failed } = await runCheck(args.positionals[1], { auditLog: args.auditLog, relays: args.checkRelays, bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })
+    process.exit(failed ? 1 : 0)
+  }
+
   if (args.positionals[0] === 'doctor' && !args.app && !args.shell && !args.connect.length) {
     if (args.positionals.length > 1 || args.pair !== undefined) throw new Error('doctor takes only --offline, --relay, --turn, --turn-config and --bootstrap; to share a program named doctor use --app doctor')
     const { failed } = await runDoctor({ offline: args.offline, relays: args.checkRelays, bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })
     process.exit(failed ? 1 : 0)
   }
-  if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to: ' + RUN_COMMAND + ' doctor')
+  if (args.offline || args.checkRelays) throw new Error('--offline belongs to doctor, and --relay to doctor and check: ' + RUN_COMMAND + ' doctor')
 
   if (args.positionals[0] === 'webrtc-binary' && !args.app && !args.shell && !args.connect.length) {
     if (args.positionals.length > 1) throw new Error('webrtc-binary takes nothing else; to share a program named webrtc-binary use --app webrtc-binary')

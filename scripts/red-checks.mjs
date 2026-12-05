@@ -469,7 +469,14 @@ const CHECKS = [
   ["refused-next-step","src/zellous/pairing.js",": check the clock of this computer, then make a new code in Zellous","","src/refusals.test.mjs","refused-next-step:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"],
   ["guide-start","web/src/client.js","setStatus('Finding host…', 'info')","setStatus('Looking', 'info')","src/guide.test.mjs","guide-start:"],
-  ["guide-start","docs/guide.md",".tgz --web --shell\n",".tgz --web --input --shell\n","src/guide.test.mjs","guide-start:"]
+  ["guide-start","docs/guide.md",".tgz --web --shell\n",".tgz --web --input --shell\n","src/guide.test.mjs","guide-start:"],
+  ["check-watch","src/check.js","(invite ? line.split(invite.seed).join('(hidden)') : line)","line","src/check.test.mjs","check-watch:"],
+  ["check-typing","src/check.js","      size: { width: 0, height: 0 },\n","","src/check.test.mjs","check-typing:"],
+  ["check-typing","src/check.js","} else if (typing.length) {","} else if (!typing.length) {","src/check.test.mjs","check-typing:"],
+  ["check-link","src/check.js","now() - (contentOf(event)?.ts ?? 0) < PRESENCE_MS && ","","src/check.test.mjs","check-link:"],
+  ["check-log","src/check.js","found.push(left > 0\n","found.push(true\n","src/check.test.mjs","check-log:"],
+  ["check-words","src/check.js","if (seen.notice) return [result(FAIL, ","if (seen.notice) return [result(WARN, ","src/check.test.mjs","check-words:"],
+  ["check-command","sharesies.mjs","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(failed ? 1 : 0)\n  }\n\n  if (args.positionals[0] === 'doctor'","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(0)\n  }\n\n  if (args.positionals[0] === 'doctor'","src/check.test.mjs","check-command:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2), (file) => fs.readFileSync(root + file, 'utf8'))

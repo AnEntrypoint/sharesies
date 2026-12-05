@@ -12,6 +12,7 @@
     "sharesies.mjs",
     "index.js",
     "src/*.js",
+    "web/src/host-link.js",
     "src/zellous/*.js",
     "src/forward/*.js",
     "src/bot/*.js",

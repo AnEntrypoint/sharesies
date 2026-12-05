@@ -55,6 +55,11 @@ after the share ended. The `npx github:` command without `git` stops with
 `spawn git ENOENT`. Nobody who is not a developer has read the page, and it was not
 walked on Windows or macOS.
 
+For 2.0.19: `sharesies check <invite>` (`check-watch`, `check-typing`, `check-gone`,
+`check-link`, `check-log`, `check-words`, `check-command`). The release adds
+`web/src/host-link.js` to the file, and the guide's check section needs the printed
+command then. Not tried: Windows, macOS, a share on another computer.
+
 Passed for 2.0.18:
 
 - The sealed claim of Zellous guests and the `wireweave` pin of 0d1ad80: witnesses

@@ -166,6 +166,8 @@
 - Hosts publish no goodbye (`leaveUnannounced`): guests on a `wireweave` before
   a391f7b act on an older `leave` after a newer `join`. The `startRelays` relays keep
   every version of a replaceable event, which a real relay does not.
+- A terminal guest with an input invite resizes the shared terminal with the size
+  in its opening message; `check` sends 0 by 0.
 - WebRTC room ids are public on relays. Never treat knowing one as authority.
 - The PTY command is wrapped in `sh -c` that reopens the terminal, otherwise
   Ctrl+C never becomes SIGINT in shared shells.

@@ -290,6 +290,26 @@ the whole share**; it is not passed to the program.
 To remove someone for good, use `x`. If you started with `--key`, the same
 invites work again the next time you start; change the key to retire them.
 
+### Check a share while it runs
+
+From 2.0.19. In a second terminal on the same computer, give the command you
+started with the word `check` and an invite, or a link in quotes:
+
+```
+sharesies check "<invite or link>"
+```
+
+It reads what the audit log says of that share (until when it runs, which invites
+can type, which sandbox, whether anything is asked of you), tries that sandbox
+again, asks the relays whether a link can be found, **joins as a guest** for a
+moment and says what a guest gets, and looks at your network. Each line is `ok`,
+`warn` or `fail`, with what to do. It prints neither the invite nor your screen, types
+nothing, and shows up in your list of guests and your log. It runs on your
+computer, so it cannot show that a person elsewhere gets in. If the share was
+started with `--audit-log`, name the same file. Others who use your computer can
+read the commands you run, and the invite is in this one. A Zellous share has no
+invite, so there is nothing to give it.
+
 ### What your guest does
 
 They run the command you sent, which needs Node.js and git; someone without git can
