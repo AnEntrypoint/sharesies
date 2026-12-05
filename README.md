@@ -242,10 +242,11 @@ npx github:AnEntrypoint/sharesies#v2.0.14 --web --rtc-udp-mux htop
 # the default — don't combine it with running two sharesies --web instances
 # on the same host.
 
-npx github:AnEntrypoint/sharesies#v2.0.14 --web --rtc-proxy socks5://user:pass@proxyhost:1080 htop
-# route WebRTC ICE through a SOCKS5/HTTP proxy — for networks that block
-# direct UDP/TCP egress entirely
 ```
+
+There is no proxy support. `--rtc-proxy` is refused: the WebRTC library sends
+nothing to a proxy, and up to 2.0.14 a share given one connected directly without
+saying so.
 
 The server logs how each browser peer actually connected:
 

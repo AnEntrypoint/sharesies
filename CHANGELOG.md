@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`--rtc-proxy` is now refused.** The WebRTC library sends nothing to a proxy:
+  up to 2.0.14 a share given one connected directly, showing guests and relays the
+  address the proxy was meant to hide, without saying so.
 - A paired share and a store hold one connection to each relay instead of two.
 - Zellous now also lets people type into a program shared with `--input
   --danger-shell` and no sandbox, and warns them. Guide and help say so, and the

@@ -256,7 +256,7 @@ const CHECKS = [
   ['turn-app', 'src/sandbox.js', '    if (fold(name).startsWith(WITHHELD_PREFIX)) continue\n', '', 'src/turn-setting.test.mjs', 'turn-app:'],
   ['turn-flag-quote', 'sharesies.mjs', 'const flag = a.split(\'=\')[0]', 'const flag = a', 'src/turn-setting.test.mjs', 'turn-cli:'],
   ['turn-needs-web', 'sharesies.mjs', 'if ((args.turn || args.turnConfig) && !browserReachable) throw', 'if (false) throw', 'src/turn-setting.test.mjs', 'turn-cli:'],
-  ['turn-library-quote', 'src/rtc-node.js', '    } catch {\n      throw new Error(\'the WebRTC library refused the connection settings; check the TURN and proxy settings\')', '    } catch (err) {\n      throw new Error(\'the WebRTC library refused the connection settings: \' + err.message)', 'src/turn-setting.test.mjs', 'turn-refused-settings:'],
+  ['turn-library-quote', 'src/rtc-node.js', '    } catch {\n      throw new Error(\'the WebRTC library refused the connection settings; check the TURN settings\')', '    } catch (err) {\n      throw new Error(\'the WebRTC library refused the connection settings: \' + err.message)', 'src/turn-setting.test.mjs', 'turn-refused-settings:'],
   ['turn-servers', 'src/turn.js', 'return [...STUN_SERVERS, turnServer(own)]', 'return [turnServer(own)]', 'src/turn-setting.test.mjs', 'turn-servers:'],
   ['turn-granted', 'src/doctor.js', 'checkTurn({ own = null, servers = own ? [turnServer(own)] : STUN_SERVERS', 'checkTurn({ own = null, servers = STUN_SERVERS', 'src/turn-setting.test.mjs', 'turn-granted:'],
   ['turn-share', 'sharesies.mjs', '    return { iceServers: hostIceServers(own) }', '    return {}', 'src/zellous/turn-share.test.mjs', 'turn-share:'],
@@ -417,6 +417,10 @@ const CHECKS = [
   ["priv-dht-lookup","src/server.js","await server?.listen(keyPair)","await 0","src/privacy.test.mjs","priv-dht-lookup:"],
   ["one-line-deflate","src/zellous/shared-sockets.js","new WebSocketImpl(url), members","new WebSocketImpl(url, { perMessageDeflate: false }), members","src/zellous/shared-sockets.test.mjs","one-line-deflate:"],
   ["one-line-deflate-policy","src/zellous/relays.js","{ maxPayload: MAX_MESSAGE_BYTES }","{ maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false }","src/zellous/shared-sockets.test.mjs","one-line-deflate:"],
+  ["flag-proxy","src/rtc-node.js","if (proxy !== undefined && proxy !== null) throw new Error(NO_PROXY)","","src/flags.test.mjs","flag-proxy:"],
+  ["proxy-ignored","src/proxy-ignored.test.mjs","const through = new ndc.PeerConnection('through', { iceServers: [], proxyServer: { type, ip: '127.0.0.1', port: proxy.port } })","const through = new ndc.PeerConnection('through', { iceServers: ['stun:127.0.0.1:' + proxy.port] })","src/proxy-ignored.test.mjs","proxy-ignored:"],
+  ["flag-port-range","src/rtc-node.js","    if (portRangeBegin != null) nativeConfig.portRangeBegin = portRangeBegin\n    if (portRangeEnd != null) nativeConfig.portRangeEnd = portRangeEnd\n","","src/flags.test.mjs","flag-port-range:"],
+  ["flag-udp-mux","src/rtc-node.js","    if (udpMux) nativeConfig.enableIceUdpMux = true\n","","src/flags.test.mjs","flag-udp-mux:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

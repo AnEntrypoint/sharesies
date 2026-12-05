@@ -11,6 +11,7 @@ import { deriveKeyPair } from './keys.js'
 import { getProtocol } from './protocol.js'
 import { createSharedSession, ROLES } from './session.js'
 import { attachRtcTransport } from './rtc-server.js'
+import { refuseProxy } from './rtc-node.js'
 import { createAccess, defaultGrants, parseGrant } from './access.js'
 import { createAuditLog } from './audit.js'
 import { createHostIdentity, masterKey, stateDir } from './identity.js'
@@ -50,6 +51,7 @@ export async function runServer(opts = {}) {
   if (!opts.command) {
     throw new Error('runServer requires opts.command — the specific app to share')
   }
+  refuseProxy(opts.rtcProxy)
   const extra = (opts.invites || []).map((g) => (typeof g === 'string' ? parseGrant(g) : g))
   const pairing = opts.pair ?? null
   if (pairing && (extra.length || opts.key || opts.seed)) throw new Error('--pair takes access from Zellous grants; drop --invite and --key')
@@ -246,7 +248,6 @@ export async function runServer(opts = {}) {
         iceServers: opts.iceServers,
         portRangeBegin: opts.rtcPortRangeBegin,
         portRangeEnd: opts.rtcPortRangeEnd,
-        proxy: opts.rtcProxy,
         udpMux: opts.rtcUdpMux,
         onPeerConnected: (peerPubkey, desc) => {
           const path = desc.relayed ? 'via TURN relay' : `direct (${desc.localType}/${desc.remoteType})`

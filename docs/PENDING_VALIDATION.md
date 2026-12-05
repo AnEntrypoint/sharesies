@@ -2,6 +2,9 @@
 
 Since 2.0.14, not released:
 
+- `--rtc-proxy` refused, port range and mux witnessed: `flag-proxy`, `proxy-ignored`,
+  `flag-port-range`, `flag-udp-mux`, red checks of the same names. The red check
+  `proxy-ignored` shows only that the listener hears what is sent to it.
 - `idle-reads.md`, what is left of the paged read (a note, with measurements on
   public relays); witness `one-line-deflate`, red checks `one-line-deflate` and
   `one-line-deflate-policy`.

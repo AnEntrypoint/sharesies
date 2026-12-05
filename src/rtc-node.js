@@ -12,12 +12,17 @@
 // own OS/network stack is usually more permissive. So the Node side goes
 // further than just running a polyfilled RTCPeerConnection: it constructs
 // node-datachannel's native peer directly and wraps it, unlocking ICE/UDP
-// port muxing, a fixed port range for port-forwarded firewalls, and
-// SOCKS5/HTTP proxy passthrough for networks that block direct UDP/TCP —
+// port muxing and a fixed port range for port-forwarded firewalls,
 // none of which the plain W3C polyfill surface exposes.
 
 import { ensureNodeDatachannelBinary } from './native.js'
 import { STUN_SERVERS } from './stun.js'
+
+const NO_PROXY = '--rtc-proxy (SDK: rtcProxy) is refused: the WebRTC library sends nothing to a proxy and would connect directly'
+
+export function refuseProxy(proxy) {
+  if (proxy !== undefined && proxy !== null) throw new Error(NO_PROXY)
+}
 
 let installed = false
 
@@ -70,7 +75,7 @@ export function nativeIceServers(servers = []) {
   }))
 }
 
-export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, proxy, udpMux = false, PeerConnection, PolyfillRTCPeerConnection }) {
+export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, udpMux = false, PeerConnection, PolyfillRTCPeerConnection }) {
   return (config) => {
     const nativeConfig = {
       iceServers: nativeIceServers(config.iceServers)
@@ -78,12 +83,11 @@ export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, 
     if (udpMux) nativeConfig.enableIceUdpMux = true
     if (portRangeBegin != null) nativeConfig.portRangeBegin = portRangeBegin
     if (portRangeEnd != null) nativeConfig.portRangeEnd = portRangeEnd
-    if (proxy) nativeConfig.proxyServer = proxy
     let nativePc
     try {
       nativePc = new PeerConnection('sharesies-peer-' + Math.random().toString(36).slice(2), nativeConfig)
     } catch {
-      throw new Error('the WebRTC library refused the connection settings; check the TURN and proxy settings')
+      throw new Error('the WebRTC library refused the connection settings; check the TURN settings')
     }
     return closingAfterItsChannels(new PolyfillRTCPeerConnection({ peerConnection: nativePc }))
   }
@@ -116,7 +120,7 @@ export function describeSelectedCandidatePair(pc) {
 // (ephemeral signing identity) and DataSession (the actual RTCDataChannel).
 // The full createWireweave() also wires up chat/channels/roles/servers, which
 // sharesies has no use for.
-export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, proxy, udpMux = false, signalingSeed, relays, iceServers = STUN_SERVERS, sockets } = {}) {
+export async function createRtcTransport({ namespace = 'sharesies', portRangeBegin, portRangeEnd, udpMux = false, signalingSeed, relays, iceServers = STUN_SERVERS, sockets } = {}) {
   await installRtcGlobals()
   const [
     { RelayPool, NostrAuth, createDataSession, createFSM },
@@ -144,7 +148,7 @@ export async function createRtcTransport({ namespace = 'sharesies', portRangeBeg
 
   const fsm = createFSM(XState)
   const createPeerConnection = makeNativePeerConnectionFactory({
-    portRangeBegin, portRangeEnd, proxy, udpMux,
+    portRangeBegin, portRangeEnd, udpMux,
     PeerConnection: ndc.PeerConnection,
     PolyfillRTCPeerConnection
   })

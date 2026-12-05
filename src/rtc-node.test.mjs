@@ -57,17 +57,6 @@ test('portRangeBegin/portRangeEnd are forwarded only when supplied', () => {
   assert.equal('portRangeBegin' in calls[1].config, false)
 })
 
-test('proxy config is forwarded as proxyServer only when supplied', () => {
-  const { MockPeerConnection, calls } = mockNativeCtor()
-  class MockPolyfillRTCPeerConnection { constructor() {} }
-  const proxy = { type: 'Socks5', ip: '127.0.0.1', port: 1080 }
-  const withProxy = makeNativePeerConnectionFactory({ proxy, PeerConnection: MockPeerConnection, PolyfillRTCPeerConnection: MockPolyfillRTCPeerConnection })
-
-  withProxy({ iceServers: [] })
-
-  assert.deepEqual(calls[0].config.proxyServer, proxy)
-})
-
 test('describeSelectedCandidatePair returns null when no pair is selected yet', () => {
   const pc = { selectedCandidatePair: () => null }
   assert.equal(describeSelectedCandidatePair(pc), null)

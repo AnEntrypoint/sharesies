@@ -2,6 +2,7 @@
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { runServer, defaultShell, RUN_COMMAND } from './src/server.js'
+import { refuseProxy } from './src/rtc-node.js'
 import { runClient } from './src/client.js'
 import { parseGrant } from './src/access.js'
 import { parseDuration } from './src/limits.js'
@@ -107,9 +108,8 @@ WEBRTC NAT-TRAVERSAL TUNING (only with --web):
   --turn-config <file>              Or read url, username and password from a
                                      JSON file only you can read (default, if
                                      present: ~/.sharesies/turn.json)
-  --rtc-proxy <socks5|http>://host:port
-                                     Route WebRTC ICE through a proxy, for
-                                     networks that block direct UDP/TCP
+  --rtc-proxy <url>                  Refused: the WebRTC library sends nothing to a
+                                     proxy, so no proxy can be used
 
 CHECK THIS MACHINE BEFORE SHARING:
   ${RUN_COMMAND} doctor              Node, sandboxes and whether they isolate,
@@ -135,24 +135,6 @@ Notes:
     Guests with input act as you inside the app.
   - No ports, no servers, no firewall config. End-to-end encrypted.
 `
-
-// "socks5://user:pass@host:port" or "http://host:port" -> node-datachannel's
-// ProxyServer shape ({ type, ip, port, username?, password? }).
-function parseProxyUrl(input) {
-  let url
-  try {
-    url = new URL(input)
-  } catch {
-    throw new Error('--rtc-proxy: not a valid URL; it looks like socks5://host:port')
-  }
-  const type = url.protocol === 'socks5:' ? 'Socks5' : url.protocol === 'http:' ? 'Http' : null
-  if (!type) throw new Error(`--rtc-proxy: unsupported scheme "${url.protocol}" (use socks5:// or http://)`)
-  if (!url.hostname || !url.port) throw new Error('--rtc-proxy: the URL must include a host and a port')
-  const proxy = { type, ip: url.hostname, port: Number(url.port) }
-  if (url.username) proxy.username = decodeURIComponent(url.username)
-  if (url.password) proxy.password = decodeURIComponent(url.password)
-  return proxy
-}
 
 function parsePortRange(input) {
   const m = /^(\d+)-(\d+)$/.exec(input || '')
@@ -214,7 +196,7 @@ const VALUES = {
   '--audit-log': (out, v) => { out.auditLog = v },
   '--web-base': (out, v) => { out.webBase = v },
   '--rtc-port-range': (out, v) => Object.assign(out, parsePortRange(v)),
-  '--rtc-proxy': (out, v) => { out.rtcProxy = parseProxyUrl(v) }
+  '--rtc-proxy': (out, v) => { out.rtcProxy = v }
 }
 
 export function parseArgs(argv) {
@@ -249,6 +231,8 @@ async function main() {
     process.stdout.write(VERSION + '\n')
     return
   }
+
+  refuseProxy(args.rtcProxy)
 
   if (args.positionals[0] === 'doctor' && !args.app && !args.shell && !args.connect.length) {
     if (args.positionals.length > 1 || args.pair !== undefined) throw new Error('doctor takes only --offline, --relay, --turn, --turn-config and --bootstrap; to share a program named doctor use --app doctor')

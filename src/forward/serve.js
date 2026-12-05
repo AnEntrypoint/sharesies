@@ -3,6 +3,7 @@ import { createAuditLog } from '../audit.js'
 import { stateDir } from '../identity.js'
 import { createHostConsole, takeKeyboard } from '../host-console.js'
 import { attachRtcTransport } from '../rtc-server.js'
+import { refuseProxy } from '../rtc-node.js'
 import { plainText } from 'wireweave/terminal-filter'
 import { VERSION } from '../version.js'
 import { pairHost } from '../zellous/pair.js'
@@ -22,6 +23,7 @@ const DEFAULT_ICE = [{ urls: 'stun:stun.l.google.com:19302' }]
 const DEFAULT_ANCESTORS = "'self' https://anentrypoint.github.io"
 
 export async function runForward(opts) {
+  refuseProxy(opts.rtcProxy)
   if (!opts.pair) throw new Error('forwarding is shared only through Zellous: add --pair <code>')
   if (opts.command || opts.input || opts.invites?.length || opts.key) throw new Error('--forward shares one local port and nothing else; drop the app, --input, --invite and --key')
   const port = checkPort(Number(opts.forward), { sensitive: !!opts.forwardSensitive })

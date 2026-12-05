@@ -1,12 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import os from 'node:os'
 import path from 'node:path'
 import createTestnet from 'hyperdht/testnet.js'
 import { parseArgs } from '../sharesies.mjs'
 import { runServer } from './server.js'
 import { startRelays } from './zellous/fixtures.mjs'
+import { until } from './zellous/live-fixtures.mjs'
+import { runForward } from './forward/serve.js'
+import { createRtcTransport } from './rtc-node.js'
+import { restrictPeers } from './rtc-peers.js'
+import { parseInvite, roomForHost } from './invite.js'
+import { createHostLink } from '../web/src/host-link.js'
 
 async function shared(t, words, extra = {}) {
   const testnet = await createTestnet(3)
@@ -56,4 +64,50 @@ test('flag-web-base: browser links are printed under the address given on the co
   const links = said.filter((line) => line.trim().startsWith('https://'))
   assert.ok(links.length, said.join('\n'))
   for (const link of links) assert.match(link.trim(), /^https:\/\/mine\.example\/join\/#/)
+})
+
+test('flag-proxy: a proxy is refused however sharesies is started, since nothing would go through it', async () => {
+  const given = ['--rtc-proxy', 'socks5://someone:hidden-word@127.0.0.1:1']
+  const { connect, positionals, app, shell, help, version, ...options } = parseArgs(given)
+  await assert.rejects(runServer({ ...options, command: 'cat', web: true }), /is refused/)
+  await assert.rejects(runForward({ ...options, forward: '3000', pair: 'zpair1x' }), /is refused/)
+  const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
+  for (const words of [['cat'], ['bot'], ['--connect', 'a'.repeat(64)]]) {
+    const run = spawnSync(process.execPath, [entry, ...given, ...words], { encoding: 'utf8', timeout: 20000 })
+    assert.equal(run.status === 0, false, words.join(' '))
+    assert.match(run.stderr, /is refused/, words.join(' '))
+    assert.doesNotMatch(run.stderr + run.stdout, /hidden-word/)
+  }
+})
+
+async function candidatePorts(t, words, guests) {
+  const net = await startRelays(1)
+  t.after(() => net.close())
+  const { start, log } = await shared(t, () => ['--web', ...words], { relays: net.urls })
+  const host = await start(['cat'])
+  const { seed, hostKey } = parseInvite(host.invites[0].webUrl.split('#')[1])
+  for (let n = 0; n < guests; n += 1) {
+    const { session, relayPool, auth } = await createRtcTransport({ relays: net.urls, iceServers: [] })
+    t.after(() => relayPool.disconnect())
+    restrictPeers(session, (peer) => peer === hostKey)
+    const roles = []
+    createHostLink({ session, invite: { seed, hostKey }, guestKey: auth.pubkey, onOutput() {}, onRole: (role) => roles.push(role), onResize() {}, onExit() {}, onNotice() {} })
+    await session.connect(await roomForHost(hostKey), { displayName: 'guest' })
+    await until(() => roles.length, 'guest ' + (n + 1) + ' admitted', 30000)
+  }
+  const ports = net.relays[0].events.filter((event) => event.pubkey === hostKey).flatMap((event) => [...event.content.matchAll(/ (\d+) typ host/g)].map((match) => Number(match[1])))
+  log.mock.restore()
+  return ports
+}
+
+test('flag-port-range: the ports a browser is offered lie in the range given on the command line', { skip: process.platform === 'win32', timeout: 60000 }, async (t) => {
+  const ports = await candidatePorts(t, ['--rtc-port-range', '41830-41837'], 2)
+  assert.ok(ports.length >= 2, 'ports ' + ports)
+  for (const port of ports) assert.ok(port >= 41830 && port <= 41837, 'port ' + port)
+})
+
+test('flag-udp-mux: with the flag every browser is offered the same port', { skip: process.platform === 'win32', timeout: 60000 }, async (t) => {
+  const ports = await candidatePorts(t, ['--rtc-udp-mux', '--rtc-port-range', '41840-41847'], 3)
+  assert.ok(ports.length >= 3, 'ports ' + ports)
+  assert.equal(new Set(ports).size, 1, 'ports ' + ports)
 })

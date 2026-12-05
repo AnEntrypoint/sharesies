@@ -3,7 +3,9 @@
 Host side inventory, taken on 070fa46. "Witness" is a test name; each has a red
 check of the same name in `scripts/red-checks.mjs` unless the row says otherwise.
 "Not tried" marks what follows from a protocol or a library and no test of ours
-shows. Nothing in the option column is built.
+shows. Nothing in the option column is built. A proxy is not among today's options:
+`--rtc-proxy` sent nothing to the proxy up to 2.0.14 and is now refused
+(`proxy-ignored`, `flag-proxy`).
 
 ## Anyone who reads the relays
 
