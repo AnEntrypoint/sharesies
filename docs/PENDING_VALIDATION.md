@@ -11,7 +11,9 @@ on all four (47477760041). The file is printed. The live page with a real bubble
 failed once (47477755777): the page's share dialog did not appear within 30 s at the
 second pairing, before sharesies was started. The same check from this host against
 the page deployed at 04:22Z, with the program installed from the release file: 89
-ok, pass. Run again on a hosted runner (47478893390), not yet read.
+ok, pass. Run again on a hosted runner (47478893390): pass, the typist did not find a file
+outside the working directory. Why the first run's dialog did not appear is not
+established.
 
 Passed for 2.0.15:
 
