@@ -50,7 +50,7 @@ the HMAC-SHA256, under the invite seed as the AUTH frame uses it, of
 | --- | --- | --- |
 | No invite | Fill the 32 places with fresh keys | Guests without a proof wait, as now. Guests with one are taken |
 | No invite | Send proofs that are wrong | Counted as without. Each costs the host one HMAC per live invite, beside the signature check every announcement already costs |
-| No invite | Send again a guest's announcement kept by a relay | At most that guest's own key takes a place, once for each time it is stale for the host; three stalls ban the key |
+| No invite | Send again a guest's announcement kept by a relay | That guest's own key takes a place if it holds none; three stalls ban the key |
 | Holds a live invite (or it leaked) | Fill the 8 held places with fresh keys, a little over one every 2 s | Guests of every invite wait again. The audit log names the invite; revoke it |
 | Anyone | Fill the relays, or make the host verify signatures without end | Not touched by this |
 | Anyone | Grow the list of names `wireweave` keeps for a room | Not touched; not measured |
