@@ -24,6 +24,14 @@ export function readInvite(text) {
   return invite && { ...invite, text: body, link: !!link }
 }
 
+const parsed = (line) => {
+  try {
+    return JSON.parse(line)
+  } catch {
+    return null
+  }
+}
+
 export function shareInLog(file, hostKey) {
   let text
   try {
@@ -33,14 +41,10 @@ export function shareInLog(file, hostKey) {
   }
   const lines = text.split('\n')
   for (let at = lines.length - 1; at >= 0; at -= 1) {
-    if (!lines[at].includes(hostKey)) continue
-    let record
-    try {
-      record = JSON.parse(lines[at])
-    } catch {
-      continue
-    }
-    if (record.event === 'session-start' && (record.host === hostKey || record.webHost === hostKey)) return { record, web: record.webHost === hostKey }
+    const record = lines[at].includes(hostKey) ? parsed(lines[at]) : null
+    if (record?.event !== 'session-start' || (record.host !== hostKey && record.webHost !== hostKey)) continue
+    const end = lines.slice(at + 1).map((line) => (line.includes('"session-end"') ? parsed(line) : null)).find((one) => one?.host === record.host)
+    return { record, web: record.webHost === hostKey, stopped: end?.at ?? null }
   }
   return {}
 }
@@ -50,7 +54,7 @@ const span = (ms) => {
   return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min'
 }
 
-export function aboutShare({ record, unread }, file, { now = Date.now(), sandboxes = checkSandboxes } = {}) {
+export function aboutShare({ record, unread, stopped }, file, { now = Date.now(), sandboxes = checkSandboxes } = {}) {
   if (!record) {
     return [result(WARN, 'your share', (unread ? 'the log ' + file + ' could not be read (' + unread + ')' : 'the log ' + file + ' holds no share with this invite') + ', so its sandbox and end time are unknown. Run check on the computer that shares, as the same user, with the --audit-log or SHARESIES_HOME the share had')]
   }
@@ -58,9 +62,12 @@ export function aboutShare({ record, unread }, file, { now = Date.now(), sandbox
   const typing = invites.filter((invite) => invite.role === 'input').map((invite) => invite.name)
   const left = Date.parse(record.expiresAt) - now
   const found = [result(OK, 'your share', record.app + ', started ' + record.at + ' by sharesies ' + record.version + (record.version === VERSION ? '' : ' (this check is ' + VERSION + ')'))]
-  found.push(left > 0
-    ? result(OK, 'end', 'sharing stops by itself at ' + record.expiresAt + ', in ' + span(left))
-    : result(FAIL, 'end', 'sharing ran out at ' + record.expiresAt + ': start again and send the new invite'))
+  if (stopped) found.push(result(FAIL, 'end', 'the log says this share stopped at ' + stopped + ': start again and send the new invite'))
+  else {
+    found.push(left > 0
+      ? result(OK, 'end', 'sharing stops by itself at ' + record.expiresAt + ', in ' + span(left))
+      : result(FAIL, 'end', 'sharing ran out at ' + record.expiresAt + ': start again and send the new invite'))
+  }
   found.push(result(OK, 'invites', invites.length ? invites.map((invite) => invite.name + (invite.role === 'input' ? ' (CAN TYPE)' : ' (watch only)')).join(', ') : 'none: access is given in Zellous'))
   if (record.sandbox) {
     const tried = sandboxes().find((entry) => entry.title === 'sandbox ' + record.sandbox)

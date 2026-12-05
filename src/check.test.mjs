@@ -92,9 +92,11 @@ test('check-gone: a cancelled invite, a share that has stopped and text that is 
   const cancelled = await check(invite, { timeoutMs: 8000 })
   assert.equal(line(cancelled, 'a guest').level, 'fail', said.join('\n'))
   assert.match(line(cancelled, 'a guest').detail, /could not get in: .*ask for a fresh invite|turned away/)
+  assert.equal(line(cancelled, 'end').level, 'ok')
   await host.stop()
   const stopped = await check(invite, { timeoutMs: 8000 })
   assert.equal(line(stopped, 'a guest').level, 'fail')
+  assert.match(line(stopped, 'end').detail, /the log says this share stopped at .*start again/)
   assert.ok(cancelled.failed && stopped.failed)
   secretFree(said, invite)
   const nonsense = []

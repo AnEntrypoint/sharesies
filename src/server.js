@@ -374,7 +374,7 @@ export async function runServer(opts = {}) {
     } catch {}
     const leftBehind = jail.cleanup()
     if (leftBehind) console.log('sharesies: files the app left are in ' + leftBehind)
-    audit.record('session-end', { code })
+    audit.record('session-end', { code, host: hostKey })
   }
 
   async function shutdown(code = 0) {

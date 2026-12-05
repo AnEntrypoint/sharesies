@@ -476,7 +476,8 @@ const CHECKS = [
   ["check-link","src/check.js","now() - (contentOf(event)?.ts ?? 0) < PRESENCE_MS && ","","src/check.test.mjs","check-link:"],
   ["check-log","src/check.js","found.push(left > 0\n","found.push(true\n","src/check.test.mjs","check-log:"],
   ["check-words","src/check.js","if (seen.notice) return [result(FAIL, ","if (seen.notice) return [result(WARN, ","src/check.test.mjs","check-words:"],
-  ["check-command","sharesies.mjs","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(failed ? 1 : 0)\n  }\n\n  if (args.positionals[0] === 'doctor'","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(0)\n  }\n\n  if (args.positionals[0] === 'doctor'","src/check.test.mjs","check-command:"]
+  ["check-command","sharesies.mjs","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(failed ? 1 : 0)\n  }\n\n  if (args.positionals[0] === 'doctor'","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(0)\n  }\n\n  if (args.positionals[0] === 'doctor'","src/check.test.mjs","check-command:"],
+  ["check-gone","src/server.js","audit.record('session-end', { code, host: hostKey })","audit.record('session-end', { code })","src/check.test.mjs","check-gone:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2), (file) => fs.readFileSync(root + file, 'utf8'))
