@@ -62,10 +62,10 @@ test('pres-proof: only a proof of a live invite, for this host and this key, get
 })
 
 test('pres-held: a few proven guests at most wait at once, and a guest without a proof keeps every open place', async (t) => {
-  const { session, wired, take, proven, view } = lanes({ ...LIMITS, maxRtcPeers: 3, maxProvenWaiting: 2 })
+  const { session, wired, take, proven, view, input } = lanes({ ...LIMITS, maxRtcPeers: 3, maxProvenWaiting: 2 })
   t.after(() => wired.stop())
   assert.deepEqual([take(key(1)), take(key(2)), take(key(3)), take(key(4))], [true, true, true, false])
-  assert.deepEqual([await proven(key(5)), await proven(key(6)), await proven(key(7))], [true, true, false])
+  assert.deepEqual([await proven(key(5)), await proven(key(6), input.seed), await proven(key(7))], [true, true, false])
   wired.admit(key(5), view)
   assert.equal(await proven(key(7)), true, 'one was let in, so another may wait')
   session.peers.clear()
