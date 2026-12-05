@@ -25,6 +25,9 @@ bot and a store use them. A share over HyperDHT alone uses none.
 | Posts of a bot and file records of a store, which are public messages by design | bot, store | `bot-token-never` shows the webhook token is not among them | |
 | The relay itself also sees the address, times and sizes of every connection | all of the above | not tried | A proxy for relay connections. Cost: another party learns the same, and WebRTC still goes direct |
 
+What the host side needs from encrypted signalling is in
+`encrypted-signalling-host.md`.
+
 ## A guest
 
 | Learns | Witness | An option, and its cost |
