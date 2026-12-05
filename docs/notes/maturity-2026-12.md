@@ -130,6 +130,16 @@ Node 22), seconds:
 | macOS x64 | 16.2, 15.1, 4.4, 3.2 | 17.0, 20.6, 9.8, 12.1 |
 | Windows x64 | 21.9, 12.5, 3.9, 3.6 | 14.7, 13.7, 6.2, 5.4 |
 
+The same run against 2.0.15 (47477760041), tag then release file, with the file
+also installed once:
+
+| System | Tag: invite, screen, later invite, later screen | Release file: the same | Installed once: install, invite, later invite |
+| --- | --- | --- | --- |
+| Ubuntu x64 | 10.0, 8.3, 3.7, 2.1 | 7.0, 6.5, 3.5, 2.8 | 3.4, 2.0, 2.3 |
+| macOS arm64 | 16.3, 11.4, 4.5, 3.7 | 12.4, 14.7, 5.9, 5.4 | 6.1, 2.7, 2.1 |
+| macOS x64 | 19.9, 17.9, 4.4, 3.6 | 22.3, 27.6, 9.0, 14.1 | 16.4, 2.7, 2.4 |
+| Windows x64 | 20.4, 12.8, 4.0, 3.1 | 11.6, 10.7, 5.3, 4.1 | 7.9, 2.3, 2.0 |
+
 ### Where npm spends it
 
 From npm 11.19.0's own timers on the build host. Downloading the 14 MB file takes

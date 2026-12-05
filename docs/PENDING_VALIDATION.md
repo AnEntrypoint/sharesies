@@ -4,15 +4,21 @@
 adbd3eaecc383a28aa2c1c19ca018e8d8788f1efc5c9ae12303277fc1819a4e1): `window.sh checks` on 062656b: 444/444 with and without forced exit, browser
 checks, forwarding, 3 browser red, install from the commit, audit 0, no stray. The
 first run of that window, on f0525eb, found two new test files that passed and never
-ended. Hosted workflows dispatched, not yet read.
+ended. Install run 47477744558 and sharing run
+47477748434 passed on all four systems, the guide's service commands from the file on
+both Ubuntu versions (47477752091), the first-share timing and the install-once path
+on all four (47477760041). The file is printed. The live page with a real bubblewrap
+failed once (47477755777): the page's share dialog did not appear within 30 s at the
+second pairing, before sharesies was started. The same check from this host against
+the page deployed at 04:22Z, with the program installed from the release file: 89
+ok, pass. Run again on a hosted runner (47478893390), not yet read.
 
 Passed for 2.0.15:
 
 - Soak on ce54d04, 180 minutes, and the live check on ace6edf against the deployed
   page over public relays: both pass (`maturity-2026-12.md`).
 - Installing the release file once (guide): measured on the build host with the
-  2.0.14 file; the four systems follow from `release-first-run.yml` on the next
-  release.
+  2.0.14 file and on four hosted systems with 2.0.15.
 - On 487fe32: `npm test` 444/444 through the gate, and the 173 red rows of the files
   changed since ce54d04, all red, no stray.
 - `refusals.md`: witness `refused-next-step`, red check of the same name.

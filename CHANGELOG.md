@@ -38,6 +38,8 @@ over a direct connection.
 - A paired share, a bot and a store keep their policy subscription open instead of
   asking for everything anew every 20 seconds. They still read it all in pages
   every 20 seconds, so a removal is seen no later than before.
+- Release file `sharesies-2.0.15.tgz`, SHA-256
+  `adbd3eaecc383a28aa2c1c19ca018e8d8788f1efc5c9ae12303277fc1819a4e1`.
 
 ## 2.0.14
 
