@@ -12,6 +12,22 @@ const NOFOLLOW = fs.constants.O_NOFOLLOW ?? 0
 
 const empty = () => ({ v: 1, files: {}, refused: [], approved: [], waiting: [] })
 const nap = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5)
+const HASH_STEP_BYTES = 1024 * 1024
+
+function holds(file, hash) {
+  let handle = null
+  try {
+    handle = fs.openSync(file, fs.constants.O_RDONLY | NOFOLLOW)
+    const digest = createHash('sha256')
+    const buffer = Buffer.alloc(HASH_STEP_BYTES)
+    for (let got = fs.readSync(handle, buffer); got; got = fs.readSync(handle, buffer)) digest.update(buffer.subarray(0, got))
+    return digest.digest('hex') === hash
+  } catch {
+    return false
+  } finally {
+    if (handle !== null) fs.closeSync(handle)
+  }
+}
 
 function claim(dir) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
@@ -129,15 +145,16 @@ export function openDisk(dir, { running = false, floor = FREE_FLOOR_BYTES, free 
           return { refused: 'the bytes are not those of the record' }
         }
         fs.fsyncSync(handle)
+        const sound = holds(blob(hash), hash)
         const kept = change((i) => {
           if (i.refused.includes(hash)) return null
           const entry = Object.hasOwn(i.files, hash) ? i.files[hash] : null
+          if (!entry || !sound) fs.renameSync(partial, blob(hash))
           if (entry) {
             if (!entry.keys.includes(key)) entry.keys.push(key)
             entry.orphanedAt = null
             return entry
           }
-          fs.renameSync(partial, blob(hash))
           i.files[hash] = { size, by, at: now(), keys: [key], held: quarantine, orphanedAt: null }
           return i.files[hash]
         })

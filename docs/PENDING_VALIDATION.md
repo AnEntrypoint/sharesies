@@ -2,6 +2,8 @@
 
 Since 2.0.15, not released:
 
+- A deposit of a file whose blob is gone or changed stores the bytes: witnesses
+  `store-blob-lost`, `store-blob-damaged`, red checks of the same names.
 - On c9c36da: `window.sh checks` (457/457 with and without forced exit, browser
   checks, forwarding, 3 browser red, install from the commit, audit 0, no stray),
   `window.sh red pin` for the pin of 46b53fb (150 rows red) and 13 further red

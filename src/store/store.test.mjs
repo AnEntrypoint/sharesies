@@ -258,6 +258,25 @@ test('store-link: a link in the place of a kept file is neither served nor writt
   assert.equal(fs.readFileSync(secret, 'utf8'), 's'.repeat(file.size))
 })
 
+const damages = {
+  'store-blob-lost: a file whose bytes are gone from the store is kept again when it is sent again': (kept) => fs.rmSync(kept),
+  'store-blob-damaged: a file whose bytes were changed on the disk, to the same size, is replaced when it is sent again': (kept) => fs.writeFileSync(kept, 'x'.repeat(fs.statSync(kept).size))
+}
+
+for (const [name, damage] of Object.entries(damages)) {
+  test(name, slow, async (t) => {
+    const w = await storeWorld(t)
+    const { s, file } = await shared(w)
+    const guest = s.guest(w.member)
+    await guest.deposit(file)
+    damage(path.join(s.dir, 'blobs', file.sha256))
+    assert.notDeepEqual((await guest.fetch(file)).bytes, file.bytes)
+    assert.equal((await guest.deposit(file)).t, 'done')
+    assert.deepEqual((await s.guest(w.other).fetch(file)).bytes, file.bytes)
+    assert.deepEqual(fs.readdirSync(path.join(s.dir, 'partial')), [])
+  })
+}
+
 test('store-fault-said: a request the store could not carry out is reported to whoever runs it, without the file', slow, async (t) => {
   const w = await storeWorld(t)
   const { s, file } = await shared(w)

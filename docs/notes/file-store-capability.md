@@ -52,6 +52,13 @@ Weighed against a read only folder share, which is not written up:
   and what the admin adds at the host (`sharesies store add <file>`).
 - On disk: one directory made by the store, mode 0700, files named by their hash.
   No name, folder or type from the network ever becomes part of a path.
+- A file whose bytes are gone from that directory, or changed there, is repaired and
+  not refused: its entry stays, with its records and who is charged for it, and the
+  next deposit of those bytes, or `store add`, writes them. A deposit is answered
+  done only when the store holds the bytes under their hash. Until then a missing
+  file answers `not available`; a changed one of the same size is sent as it is, and
+  the member's app refuses it by its hash. Up to 2.0.15 such a deposit was answered
+  done and the bytes were dropped. Witnesses `store-blob-lost`, `store-blob-damaged`.
 
 **Not private channels in this version.** Their records are sealed, so a store
 without the channel key cannot tell who may have which bytes; it refuses them, as

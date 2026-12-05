@@ -26,6 +26,15 @@ A share now takes on at most 40 senders it has not met at once, and 10 a second
 after that, because each costs it computation. Someone who keeps flooding your
 share with new keys might keep a new guest waiting while that lasts.
 
+### If you run a file store: a file sent again could be thrown away
+
+When a file's bytes had gone missing from the store's directory, or were damaged
+there, a member sending the file again was told it was done, and the store dropped
+what they sent. This is so in every released version with a store, up to 2.0.15.
+The store now keeps what is sent whenever it does not hold good bytes for that
+file. If a file has not come back after being sent again to an older store,
+upgrade and send it once more, or use `sharesies store add <file>`.
+
 ### Also
 
 - A guest who is turned away or cut off is told what to do next.
