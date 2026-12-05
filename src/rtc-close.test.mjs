@@ -13,7 +13,7 @@ test('rtc-close-order: a channel closed just before its connection is closed nat
   const pc = makeNativePeerConnectionFactory({ PeerConnection: class {}, PolyfillRTCPeerConnection: Connection })({})
   pc.channel.close()
   pc.close()
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  await new Promise((resolve) => setImmediate(() => setImmediate(resolve)))
   assert.deepEqual(closed, ['channel', 'connection'])
 })
 
