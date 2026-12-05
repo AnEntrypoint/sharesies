@@ -147,7 +147,8 @@ test('check-log: what the check says of a share comes from its own record, and i
 })
 
 test('check-words: what a refused guest and a hard network are told fits the kind of invite', () => {
-  assert.match(asGuest({ notice: 'session full: try again' })[0].detail, /turned away: session full/)
+  const [turned] = asGuest({ notice: 'session full: try again' })
+  assert.deepEqual([turned.level, turned.detail], ['fail', 'was turned away: session full: try again'])
   assert.match(asGuest({ role: null })[0].detail, /got no answer from your share: see that it still runs/)
   assert.equal(asGuest({ role: 'view', bytes: 0, ms: 1000 })[1].level, 'warn')
   const blocked = { level: 'warn' }
