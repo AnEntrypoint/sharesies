@@ -2,6 +2,8 @@
 
 Since 2.0.14, not released:
 
+- On 487fe32: `npm test` 444/444 through the gate, and the 173 red rows of the files
+  changed since ce54d04, all red, no stray.
 - `refusals.md`: witness `refused-next-step`, red check of the same name.
 - Time to the first share (`maturity-2026-12.md`): measured on the build host;
   `release-first-run.yml` against 2.0.14 on four hosted systems, not yet read.
