@@ -467,7 +467,9 @@ const CHECKS = [
   ["refused-webhook-once","src/bot/webhook.js","    if (told.get(hook.label) === why) return\n","","src/refusals.test.mjs","refused-webhook:"],
   ["store-fault-said","src/store/serve.js","        onFault(header.t, err?.code ?? err?.name ?? 'error')\n","","src/store/store.test.mjs","store-fault-said:"],
   ["refused-next-step","src/zellous/pairing.js",": check the clock of this computer, then make a new code in Zellous","","src/refusals.test.mjs","refused-next-step:"],
-  ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
+  ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"],
+  ["guide-start","web/src/client.js","setStatus('Finding host…', 'info')","setStatus('Looking', 'info')","src/guide.test.mjs","guide-start:"],
+  ["guide-start","docs/guide.md",".tgz --web --shell\n",".tgz --web --input --shell\n","src/guide.test.mjs","guide-start:"]
 ]
 
 const chosen = selected(CHECKS, process.argv.slice(2), (file) => fs.readFileSync(root + file, 'utf8'))

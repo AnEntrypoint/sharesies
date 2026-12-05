@@ -47,6 +47,14 @@ released file, alone, 2026-12-05) passed; its table is in
 Open: a host keeps entries for every key that ever announced in its room (same note,
 "What a host keeps for each stranger").
 
+Since 2.0.18, the guide's first page (2026-12-05): walked on the build host (Linux) with
+the 2.0.18 release file, no `git` on `PATH`, the deployed browser page and public
+relays: the browser guest in after 1.8 s, saw what was typed, could not type, was cut
+off by `Ctrl+]` `x`; the same link then said `invite not accepted`, and `Finding host…`
+after the share ended. The `npx github:` command without `git` stops with
+`spawn git ENOENT`. Nobody who is not a developer has read the page, and it was not
+walked on Windows or macOS.
+
 Passed for 2.0.18:
 
 - The sealed claim of Zellous guests and the `wireweave` pin of 0d1ad80: witnesses

@@ -4,14 +4,83 @@ sharesies runs one program in your terminal and lets other people see it, and,
 if you allow it, type into it. They connect to your computer directly. You do not
 open ports or set up a server.
 
-Read [What a person who can type can do](#what-a-person-who-can-type-can-do)
-before you let anyone type.
+Not a programmer? [Start here](#start-here-if-you-are-not-a-programmer). Read
+[What a person who can type can do](#what-a-person-who-can-type-can-do) before you
+let anyone type.
+
+## Start here, if you are not a programmer
+
+### What sharing is
+
+A *terminal* is the window where you type commands to your computer. sharesies lets
+other people see one, live, from a link in their web browser. Your computer does the
+work and has to stay on. You sign up for nothing. When you stop, the link shows
+nothing more.
+
+### Show someone your terminal
+
+1. Install [Node.js](https://nodejs.org) (version 18 or newer) on your computer.
+2. Open a terminal: on Windows the program called **Command Prompt**, on a Mac or
+   Linux the one called **Terminal**.
+3. Copy this line into it and press Enter. The first time takes a while:
+
+```bash
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.18/sharesies-2.0.18.tgz --web --shell
+```
+
+4. sharesies prints an **Invite** with a line that starts `https://`. Send that link,
+   privately, to the person.
+5. Work in the same window. They see what you see there.
+6. To stop, press `Ctrl+C`.
+
+The terminal starts in a new, empty folder.
+
+### What the other person can do
+
+They open the link; they install nothing. The page says `Connected (read-only)`:
+they can **watch, and cannot type**.
+
+- They see everything in that window. Do not show passwords there.
+- **The link is the key.** Anyone who gets a copy can watch.
+- Press `Ctrl+]`, then `l`, to see who is there, each with a number. `Ctrl+]`, then
+  `x`, that number and Enter, cuts that person off and cancels the link they used,
+  for everyone who used it.
+- It stops by itself after 4 hours.
+- The other line sharesies prints, with `--connect`, is for people who work in a
+  terminal themselves. It needs a further program, git. Send the link instead.
+
+**Letting someone type is a different thing: they can then do on your computer
+whatever you can.** The command above does not allow it. If someone you do not know,
+or someone calling about a problem with your computer, asks you to add `--input` or
+`--danger-shell`, do not.
+
+### When something refuses
+
+| You or they see | What it means | What to do |
+| --- | --- | --- |
+| `Finding host…` and nothing more | the page cannot reach your computer: you stopped sharing, the computer sleeps or is offline, or a network in between blocks it | check that the share still runs and send the link it printed this time. Some company and mobile networks do not let it through; try another |
+| `Disconnected — reconnecting…` | the connection dropped | wait; if it stays, as above |
+| `This is not a sharesies invite; ask the host for a new link` | the link was cut off while copying | send the whole line again |
+| `invite not accepted` | the link is old or cancelled | stop, start again and send the new link |
+| `revoked` | you cancelled their link | nothing, unless that was a mistake: then start again |
+| `expired` | the share ran out of time | start again |
+| `session full` or `no viewer place left` | too many people at once | wait until someone leaves |
+| `Browser access is unavailable` (at your end) | no link could be made | run the command below and read the lines marked `FAIL` or `warn` |
+| `spawn git ENOENT` (at your end) | you used a command with `github:` in it, which needs git | use the line in step 3 |
+
+To have your computer and network checked:
+
+```bash
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.18/sharesies-2.0.18.tgz doctor
+```
 
 ## Quickstart
 
-You need [Node.js](https://nodejs.org) 18 or newer. The first run downloads
-sharesies, which takes about half a minute; later runs a few seconds. Nothing else
-is installed on your system.
+You need [Node.js](https://nodejs.org) 18 or newer and, for the `npx github:`
+commands here, [git](https://git-scm.com); [the release
+file](#the-release-file-the-versions-that-were-tested) needs Node.js alone. The first
+run downloads sharesies, which takes about half a minute; later runs a few seconds.
+Nothing else is installed on your system.
 
 ### Let someone watch a terminal program
 
@@ -52,8 +121,8 @@ checks this computer and the network and says what is wrong.
 
 ## 1. Install
 
-You need [Node.js](https://nodejs.org) 18 or newer. Nothing else has to be
-installed first:
+You need [Node.js](https://nodejs.org) 18 or newer, and git for the command below
+(without it npm stops with `spawn git ENOENT`):
 
 ```bash
 npx github:AnEntrypoint/sharesies#v2.0.18 doctor
@@ -223,7 +292,8 @@ invites work again the next time you start; change the key to retire them.
 
 ### What your guest does
 
-They run the command you sent. A watcher leaves with `Ctrl+C`. A person who can
+They run the command you sent, which needs Node.js and git; someone without git can
+use a `--web` link, or the release file in place of `npx github:…`. A watcher leaves with `Ctrl+C`. A person who can
 type leaves with `Ctrl+]` then `q`, because their `Ctrl+C` goes to your program.
 
 ## 4. Share a terminal through Zellous

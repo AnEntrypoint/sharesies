@@ -15,8 +15,11 @@ npx github:AnEntrypoint/sharesies#v2.0.18 --input htop    # also print an invite
 npx github:AnEntrypoint/sharesies#v2.0.18 --connect <invite>
 ```
 
-New here? The [quickstart](docs/guide.md#quickstart) has the three common cases:
-watch, type, and a web app on your computer.
+Not a programmer? [Start here](docs/guide.md#start-here-if-you-are-not-a-programmer).
+Otherwise the [quickstart](docs/guide.md#quickstart) has the three common cases:
+watch, type, and a web app on your computer. The `npx github:` commands need git;
+the [release file](docs/guide.md#the-release-file-the-versions-that-were-tested)
+needs Node.js alone.
 
 Friends without a terminal can join **from a browser** with `--web`, see
 [Browser / GitHub Pages client](#browser--github-pages-client).

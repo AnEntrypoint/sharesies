@@ -34,6 +34,24 @@ test('guide-quickstart: the guide opens with three commands that mean what their
   assert.match(section, /Nobody can open\nthe app yet/)
 })
 
+test('guide-start: the first page shares for watching only, with the release file that needs no git, and quotes messages the program really says', () => {
+  const section = guide.slice(guide.indexOf('## Start here'), guide.indexOf('## Quickstart'))
+  assert.ok(section.length > 500 && guide.indexOf('## Start here') < guide.indexOf('## Quickstart'))
+  const printed = /releases\/download\/\S+\.tgz/.exec(guide.slice(guide.indexOf('### The release file')))[0]
+  const commands = [...section.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(([, line]) => {
+    const [npx, yes, file, ...args] = line.split(' ')
+    assert.deepEqual([npx, yes, file.endsWith(printed)], ['npx', '-y', true], line)
+    return parseArgs(args)
+  })
+  const [share, check] = commands
+  assert.deepEqual([commands.length, !!share.web, !!share.shell, !!share.input, !!share.dangerShell, share.invites.length, check.positionals], [2, true, true, false, false, 0, ['doctor']])
+  const said = ['web/src/client.js', 'web/index.html', 'src/notices.js', 'src/server.js', 'src/session.js', 'src/rtc-server.js'].map((name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')).join('\n')
+  const quoted = section.split('### When something refuses')[1].split('\n').filter((line) => line.startsWith('| `')).flatMap((line) => line.split('|')[1].match(/`[^`]+`/g)).map((one) => one.slice(1, -1))
+  assert.ok(quoted.length >= 9, quoted.join())
+  for (const message of quoted.filter((one) => one !== 'spawn git ENOENT')) assert.ok(said.includes(message), 'nothing says: ' + message)
+  assert.ok(said.includes('Connected (read-only)'))
+})
+
 test('guide-turn: the TURN settings file the guide shows is accepted, and its names are the real ones', (t) => {
   const section = guide.split('### Your own TURN server')[1].split('\n## ')[0]
   const home = mkdtempSync(path.join(os.tmpdir(), 'sharesies-guide-'))
