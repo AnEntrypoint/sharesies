@@ -1,6 +1,12 @@
 # Pending validation
 
-For 2.0.15:
+2.0.15 (tag on 062656b, release file SHA-256
+adbd3eaecc383a28aa2c1c19ca018e8d8788f1efc5c9ae12303277fc1819a4e1): `window.sh checks` on 062656b: 444/444 with and without forced exit, browser
+checks, forwarding, 3 browser red, install from the commit, audit 0, no stray. The
+first run of that window, on f0525eb, found two new test files that passed and never
+ended. Hosted workflows dispatched, not yet read.
+
+Passed for 2.0.15:
 
 - Soak on ce54d04, 180 minutes, and the live check on ace6edf against the deployed
   page over public relays: both pass (`maturity-2026-12.md`).
