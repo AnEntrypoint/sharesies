@@ -42,6 +42,8 @@ upgrade and send it once more, or use `sharesies store add <file>`.
   store says when it could not carry out a request.
 - The release file leaves out the source maps of what it bundles: 1.8 MB less to
   download and a start about a tenth shorter.
+- Release file `sharesies-2.0.16.tgz`, SHA-256
+  `e9f187988044af40cb363c8a04f3e6ed5d2cef9d8813063e407fab83c7d643f8`.
 
 ## 2.0.15
 

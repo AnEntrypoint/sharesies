@@ -1,6 +1,20 @@
 # Pending validation
 
-Since 2.0.15, not released:
+2.0.16 (tag on 41a9978, release file SHA-256
+e9f187988044af40cb363c8a04f3e6ed5d2cef9d8813063e407fab83c7d643f8): `window.sh checks` on 0b889f8:
+459/459 with and without forced exit, browser checks, forwarding, 3 browser red,
+install from the commit, audit 0, no stray. The window before it, on f39abcc beside a
+soak, ran out of the 300 s then given to the plain `node --test`; one test there,
+`proxy-ignored`, also passed its own 30 s once. Red windows 1/3, 2/3 and 3/3 on
+41a9978: 147, 146 and 146 rows red, no stray. Soak of 60 minutes on the program
+installed from f39abcc (terminal code as tagged) against the deployed page: 47 ok,
+0 failed, a relay connection dropped by hand and back in 1.2 s, the host dropping a
+removed viewer in 175 to 303 ms, resident 200 MB first and 179 last. Install run
+47495996872 and sharing run 47496000433 passed on all four systems, the guide's
+service commands from the file on both Ubuntu versions (47496003748). The file is
+printed.
+
+Passed for 2.0.16:
 
 - A deposit of a file whose blob is gone or changed stores the bytes: witnesses
   `store-blob-lost`, `store-blob-damaged`, red checks of the same names.
