@@ -45,8 +45,13 @@ async function hosting() {
   const host = spawn(process.execPath, [entry, '--web', '--key', inputs.key, '--identity', identity, '--expires', '15m', '--audit-log', path.join(folder, 'audit.log'), '--app', process.execPath + ' ' + app], { cwd: folder, env, detached: true })
   let text = ''
   let told = 0
+  let matched = false
   const hear = (data) => {
     text += data
+    if (!matched && text.includes(inputs.invite_web) && text.includes(inputs.invite_cli)) {
+      matched = true
+      say('the host prints the two invites the guest was given')
+    }
     const lines = text.split('\n')
     for (const line of lines.slice(told, -1)) if (/connected |guest|kick|refus|fail|error/i.test(line) && !/invite|--connect|https:|Warning|manages/i.test(line)) say(new Date().toISOString().slice(11, 19) + ' ' + line.trim())
     told = lines.length - 1
