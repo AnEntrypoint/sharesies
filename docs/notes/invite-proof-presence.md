@@ -2,7 +2,7 @@
 
 Status: written 2026-12-05 and approved by the dispatcher. The invite form is
 sharesies' own, in 2.0.17 and the `--web` page. The form for paired, forwarding
-and store shares was agreed with Zellous the same day and is built after 2.0.17.
+and store shares was agreed with Zellous the same day, in 2.0.18.
 
 ## The problem
 
@@ -101,7 +101,7 @@ there. `--connect` guests use HyperDHT and are not concerned.
 
 ## Paired, forwarding and store shares: the sealed claim (B)
 
-Agreed with Zellous 2026-12-05 and built after 2.0.17 (their
+Agreed with Zellous 2026-12-05, in 2.0.18 (their
 `docs/notes/presence-claim.md`, `wireweave` `src/presence-claim.js`): presence
 carries `claim`, the guest pass sealed with NIP-44 from the guest's signalling key
 to the host. No second signature: the presence is signed by the key the pass names.

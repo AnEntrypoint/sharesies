@@ -1,13 +1,36 @@
 # Changelog
 
-## Unreleased
+## 2.0.18
 
-- Guests of Zellous shares (paired terminal, forwarded app, file store) can no
-  longer be kept out as easily by strangers announcing themselves: a guest of the
-  current Zellous page shows the share, sealed so that relays cannot see who it is,
-  that it holds a pass, and the share keeps places for it. Somebody who floods false
-  claims can still delay such guests, and at more than 20 false claims a second can
-  keep many of them out; somebody with access can hold two places.
+### Strangers could keep your people out of a Zellous share
+
+Anyone who reads the public relays could announce themselves to a share again and
+again with new keys, and each announcement took one of its places for connections.
+2.0.17 closed this for `--web` invites only. **A share on 2.0.17 or earlier still
+has no places for Zellous guests: it ignores what the current Zellous page sends.
+Update the machine that shares.**
+
+With this release, a guest of the current Zellous page puts its pass in its
+announcement, sealed so that only your share can read it, and the share keeps 8
+places for people who may watch (or deposit), 2 for any one person. Removing
+somebody ends it. Measured on the build host with local relays, on a paired
+terminal share: with 10 stranger announcements a second, a guest with access was in
+after 0.8 to 1.4 seconds, five tries each; guests that did not show a pass were not
+in after 30 seconds.
+
+What this does **not** close:
+
+- **A flood of false claims of access.** The share checks at most 20 a second,
+  because each costs it computation, and someone who sends more uses them up. At 30
+  a second, 3 of 5 guests with access were not in after 30 seconds, and the two
+  others took 1.6 and 3.2 seconds. Sending such claims costs the sender little.
+- **Someone who has access** can hold their own 2 places.
+- **A cached older Zellous page** sends no claim and can still be kept out.
+- It does nothing against someone who floods the relays themselves.
+- Relays now see that a guest's announcement carries a claim, not whose.
+
+Terminal shares and file stores were tried with the guests Zellous uses. A forwarded
+app accepts claims the same way; no page opens a forwarded app yet.
 
 ## 2.0.17
 
