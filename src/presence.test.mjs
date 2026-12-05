@@ -10,7 +10,7 @@ import { createAccess, defaultGrants } from './access.js'
 import { guestName, parseInvite, presenceMessage, proofInName, proveInvite, roomForHost } from './invite.js'
 import { LIMITS } from './limits.js'
 import { createRtcTransport } from './rtc-node.js'
-import { restrictPeers } from './rtc-peers.js'
+import { connectToHostOnly } from './rtc-peers.js'
 import { wireRtcTransport } from './rtc-server.js'
 import { runServer } from './server.js'
 import { createHostLink } from '../web/src/host-link.js'
@@ -106,11 +106,11 @@ async function flooded(t) {
       await session.disconnect().catch(() => {})
       relayPool.disconnect()
     })
-    restrictPeers(session, (peer) => peer === invite.hostKey)
+    connectToHostOnly(session, invite.hostKey)
     const roles = []
     createHostLink({ session, invite, guestKey: auth.pubkey, onOutput() {}, onRole: (role) => roles.push(role), onResize() {}, onExit() {}, onNotice() {} })
     await session.connect(await roomForHost(invite.hostKey), { displayName: await named(invite, auth.pubkey) })
-    return { roles, guestKey: auth.pubkey }
+    return { roles, guestKey: auth.pubkey, session }
   }
   return { join, invite, held: () => JSON.stringify(net.relays[0].events) }
 }
@@ -121,6 +121,7 @@ test('priv-relay-claim: while strangers hold every open place of a real share, a
   const proven = await join((one, guestKey) => guestName(one.seed, one.hostKey, guestKey))
   await until(() => proven.roles.length, 'the proven guest', 10000)
   assert.deepEqual(unproven.roles, [])
+  assert.equal(proven.session.getParticipants().length, 2, 'a guest reads the announcements of the host and nobody else')
   assert.ok(held().includes(await guestName(invite.seed, invite.hostKey, proven.guestKey)), 'the relay holds the claim')
   for (const secret of [invite.seed, await proveInvite(invite.seed, invite.hostKey, proven.guestKey)]) assert.ok(!held().includes(secret), 'a relay holds the invite or what the data channel asks for')
 })

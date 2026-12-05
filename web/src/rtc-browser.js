@@ -7,7 +7,6 @@
 import { RelayPool, NostrAuth, createDataSession, createFSM, sessionSeal } from 'wireweave'
 import * as NostrTools from 'nostr-tools'
 import * as XState from 'xstate'
-import { restrictPeers } from '../../src/rtc-peers.js'
 import { STUN_SERVERS } from '../../src/stun.js'
 
 function createMemoryStorage() {
@@ -34,9 +33,7 @@ export function createRtcTransport({ namespace = 'sharesies' } = {}) {
   return { session, relayPool, auth }
 }
 
-export function connectToHostOnly(session, hostKey) {
-  restrictPeers(session, (peerKey) => peerKey === hostKey)
-}
+export { connectToHostOnly } from '../../src/rtc-peers.js'
 
 // Browser mirror of src/rtc-node.js's describeSelectedCandidatePair — real
 // RTCPeerConnection has no synchronous accessor for this (that's a

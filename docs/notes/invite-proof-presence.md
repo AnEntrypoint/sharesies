@@ -44,6 +44,16 @@ the HMAC-SHA256, under the invite seed as the AUTH frame uses it, of
 - Nothing else changes: the data channel still asks for the AUTH proof, and a
   mark lets nobody watch or type.
 
+## The guest reads only the host
+
+Found while building: every announcement a stranger leaves on a relay is also sent
+to a guest that joins, which asked for the whole room's. On the build host a join
+took longer by about 5 ms for each stored one, 3.3 s after 20 s of 10 a second and
+over 12 s after 3 minutes, places or no places. The `--web` page now asks relays
+for the host's announcements only (`connectToHostOnly`), which is all it acts on.
+Guests of paired, forwarding and store shares are `wireweave`'s and still read
+everyone's.
+
 ## What a stranger can still do
 
 | Who | What | Effect |

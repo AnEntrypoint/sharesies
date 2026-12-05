@@ -10,7 +10,7 @@ import { WebSocket } from 'ws'
 import { createHostLink } from '../../web/src/host-link.js'
 import { guestName, parseInvite, roomForHost } from '../../src/invite.js'
 import { createRtcTransport } from '../../src/rtc-node.js'
-import { restrictPeers } from '../../src/rtc-peers.js'
+import { connectToHostOnly } from '../../src/rtc-peers.js'
 import { runServer } from '../../src/server.js'
 import { startRelays } from '../../src/zellous/fixtures.mjs'
 
@@ -63,7 +63,7 @@ function presenceOf(socket, hostKey) {
 
 async function guest(url, invite, proven) {
   const { session, relayPool, auth } = await createRtcTransport({ relays: [url], iceServers: [] })
-  restrictPeers(session, (peer) => peer === invite.hostKey)
+  connectToHostOnly(session, invite.hostKey)
   const roles = []
   createHostLink({ session, invite, guestKey: auth.pubkey, onOutput() {}, onRole: (role) => roles.push(role), onResize() {}, onExit() {}, onNotice() {} })
   const began = Date.now()

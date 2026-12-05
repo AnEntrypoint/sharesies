@@ -19,7 +19,7 @@ Since 2.0.16:
 - Places for guests that prove an invite in their presence: witnesses `pres-proof`,
   `pres-held`, `priv-relay-claim`, the browser check, and the flood table of
   `scripts/maturity/flood.mjs`; red checks `pres-lane`, `pres-held`,
-  `pres-revoked`, `pres-label`, `pres-read`.
+  `pres-revoked`, `pres-label`, `pres-read`, `pres-backlog`.
 - A forwarding share and a store leave no signal in clear: `fwd-webrtc`,
   `store-live`; red checks `sig-forward`, `sig-store`, red, with `store-link`,
   `store-blob-lost` and `store-blob-damaged` run again.

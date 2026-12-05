@@ -151,6 +151,10 @@
   `_onPresence` before `connect`. `scripts/maturity/flood.mjs` is the flood
   table: run it alone (`GATE_EXCLUSIVE=1`), its relay and sender are processes
   of their own.
+- A `--web` guest asks relays for the host's presence only (`connectToHostOnly`
+  adds `authors` to wireweave's `data-presence-` subscription); a guest that
+  reads the whole room pays for every announcement a stranger left there. Test
+  guests of a `--web` share go through it.
 - Refusing and dropping WebRTC peers relies on the wireweave methods
   `_maybeConnect` and `_closePeer`; a test fails if an upgrade removes them.
 - Hosts publish no goodbye (`leaveUnannounced`): guests on a `wireweave` before

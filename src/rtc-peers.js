@@ -68,6 +68,13 @@ export function readNames(session, read) {
   }
 }
 
+export function connectToHostOnly(session, hostKey) {
+  restrictPeers(session, (peerKey) => peerKey === hostKey)
+  const pool = session.pool
+  const subscribe = pool.subscribe.bind(pool)
+  pool.subscribe = (id, filters, ...rest) => subscribe(id, id.startsWith('data-presence-') ? filters.map((filter) => ({ ...filter, authors: [hostKey] })) : filters, ...rest)
+}
+
 export function leaveUnannounced(session) {
   if (typeof session._publishPresence !== 'function') {
     throw new Error('this wireweave version cannot leave without announcing it')

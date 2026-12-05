@@ -423,6 +423,7 @@ const CHECKS = [
   ["pres-revoked","src/rtc-server.js","return invite && !invite.revoked ? invite : null","return invite ?? null","src/presence.test.mjs","pres-proof:"],
   ["pres-label","src/invite.js","'sharesies-presence-v1:' + hostKey","'sharesies-auth-v1:' + hostKey","src/presence.test.mjs","pres-proof:"],
   ["pres-read","src/rtc-server.js","  if (!gate) readNames(session, wired.announced)\n","","src/presence.test.mjs","priv-relay-claim:"],
+  ["pres-backlog","src/rtc-peers.js","filters.map((filter) => ({ ...filter, authors: [hostKey] }))","filters","src/presence.test.mjs","priv-relay-claim:"],
   ["priv-relay-audit","src/zellous/audit.js","to[reader] = nip44.encrypt(plain, nip44.getConversationKey(sessionKey, reader))","to[reader] = plain","src/privacy.test.mjs","priv-relay-audit:"],
   ["priv-guest-sees","src/zellous/host.js","[...guests.values()].filter((g) => g.scope).map((g) => ({ pubkey: g.guest.subject, scope: g.scope }))","[]","src/privacy.test.mjs","priv-guest-sees:"],
   ["priv-program","src/sandbox.js","'TZ', ","","src/privacy.test.mjs","priv-program:"],
