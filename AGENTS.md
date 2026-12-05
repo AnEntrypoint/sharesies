@@ -51,6 +51,8 @@
 - A new `node-datachannel` version needs new hashes in `src/native.js`, a new
   `wireweave` commit a new digest in `src/wireweave-pin.js`. npm skips the
   integrity check of git dependencies.
+- `node-datachannel` 0.32.3 accepts a proxy setting and sends the proxy nothing,
+  so `--rtc-proxy` is refused; `proxy-ignored` fails if an upgrade starts using it.
 - wireweave bundles no TURN server (the public ones granted nothing), so a host
   has one only if its owner sets it.
 - The CLI host's WebRTC library reaches TURN over UDP only: `turns:` and
