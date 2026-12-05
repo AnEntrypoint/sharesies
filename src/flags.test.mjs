@@ -87,7 +87,7 @@ async function candidatePorts(t, words, guests) {
   const host = await start(['cat'])
   const { seed, hostKey } = parseInvite(host.invites[0].webUrl.split('#')[1])
   for (let n = 0; n < guests; n += 1) {
-    const { session, relayPool, auth } = await createRtcTransport({ relays: net.urls, iceServers: [] })
+    const { session, relayPool, auth } = await createRtcTransport({ relays: net.urls, iceServers: [], sealing: false })
     t.after(() => {
       session.disconnect()
       relayPool.disconnect()

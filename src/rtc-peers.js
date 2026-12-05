@@ -1,3 +1,5 @@
+import { LIMITS, TokenBucket } from './limits.js'
+
 const MAX_REMEMBERED = 10000
 
 export function boundedSet(max = MAX_REMEMBERED) {
@@ -22,10 +24,24 @@ export function boundedMap(max = MAX_REMEMBERED) {
   }
 }
 
+function opening(session, allow) {
+  const met = boundedSet()
+  const fresh = new TokenBucket(LIMITS.newSealersPerSecond, LIMITS.newSealerBurst, Date.now)
+  return (peerKey) => {
+    if (session.peers?.has(peerKey)) return true
+    if (!allow(peerKey)) return false
+    if (met.has(peerKey)) return true
+    if (!fresh.take(1)) return false
+    met.add(peerKey)
+    return true
+  }
+}
+
 export function restrictPeers(session, allow, onConnecting) {
   if (typeof session._maybeConnect !== 'function' || typeof session._closePeer !== 'function') {
     throw new Error('this wireweave version cannot restrict peers')
   }
+  if (session.seal) session.seal.admits = opening(session, allow)
   const connect = session._maybeConnect.bind(session)
   session._maybeConnect = (peerKey) => {
     if (!allow(peerKey)) return

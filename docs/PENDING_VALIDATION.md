@@ -2,6 +2,13 @@
 
 Since 2.0.15, not released:
 
+- `wireweave` pinned at 46b53fb, the commit of the live page: `npm test` 445 of 448
+  with the three failures of the notice tests, fixed since; `window.sh red pin` due.
+- Encrypted signalling (`encrypted-signalling-host.md`): witnesses `sig-*` in
+  `src/zellous/sealed.test.mjs` and `priv-relay-*`; red checks `sig-admitted`,
+  `sig-strangers`, `sig-pair-sealed`, `sig-pair-clear`, `priv-relay-addresses`,
+  `priv-relay-addresses-plain`. The browser client and the live page follow from
+  windows.
 - The release file without source maps: witness `pin-maps`, red checks `pin-maps` and
   `pin-maps-refused`; the packed file is tried at the next release.
 - Refusals a guest or a bot's owner sees (`refusals.md`): witnesses `refused-notice`,

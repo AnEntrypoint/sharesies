@@ -140,6 +140,10 @@
 - Browser red checks are rows marked `browser`: they run only when named
   (`node scripts/red-checks.mjs browser`). `web/forward-browser.mjs` is their
   test, kept out of `npm test`.
+- `restrictPeers` also decides whose sealed signals are opened (it sets the
+  `admits` of the session's `seal`): a new session goes through it before
+  `connect`. A test that reads signals off a relay makes its guest with
+  `sealing: false`.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies
   uses only the reliable one.
 - Refusing and dropping WebRTC peers relies on the wireweave methods

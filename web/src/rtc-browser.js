@@ -4,7 +4,7 @@
 // identity: a guest joining someone's shared terminal has no reason to keep a
 // persistent nostr identity across visits.
 
-import { RelayPool, NostrAuth, createDataSession, createFSM } from 'wireweave'
+import { RelayPool, NostrAuth, createDataSession, createFSM, sessionSeal } from 'wireweave'
 import * as NostrTools from 'nostr-tools'
 import * as XState from 'xstate'
 import { restrictPeers } from '../../src/rtc-peers.js'
@@ -28,7 +28,8 @@ export function createRtcTransport({ namespace = 'sharesies' } = {}) {
   relayPool.connect()
 
   const fsm = createFSM(XState)
-  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, iceServers: STUN_SERVERS, maxReassemblyBytes: 0 })
+  const seal = sessionSeal({ nostrTools: NostrTools, secretKey: auth.privkey, admits: () => true })
+  const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, iceServers: STUN_SERVERS, maxReassemblyBytes: 0, seal })
 
   return { session, relayPool, auth }
 }

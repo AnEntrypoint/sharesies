@@ -15,18 +15,17 @@ bot and a store use them. A share over HyperDHT alone uses none.
 | Learns | Mode | Witness | An option that could hide it, and its cost |
 | --- | --- | --- | --- |
 | Not the screen, keystrokes, the app's arguments, its directory or its environment | paired terminal | `priv-relay-private` | |
-| The program's file name (`label`), or the forwarded port and its label | paired | `priv-relay-clear` (terminal); the forwarded port: not tried | A host flag giving another label. Cost: the owner's page names the share less well. No format change |
-| Whether the program is contained, by what, whether it is a shell name, whether typing there was accepted without a sandbox. This tells a stranger which hosts run an open shell | paired terminal | `priv-relay-clear` | Encrypt the report to the owner. Cost: a change to what Zellous reads and checks |
+| The program's file name (`label`), or the forwarded port and its label, from the signed share | paired | `priv-relay-clear` (terminal); the forwarded port: not tried | A host flag giving another label, or Zellous sealing the name in the signed share (held there). Cost: the share card says less |
+| Whether the program is contained, by what and whether typing there was accepted without a sandbox: **nothing** when the Zellous page says it opens a sealed answer, as the current page does for a local key or a signer that can decrypt. From any other page, all of it, as up to 2.0.15 | paired terminal | `priv-relay-clear`, `sig-pair-sealed`, `sig-pair-clear` | The page's to offer |
 | Who may watch or type: the server, channel, owner, admins and each grantee's key | paired | `priv-relay-clear` | Zellous's records; nothing the host can hide |
 | Nothing of the host's own that ties two shares of one `--identity` together. Up to 2.0.14 the pairing answer and the signed share carried a DHT key nothing listened behind, the same on every run | paired terminal | `priv-dht-empty` | |
-| The network addresses of the sharer **and of every browser guest**, local network ones included, in clear WebRTC signals tagged with the room | `--web`, paired, forward, store | `priv-relay-addresses` | (a) Encrypt signals to the peer: no function lost, a change in `wireweave` and every client. (b) Relay only through the sharer's own TURN server: hides both ends from relays and from each other, costs bandwidth and delay, and the TURN server learns the addresses. (c) Leave local addresses out: guests on the same network lose the short path |
+| The network addresses of the sharer and of a browser guest: **nothing** between a host and a guest that both seal their signals. With a guest or a cached page that cannot, both ends' addresses, local network ones included, in clear WebRTC signals tagged with the room, as up to 2.0.15 | `--web`, paired, forward, store | `priv-relay-addresses`, `priv-relay-addresses-plain`; forward and store signal through the same code, not tried apart | Refuse plain signals. Cost: sharesies up to 2.0.15 and cached pages could no longer connect |
 | That a host is up, its signalling key, its room, when it joined and left or was last heard | `--web`, paired, forward, store | `rtc-auth` shows the room admits nobody by that knowledge | None while presence is how a browser finds a host |
 | When someone joined, left or was refused, from the times of audit records, and that they are for the owner and named admins. Not what they say | paired, bot, store | `priv-relay-audit` (terminal; bot and store records are built the same way, not tried here) | Send records in batches at fixed times. Cost: the owner sees them later |
 | Posts of a bot and file records of a store, which are public messages by design | bot, store | `bot-token-never` shows the webhook token is not among them | |
-| The relay itself also sees the address, times and sizes of every connection | all of the above | not tried | A proxy for relay connections. Cost: another party learns the same, and WebRTC still goes direct |
+| That two keys exchange signals, when, how many and their size; and the address, times and sizes of every connection to the relay itself | all of the above | not tried | A proxy for relay connections. Cost: another party learns the same, and WebRTC still goes direct |
 
-What the host side needs from encrypted signalling is in
-`encrypted-signalling-host.md`.
+How signals are sealed is in `encrypted-signalling-host.md`.
 
 ## A guest
 

@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto'
+import { nip44 } from 'nostr-tools'
+import { pairOpensFor } from 'wireweave/capabilities'
 import { createRtcTransport } from '../rtc-node.js'
 import { restrictPeers } from '../rtc-peers.js'
 import { roomForHost } from '../invite.js'
@@ -17,11 +19,16 @@ export async function until(check, what, ms = 30000) {
   }
 }
 
-export async function browser(w, urls, scopes) {
+export async function browser(w, urls, scopes, { opens = true } = {}) {
   const relays = createRelaySet(urls)
   const nonce = randomBytes(16)
   const expiry = w.seconds(300)
   const code = encodePairCode({ nonce, user: w.owner.pubkey, expiry, relays: urls.slice(0, 1) })
+  if (opens) {
+    const said = sign(w.owner.secret, pairOpensFor({ pairing: { id: pairId(nonce), expiry }, now: Date.now() }))
+    relays.publish(said)
+    await until(async () => (await relays.lookup([{ ids: [said.id] }], 500)) && relays.events().some((event) => event.id === said.id), 'the page to say it opens sealed answers')
+  }
   const sharer = async () => {
     let offer = null
     await until(async () => {
@@ -30,7 +37,9 @@ export async function browser(w, urls, scopes) {
       offer = event && contentOf(event)
       return offer
     }, 'the pairing answer')
-    const { mac, v, ...fields } = offer
+    const { mac, v, sealed, sandbox, ...told } = offer
+    const report = sealed ? JSON.parse(nip44.v2.decrypt(sealed, nip44.v2.utils.getConversationKey(w.owner.secret, told.host))) : null
+    const fields = report ? { ...told, label: report.label } : told
     w.session = fields.session
     w.host = fields.host
     const publish = (who, d, content) => relays.publish(sign(who.secret, { tags: [['d', d], ['s', w.server], ['r', fields.session]], content }))
@@ -48,8 +57,8 @@ export async function browser(w, urls, scopes) {
   return { code, sharer, relays }
 }
 
-export async function zellousGuest(w, who, urls) {
-  const { session, relayPool, auth } = await createRtcTransport({ relays: urls, iceServers: [] })
+export async function zellousGuest(w, who, urls, { sealing = true } = {}) {
+  const { session, relayPool, auth } = await createRtcTransport({ relays: urls, iceServers: [], sealing })
   restrictPeers(session, (peer) => peer === w.host)
   const seen = { output: '', roles: [], notices: [], views: [], forward: [] }
   const pass = w.guestSession(who, { of: w.session })

@@ -1,6 +1,6 @@
 import { generateSecretKey, nip19 } from 'nostr-tools'
-import { KIND, contentOf } from './events.js'
-import { checkDelegation, createAnswer, pairId, parsePairCode, randomSessionId } from './pairing.js'
+import { KIND, contentOf, dTag } from './events.js'
+import { checkDelegation, createAnswer, opensSealedAnswers, pairId, parsePairCode, randomSessionId } from './pairing.js'
 import { createRelaySet } from './relays.js'
 import { createSharedSockets } from './shared-sockets.js'
 import { RUN_COMMAND } from '../version.js'
@@ -29,9 +29,9 @@ export function stayAwake() {
   return () => clearInterval(held)
 }
 
-export async function meetUser(relays, code) {
+export async function meetUser(relays, code, also = []) {
   for (const timeoutMs of FIRST_ANSWER_MS) {
-    if (await relays.lookup([{ kinds: [0], authors: [code.user], limit: 5 }], timeoutMs)) return nameOf(relays, code.user)
+    if (await relays.lookup([{ kinds: [0], authors: [code.user], limit: 5 }, ...also], timeoutMs)) return nameOf(relays, code.user)
   }
   throw new Error('nothing was paired: none of the relays in the pairing code answered (' + code.relays.join(' ') + '). Check that this computer is online and may reach them with: ' + RUN_COMMAND + ' doctor --relay ' + code.relays[0] + ' . Then make a new code in Zellous')
 }
@@ -43,11 +43,12 @@ export async function pairHost({ code: text, cap, label, scopes, port, dht = '',
   const found = createRelaySet(code.relays, { WebSocketImpl: sockets })
   const release = stayAwake()
   try {
-    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await meetUser(found, code), cap, label, scopes, port, sandbox }
+    const opening = { kinds: [KIND], authors: [code.user], '#d': [dTag.pairOpens(pairId(code.nonce))], limit: 5 }
+    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await meetUser(found, code, [opening]), cap, label, scopes, port, sandbox }
     if ((await confirm(who)) !== true) throw new Error('pairing refused at this machine')
     const sessionKey = generateSecretKey()
     const session = randomSessionId()
-    const answer = createAnswer({ code, sessionKey, session, dht, cap, label, scopes, port, sandbox, now })
+    const answer = createAnswer({ code, sessionKey, session, dht, cap, label, scopes, port, sandbox, sealed: opensSealedAnswers(found.events(), code), now })
     found.publish(answer.event)
     print('Fingerprint: ' + answer.fingerprint.join(' '))
     print('Confirm in Zellous only if it shows the same six words.')

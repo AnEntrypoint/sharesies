@@ -32,7 +32,7 @@ function withEnvironment(t, values) {
   })
 }
 
-async function paired(t, { guests = ['guest'], options = {} } = {}) {
+async function paired(t, { guests = ['guest'], options = {}, sealing = true } = {}) {
   withEnvironment(t, { PROBE_NOT_PASSED: 'secret-of-the-sharer', USER: 'sharer-login', TZ: 'Pacific/Chatham' })
   const net = await startRelays()
   t.after(() => net.close())
@@ -51,7 +51,7 @@ async function paired(t, { guests = ['guest'], options = {} } = {}) {
   const joined = {}
   for (const name of guests) {
     sharer.grant(w[name], name === 'guest' ? 'input' : 'view')
-    joined[name] = await zellousGuest(w, w[name], net.urls)
+    joined[name] = await zellousGuest(w, w[name], net.urls, { sealing })
     t.after(() => joined[name].close())
   }
   const events = () => [...new Map(net.relays.flatMap((relay) => relay.events).map((event) => [event.id, event])).values()]
@@ -80,26 +80,38 @@ test('priv-relay-private: no relay is given the screen, keystrokes, app argument
   for (const secret of ['SHOWN-6007', 'keystrokes-of-the-guest', 'argument-for-the-app', 'private-project-name', 'secret-of-the-sharer', 'sharer-login']) assert.ok(!everything.includes(secret), 'a relay holds ' + secret)
 })
 
-test('priv-relay-clear: anyone reading the relays learns the program name, how it is contained, and who may watch or type', posix, async (t) => {
+const answerOf = (share) => share.events().map(content).find((c) => c.mac !== undefined)
+const signedShareOf = (share) => share.events().map(content).find((c) => c.server && c.pair)
+const signalsOf = (share) => share.events().filter((e) => e.tags.some((tag) => tag[0] === 'd' && tag[1].startsWith('wireweave-data-rtc:')))
+
+test('priv-relay-clear: anyone reading the relays learns the program name and who may watch or type, and not how it is contained', posix, async (t) => {
   const share = await paired(t)
   await typedAndSeen(share)
-  const offers = share.events().map(content).filter((c) => c.label !== undefined)
-  assert.ok(offers.length >= 2, 'the answer and the signed share')
-  for (const offer of offers) {
-    assert.equal(offer.label, 'sh')
-    assert.deepEqual({ active: offer.sandbox.active, dangerConfirmed: offer.sandbox.dangerConfirmed }, { active: false, dangerConfirmed: true })
-  }
+  assert.equal(signedShareOf(share).label, 'sh')
+  assert.deepEqual(['label', 'sandbox'].filter((key) => key in answerOf(share)), [])
+  assert.ok(!JSON.stringify(share.events()).includes('dangerConfirmed'), 'a relay holds the containment report')
   assert.ok(share.events().map(content).some((c) => c.target?.user === share.w.guest.pubkey && c.scope === 'input'))
 })
 
-test('priv-relay-addresses: the network addresses of the sharer and of a guest lie on the relays in clear', posix, async (t) => {
-  const share = await paired(t, { guests: ['guest'] })
-  const signals = () => share.events().filter((e) => e.tags.some((tag) => tag[0] === 'd' && tag[1].startsWith('wireweave-data-rtc:')) && e.content.includes('candidate'))
-  const from = () => new Set(signals().map((e) => e.pubkey))
-  await until(() => from().size >= 2, 'signals of both ends', 30000)
-  await pause(1000)
+test('priv-relay-addresses: between a host and a guest that both seal, no relay holds a network address, a connection password or what kind a signal is', posix, async (t) => {
+  const share = await paired(t)
+  await typedAndSeen(share)
+  const signals = signalsOf(share)
+  assert.ok(new Set(signals.map((e) => e.pubkey)).size >= 2, 'signals of both ends')
+  for (const signal of signals) {
+    assert.deepEqual(Object.keys(content(signal)).sort(), ['box', 'enc', 'v'])
+    assert.ok(!/:(offer|answer|ice):/.test(signal.tags.find((tag) => tag[0] === 'd')[1]))
+  }
+  const everything = JSON.stringify(share.events())
+  for (const secret of [localAddress(), 'candidate:', 'ice-pwd', 'fingerprint:']) assert.ok(!everything.includes(secret), 'a relay holds ' + secret)
+})
+
+test('priv-relay-addresses-plain: with a guest that cannot seal, the addresses of both ends lie on the relays in clear', posix, async (t) => {
+  const share = await paired(t, { sealing: false })
+  await typedAndSeen(share)
   const address = localAddress()
-  for (const who of from()) assert.ok(signals().some((e) => e.pubkey === who && e.content.includes(address)), 'no address of ' + who.slice(0, 8))
+  const carrying = () => new Set(signalsOf(share).filter((e) => e.content.includes('candidate') && e.content.includes(address)).map((e) => e.pubkey))
+  await until(() => carrying().size >= 2, 'addresses of both ends', 30000)
 })
 
 test('priv-relay-audit: audit records can be read by the owner and admins only, though who they are for and when is public', posix, async (t) => {
@@ -143,8 +155,8 @@ test('priv-dht-empty: two paired shares with one kept identity publish no DHT ke
   const published = []
   for (let n = 0; n < 2; n += 1) {
     const share = await paired(t, { guests: [], options: { identity } })
-    const answer = share.events().map(content).find((c) => c.label !== undefined && !c.server)
-    const delegation = share.events().map(content).find((c) => c.label !== undefined && c.server)
+    const answer = answerOf(share)
+    const delegation = signedShareOf(share)
     assert.deepEqual([answer.dht, delegation.dht], ['', ''])
     await share.host.stop()
     published.push(new Set(JSON.stringify(share.events()).match(/[0-9a-f]{64}/g)))

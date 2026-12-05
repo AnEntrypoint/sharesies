@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Connection signals are encrypted between a share and a browser that can both do
+  it, as the current Zellous page and the `--web` page can: public relays no longer
+  hold your network addresses or your viewers'. Older browser pages and older
+  sharesies connect as before, in clear.
+- When the Zellous page asks for it, the answer to a pairing code no longer shows
+  the relays your program name and whether it is contained. The signed share still
+  carries the name.
 - The release file leaves out the source maps of what it bundles: 1.8 MB less to
   download and a start about a tenth shorter.
 - A guest who is turned away or cut off is told what to do next.

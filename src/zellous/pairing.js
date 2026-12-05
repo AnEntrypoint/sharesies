@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { bech32 } from '@scure/base'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
+import { nip44 } from 'nostr-tools'
 import { CAPS, HEX64, KIND, MAX_DELEGATION_S, MAX_RELAYS, MIN_RELAYS, allowedRelay, contentOf, dTag, publicKeyOf, sign, tagOf, verified } from './events.js'
 
 export const PAIR_PREFIX = 'zpair'
@@ -65,13 +66,24 @@ export function fingerprint(offer, user, expiry) {
 
 export const randomSessionId = () => randomBytes(32).toString('hex')
 
-export function createAnswer({ code, sessionKey, session, dht = '', cap, label, scopes, port, sandbox, now = Date.now }) {
+export const opensSealedAnswers = (events, code) => events.some((event) => {
+  if (event.kind !== KIND || event.pubkey !== code.user || tagOf(event, 'd') !== dTag.pairOpens(pairId(code.nonce))) return false
+  const content = contentOf(event)
+  return content?.v === 1 && content.opens === 'nip44'
+})
+
+const sealedTo = (user, sessionKey, report) => nip44.v2.encrypt(JSON.stringify(report), nip44.v2.utils.getConversationKey(sessionKey, user))
+
+export function createAnswer({ code, sessionKey, session, dht = '', cap, label, scopes, port, sandbox, sealed = false, now = Date.now }) {
   if (!CAPS[cap]) throw new Error('unknown capability ' + cap)
   const offer = { host: publicKeyOf(sessionKey), dht, session, cap, label, scopes, ...(port ? { port } : {}) }
+  const report = { label, ...(sandbox ? { sandbox } : {}) }
+  const { label: _, ...unnamed } = offer
+  const told = sealed ? { ...unnamed, sealed: sealedTo(code.user, sessionKey, report) } : { ...offer, ...(sandbox ? { sandbox } : {}) }
   const event = sign(sessionKey, {
     createdAt: Math.floor(now() / 1000),
     tags: [['d', dTag.pair(pairId(code.nonce))], ['r', session], ['p', code.user], ['expiration', String(code.expiry)]],
-    content: { v: 1, ...offer, ...(sandbox ? { sandbox } : {}), mac: pairMac(code.nonce, offer, code.user, code.expiry) }
+    content: { v: 1, ...told, mac: pairMac(code.nonce, offer, code.user, code.expiry) }
   })
   return { event, offer, fingerprint: fingerprint(offer, code.user, code.expiry) }
 }
