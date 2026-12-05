@@ -1,6 +1,11 @@
 # sharesies
 
-- `npm test` forces each test file to exit, as a backstop.
+- `npm test` forces each test file to exit, as a backstop, so only the plain
+  `node --test` of the release window shows a file that never ends. A test that
+  connects through `node-datachannel` itself calls `cleanup()` (no TURN) once the
+  closes are reported, or the process stays (16 of 16 without, 0 of 12 with); a
+  test that connects a wireweave session disconnects the session, not only the
+  relays.
 - In `node-datachannel` 0.32.3, closing a connection and then one of its channels
   in the same turn loses the channel's closed report; the native callback waiting
   for it keeps the process alive (2 of 80 bare tries). Its polyfill delays a

@@ -88,7 +88,10 @@ async function candidatePorts(t, words, guests) {
   const { seed, hostKey } = parseInvite(host.invites[0].webUrl.split('#')[1])
   for (let n = 0; n < guests; n += 1) {
     const { session, relayPool, auth } = await createRtcTransport({ relays: net.urls, iceServers: [] })
-    t.after(() => relayPool.disconnect())
+    t.after(() => {
+      session.disconnect()
+      relayPool.disconnect()
+    })
     restrictPeers(session, (peer) => peer === hostKey)
     const roles = []
     createHostLink({ session, invite: { seed, hostKey }, guestKey: auth.pubkey, onOutput() {}, onRole: (role) => roles.push(role), onResize() {}, onExit() {}, onNotice() {} })

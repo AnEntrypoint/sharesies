@@ -44,11 +44,12 @@ test('proxy-ignored: given a proxy, the WebRTC library sends it nothing and conn
     const deadline = Date.now() + 10000
     while (heard === null && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20))
     assert.equal(heard, 'direct', type)
+    const closed = [channel, kept].map((end) => new Promise((resolve) => end.onClosed(resolve)))
     channel.close()
-    kept?.close()
-    await new Promise((resolve) => setImmediate(resolve))
+    await Promise.all(closed)
     through.close()
     other.close()
   }
+  ndc.cleanup()
   assert.deepEqual(proxy.heard, { tcp: 0, udp: 0 })
 })
