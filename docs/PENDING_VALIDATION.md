@@ -23,6 +23,9 @@ Since 2.0.16:
   `window.sh checks` (462/462 with and without forced exit, browser checks,
   forwarding, 3 browser red, install from the commit, audit 0, no stray), the 21 red
   checks of the files changed, all red, and the flood table, alone: pass.
+- The push deployed the `--web` page: with its proof, over public relays, it
+  connected to and typed into an installed 2.0.16 host and a main host. Run by
+  hand with throwaway identities, once.
 - Idle memory of 2.0.15 against 2.0.16 (`maturity-2026-12.md`): measured, not a check.
 - A forwarding share and a store leave no signal in clear: `fwd-webrtc`,
   `store-live`; red checks `sig-forward`, `sig-store`, red, with `store-link`,
