@@ -63,6 +63,9 @@ relay; a paired terminal share starts no HyperDHT node since 2.0.14. "Before" is
 the baseline above. One window each, so small differences in CPU and memory are
 noise.
 
+Bytes are message text; on the wire relays that compress take less
+(`idle-reads.md`).
+
 | Mode | CPU ms a minute | Resident MB | Relay connections | Messages a minute, out / in | kB a minute, out / in | MB a day |
 | --- | --- | --- | --- | --- | --- | --- |
 | terminal share | 50 → 48 | 89 → 89 | 0 | 0 | 0 | 0 |

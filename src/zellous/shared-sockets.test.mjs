@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { WebSocketServer } from 'ws'
+import { createRelaySet } from './relays.js'
 import { createSharedSockets } from './shared-sockets.js'
 
 const until = async (done, what) => {
@@ -110,6 +111,25 @@ test('one-line-leave: one user leaving ends its subscriptions and leaves the oth
   await until(() => second.heard.length, 'the other to hear')
   second.socket.close()
   await until(() => net.live.readyState === 3, 'the connection to end with its last user')
+})
+
+test('one-line-deflate: the connection offers compression, which relays that take it use on every repeated read', async (t) => {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1', perMessageDeflate: true })
+  await new Promise((resolve) => server.once('listening', resolve))
+  const agreed = []
+  server.on('connection', (socket) => agreed.push(socket.extensions))
+  t.after(() => {
+    for (const socket of server.clients) socket.terminate()
+    server.close()
+  })
+  const url = 'ws://127.0.0.1:' + server.address().port
+  const own = createRelaySet([url])
+  t.after(() => own.close())
+  await until(() => agreed.length === 1, 'the policy reader')
+  const shared = user(t, createSharedSockets(), url)
+  await until(() => shared.state.opened, 'the shared connection')
+  assert.equal(agreed.length, 2)
+  for (const extensions of agreed) assert.match(extensions, /permessage-deflate/)
 })
 
 test('one-line-lost: when the connection drops every user is told, and they share the next one', async (t) => {

@@ -2,6 +2,9 @@
 
 Since 2.0.14, not released:
 
+- `idle-reads.md`, what is left of the paged read (a note, with measurements on
+  public relays); witness `one-line-deflate`, red checks `one-line-deflate` and
+  `one-line-deflate-policy`.
 - Privacy inventory (`docs/notes/privacy.md`): witnesses `src/privacy.test.mjs` and
   the readable assertion of `turn-relayed`; red checks of the `priv-` names.
 - Flags from the command line to the share: witnesses `flag-identity`, `flag-app`,

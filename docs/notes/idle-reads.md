@@ -77,3 +77,59 @@ read, so it is a question for Zellous and not part of this step.
 
 Counted before and after: requests, closes, events and bytes a minute for each
 relay, by `scripts/maturity/window.sh`.
+
+## What is left of the paged read
+
+Measured on 5c38f34, nothing below is built.
+
+### Requests
+
+A paired terminal share at rest with one guest asks six filters of each relay every
+20 seconds. Against a local relay one read of them is 12 requests: three for each of
+the three filters that returns something, one for each of the three that does not.
+Of the 8 events it receives, 5 come in first pages and 3 are the oldest event of a
+first page sent again by the second request. The third request returns nothing.
+
+### Bytes on the wire are fewer than the tables say
+
+`maturity-2026-12.md` counts message text. sharesies offers `permessage-deflate`
+(`one-line-deflate`), and the default relays mostly take it. Eight stored events
+under 1500 bytes, asked for four times on one connection, 2026-12-05, bytes read
+from the socket as a share of message bytes in the later rounds:
+
+| Relay | Compresses | A repeated read costs | Advertised `max_limit` |
+| --- | --- | --- | --- |
+| relay.primal.net | yes | 74% | 500 |
+| relay.snort.social | no | 100% | 5000 |
+| relay.nostr.net | yes | 68% | 100 |
+| nostr.sathoarder.com | yes, across messages | 3% | not said |
+| purplerelay.com | yes, across messages | 2% | 500 |
+| x.kojira.io | yes, across messages | 3% | 500 |
+
+The plain average of the six is 42%. It is one sample of strangers' events, taken
+from one host. It says the inbound figures of a paired share on these relays are
+well under half to three quarters of the tables', and that where a relay compresses
+across messages, repeating an unchanged read costs next to nothing. Requests sent
+by the host are small and are compressed only above 1024 bytes.
+
+### Ways to ask less
+
+| Way | Requests, events a relay and read | What it assumes | Worst removal |
+| --- | --- | --- | --- |
+| Today | 12, 8 | a relay that has nothing older than the last second returns nothing | pushed: a few hundred ms; unpushed: 20 s |
+| Send the third requests of all filters as one request | 10, 8 | nothing new: an empty answer to several filters is as clear as to one | unchanged |
+| Take a `#d` filter as complete when every address it can name has come back | saves 2 a filter where it applies, none here | relays keep one version of an address | unchanged |
+| Take a short first page as complete on a connection that has once returned a longer one, and read in full every 5 minutes and whenever a first page holds something new | 6, 5 | a relay's cap is one count that holds for every request | **an unpushed removal dated older than a capping relay's newest events: up to 5 minutes, only on a relay that breaks the assumption** |
+
+The first two keep today's bounds and save little: the third requests are about
+300 bytes each with their answer, and the first of them saves two of twelve. The
+last saves half the requests and the repeated events, by estimate from the counts
+about a third of a paired share's message bytes, and it is not built: it makes one
+case slower than today on a relay that misbehaves, which the condition this note
+was approved under does not allow. Whether to accept that case is the decision it
+needs. It would be proven with the red checks of `cap-short-pages`,
+`cap-ignored-until` and one new one for a relay whose cap changes between requests.
+
+Asking less often, `since`, and counting requests stay rejected for the reasons
+above. A signed record per server naming the current policy events would let a read
+be one request; it is a new kind of content, so it is Zellous's to decide.

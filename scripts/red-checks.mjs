@@ -415,6 +415,8 @@ const CHECKS = [
   ["priv-local-log","src/audit.js","fs.appendFileSync(file, '', { mode: 0o600 })","fs.appendFileSync(file, '', { mode: 0o644 })","src/privacy.test.mjs","priv-local-log:"],
   ["priv-dht-linkable","src/server.js","      dht: hostKey,\n","      dht: '',\n","src/privacy.test.mjs","priv-dht-linkable:"],
   ["priv-dht-lookup","src/server.js","await server?.listen(keyPair)","await 0","src/privacy.test.mjs","priv-dht-lookup:"],
+  ["one-line-deflate","src/zellous/shared-sockets.js","new WebSocketImpl(url), members","new WebSocketImpl(url, { perMessageDeflate: false }), members","src/zellous/shared-sockets.test.mjs","one-line-deflate:"],
+  ["one-line-deflate-policy","src/zellous/relays.js","{ maxPayload: MAX_MESSAGE_BYTES }","{ maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false }","src/zellous/shared-sockets.test.mjs","one-line-deflate:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 
