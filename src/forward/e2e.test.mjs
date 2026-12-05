@@ -10,7 +10,7 @@ import { encodeMessage, readMessage } from './messages.js'
 import { listen, takePort } from './fixtures.mjs'
 import { TAKEN } from './share.js'
 import { FRAME } from '../rtc-protocol.js'
-import { connections, createWorld, startRelays } from '../zellous/fixtures.mjs'
+import { connections, createWorld, signalling, startRelays } from '../zellous/fixtures.mjs'
 import { browser, until, pause, zellousGuest } from '../zellous/live-fixtures.mjs'
 
 test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, ignores others and stops on panic', { skip: process.platform === 'win32', timeout: 120000 }, async (t) => {
@@ -80,6 +80,9 @@ test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, i
   }
   const said = net.relays.flatMap((relay) => relay.events).filter((e) => e.tags.some((tag) => tag[0] === 'd' && tag[1].startsWith('wireweave-data:'))).map((e) => JSON.parse(e.content)).filter((c) => c.name === 'host').map((c) => c.action)
   assert.ok(said.includes('join'), 'the sharing host announced itself')
+  const signals = signalling(net)
+  assert.ok(signals.senders >= 2, 'signals of the share and of a guest')
+  assert.equal(signals.clear, 0, 'a relay holds a connection signal in clear')
   assert.ok(!said.includes('leave'), 'a goodbye left on a relay ends a later guest of the same host')
 })
 

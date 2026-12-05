@@ -416,6 +416,8 @@ const CHECKS = [
   ["sig-strangers","src/rtc-peers.js","    if (!fresh.take(1)) return false\n","","src/zellous/sealed.test.mjs","sig-strangers:"],
   ["sig-pair-sealed","src/zellous/pair.js","sealed: opensSealedAnswers(found.events(), code), ","","src/zellous/sealed.test.mjs","sig-pair-sealed:"],
   ["sig-pair-clear","src/zellous/pair.js","sealed: opensSealedAnswers(found.events(), code)","sealed: true","src/zellous/sealed.test.mjs","sig-pair-clear: when a page that says nothing"],
+  ["sig-forward","src/rtc-server.js","createRtcTransport({ namespace, ","createRtcTransport({ sealing: false, namespace, ","src/forward/e2e.test.mjs","fwd-webrtc:"],
+  ["sig-store","src/store/run.js","createRtcTransport({ signalingSeed: saved.key, ","createRtcTransport({ sealing: false, signalingSeed: saved.key, ","src/store/e2e.test.mjs","store-live:"],
   ["priv-relay-audit","src/zellous/audit.js","to[reader] = nip44.encrypt(plain, nip44.getConversationKey(sessionKey, reader))","to[reader] = plain","src/privacy.test.mjs","priv-relay-audit:"],
   ["priv-guest-sees","src/zellous/host.js","[...guests.values()].filter((g) => g.scope).map((g) => ({ pubkey: g.guest.subject, scope: g.scope }))","[]","src/privacy.test.mjs","priv-guest-sees:"],
   ["priv-program","src/sandbox.js","'TZ', ","","src/privacy.test.mjs","priv-program:"],

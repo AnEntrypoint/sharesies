@@ -5,7 +5,7 @@ import * as nostrTools from 'nostr-tools'
 import * as xstate from 'xstate'
 import { createFSM, createStoreGuest } from 'wireweave'
 import { sign, tagOf } from '../zellous/events.js'
-import { connections } from '../zellous/fixtures.mjs'
+import { signalling, connections } from '../zellous/fixtures.mjs'
 import { pause, until } from '../zellous/live-fixtures.mjs'
 import { contentFor, storeWorld } from './fixtures.mjs'
 import { runStore } from './run.js'
@@ -55,6 +55,9 @@ test('store-live: the guest of wireweave deposits at a paired store and another 
   assert.equal(other.guest.reason, 'your access ended: ask whoever runs it if that was not meant')
   await assert.rejects(() => other.guest.fetch(wanted), /your access ended/)
   await started.stop()
+  const signals = signalling(w.net)
+  assert.ok(signals.senders >= 3, 'signals of the store and of both members')
+  assert.equal(signals.clear, 0, 'a relay holds a connection signal in clear')
 })
 
 test('store-restart: a store stopped and started again is reached at once, also past a relay that still holds what it said before', { timeout: 55000 }, async (t) => {

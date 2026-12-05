@@ -111,6 +111,14 @@ export function fakeSurface() {
 
 export const connections = (net) => net.relays.map((relay) => relay.wss.clients.size)
 
+export function signalling(net) {
+  const signals = net.relays.flatMap((relay) => relay.events).filter((event) => event.tags.some((tag) => tag[0] === 'd' && tag[1].startsWith('wireweave-data-rtc:')))
+  return {
+    senders: new Set(signals.map((event) => event.pubkey)).size,
+    clear: signals.filter((event) => JSON.parse(event.content).enc !== 'nip44' || event.content.includes('candidate:')).length
+  }
+}
+
 export async function startRelays(count = 3) {
   const relays = Array.from({ length: count }, () => new EphemeralRelay({ WebSocketServer, verifyEvent }))
   await Promise.all(relays.map((relay) => new Promise((resolve) => (relay.wss.address() ? resolve() : relay.wss.once('listening', resolve)))))
