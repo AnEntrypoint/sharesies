@@ -1,14 +1,34 @@
 # Changelog
 
-## Unreleased
+## 2.0.17
 
-- Someone who reads the public relays could keep new browser guests out of a
-  `--web` share by announcing themselves a few times a second. The browser page
-  now proves it holds an invite when it announces itself, and a share keeps places
-  for guests that do. It also asks relays for the sharer's
-  announcements only, so what strangers leave there no longer slows its join.
-  Cached older pages connect as before. Guests of Zellous
-  shares do not have this yet.
+### Strangers could keep browser guests out of a `--web` share
+
+Knowing a share's host key, which the public relays show, was enough to announce
+oneself to it again and again with new keys. Each took one of its places for
+connections. Measured on 2.0.16: 5 announcements a second kept one of three new
+browser guests out for 30 seconds, 10 a second all three. It cost the sender
+almost nothing and needed no invite.
+
+With this release and the current `--web` page, a guest's page proves it holds an
+invite when it announces itself, and the share keeps 8 more places for guests that
+do. The page also asks the relays for the sharer's announcements only, so what
+strangers leave there no longer slows its join. Measured on the build host with a
+local relay: with 10 and with 30 stranger announcements a second, a guest with an
+invite was in after 1.1 to 1.2 seconds, five tries each.
+
+What this does **not** close:
+
+- **Someone who holds a live invite, or got hold of a leaked one, can fill those 8
+  places** with a little over one new key every 2 seconds. The audit log names the
+  invite whose guests do not connect; revoke it.
+- **Guests of Zellous shares** (paired terminal, forwarded app, file store) have no
+  such places yet and can still be kept out.
+- **A cached older page** connects as before and can still be kept out. A share on
+  2.0.16 or earlier ignores the proof.
+- It does nothing against someone who floods the relays themselves.
+- Relays now see which announcements claim an invite. They cannot check the claim
+  or use it to get in.
 
 ## 2.0.16
 
