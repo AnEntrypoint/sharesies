@@ -398,6 +398,14 @@ const CHECKS = [
   ["pair-one-line-rtc","src/rtc-server.js","sockets: zellous?.sockets","sockets: undefined","src/zellous/no-dht.test.mjs","pair-one-line:"],
   ["fwd-one-line","src/forward/serve.js","        sockets: paired.sockets,\n","","src/forward/e2e.test.mjs","fwd-webrtc:"],
   ["store-one-line","src/store/run.js","relays: all, sockets, ","relays: all, ","src/store/e2e.test.mjs","store-live:"],
+  ["flag-identity","sharesies.mjs","'--identity': (out, v) => { out.identity = v },","'--identity': () => {},","src/flags.test.mjs","flag-identity:"],
+  ["flag-app","sharesies.mjs","'--app': (out, v) => { out.app = v },","'--app': () => {},","src/flags.test.mjs","flag-app:"],
+  ["flag-web-base","src/server.js","opts.webBase || 'https://anentrypoint.github.io/sharesies/'","'https://anentrypoint.github.io/sharesies/'","src/flags.test.mjs","flag-web-base:"],
+  ["fwd-flag-sensitive","src/forward/serve.js","{ sensitive: !!opts.forwardSensitive }","{ sensitive: false }","src/forward/flags.test.mjs","fwd-flag-sensitive:"],
+  ["fwd-flags-ipv6","src/forward/serve.js","opts.forwardIpv6 ? '::1' : '127.0.0.1'","'127.0.0.1'","src/forward/flags.test.mjs","fwd-flags:"],
+  ["fwd-flags-header","src/forward/serve.js","(opts.forwardHeaders ?? []).map(extraHeader)","[]","src/forward/flags.test.mjs","fwd-flags:"],
+  ["fwd-flags-socket","src/forward/serve.js","websockets: !!opts.forwardWebsockets,","websockets: false,","src/forward/flags.test.mjs","fwd-flags:"],
+  ["fwd-flags-origin","src/forward/serve.js","frameAncestor: opts.forwardOrigin ? ","frameAncestor: false ? ","src/forward/flags.test.mjs","fwd-flags:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

@@ -98,23 +98,23 @@ witness does not exist. A witness is a test name up to its colon, or a file.
 | --- | --- | --- | --- |
 | Share one app over HyperDHT, read only by default |  | `src/e2e.test.mjs`, `viewer-input`, `wire-vectors` | |
 | Input guests and named invites | `--input` `--invite` `--key` `--expires` | `viewer-input`, `revoke`, `expiry`, `weak-key` | |
-| A kept host key | `--identity` | `host-key` | the file named by the flag |
-| Name the app | `--app` | `unknown-flag` | the flag form of naming an app |
+| A kept host key | `--identity` | `host-key`, `flag-identity` | |
+| Name the app | `--app` | `unknown-flag`, `flag-app` | |
 | Share a shell | `--shell` `--danger-shell` | `shell-confirm`, `cli-e2e.test.mjs` | |
 | Run the app in a sandbox | `--sandbox` `--sandbox-kind` `--sandbox-image` | `sandbox`, `sandbox-withdrawn`, `sandbox-own-terminal`, `sandbox-version`, `.github/workflows/release-sandbox.yml` | |
 | Clean environment and working directory | `--cwd` `--pass-env` | `env-scrub`, `jail` | |
 | Host console | | `src/host-console.test.mjs`, `host-ask`, `kick` | |
 | Audit log | `--audit-log` `--audit-content` | `audit`, `audit-content` | |
 | Join one or several sessions | `--connect` | `cli.test.mjs`, `guest-timeout`, `atk-background-screen`, `atk-terminal-modes` | switching by number in a real terminal |
-| Browser guests over WebRTC | `--web` `--web-base` | `rtc-auth`, `rtc-slots`, `late-screen-e2e`, `web/e2e-browser-check.mjs` | a link printed with `--web-base` |
+| Browser guests over WebRTC | `--web` `--web-base` | `rtc-auth`, `rtc-slots`, `late-screen-e2e`, `web/e2e-browser-check.mjs`, `flag-web-base` | |
 | Network traversal settings | `--rtc-port-range` `--rtc-udp-mux` `--rtc-proxy` | `src/rtc-node.test.mjs` | traffic through a real proxy or a pinned port range |
 | Own TURN server | `--turn` `--turn-config` | `turn-sources`, `turn-relayed`, `turn-share`, `turn-cli` | a TURN server on another network |
 | Doctor | `doctor` `--offline` `--relay` `--bootstrap` | `doctor-cli`, `doctor-pairing`, `doctor-turn`, `doctor-dht` | |
 | Fetch the WebRTC library | `webrtc-binary` | `native-fetch`, `native-binary` | |
 | Terminal share through Zellous | `--pair` | `zellous-terminal`, `term-consent`, `term-revoke`, `pair-keyboard`, `web/zellous-live-check.mjs` | |
 | Forward one local web app | `--forward` `--forward-label` `--forward-full` | `fwd-webrtc`, `fwd-basic`, `fwd-scope`, `pair-keyboard-forward`, `web/forward-browser.mjs` | |
-| Forwarding limits the host may widen | `--forward-sensitive` `--forward-websockets` `--forward-header` `--forward-origin` | `fwd-sensitive`, `fwd-upgrade`, `fwd-extra-header`, `fwd-policy` | each flag from the command line to the share |
-| Forwarding to an app on IPv6 | `--forward-ipv6` | `fwd-loopback` | a request to an app listening on `::1` |
+| Forwarding limits the host may widen | `--forward-sensitive` `--forward-websockets` `--forward-header` `--forward-origin` | `fwd-sensitive`, `fwd-upgrade`, `fwd-extra-header`, `fwd-policy`, `fwd-flag-sensitive`, `fwd-flags` | |
+| Forwarding to an app on IPv6 | `--forward-ipv6` | `fwd-loopback`, `fwd-flags` | |
 | Bot with webhooks | `bot` `--pair` `--name` `--hook` `--hmac` `--listen` `--bot-file` | `bot-pair`, `bot-token`, `bot-loopback`, `bot-hook-channel` | |
 | Bot behind a proxy | `--trust-proxy-header` | `bot-proxy-off`, `bot-proxy-on` | |
 | New webhook token | `bot rotate` | `bot-rotate`, `bot-shown-once` | |

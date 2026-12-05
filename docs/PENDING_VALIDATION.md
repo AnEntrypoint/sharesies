@@ -2,6 +2,11 @@
 
 Since 2.0.14, not released:
 
+- Flags from the command line to the share: witnesses `flag-identity`, `flag-app`,
+  `flag-web-base`, `fwd-flag-sensitive`, `fwd-flags`; red checks `flag-identity`,
+  `flag-app`, `flag-web-base`, `fwd-flag-sensitive`, `fwd-flags-ipv6`,
+  `fwd-flags-header`, `fwd-flags-socket`, `fwd-flags-origin`.
+- Release red windows on ce54d04: `red 1/2` 193 and `red 2/2` 192 rows red.
 - Gate windows on 1dfd8b7: `window.sh checks` (416/416 twice, browser checks,
   forwarding, 3 browser red, install from the commit, audit 0, no stray) and the 20
   red checks whose witness files changed, all red.
