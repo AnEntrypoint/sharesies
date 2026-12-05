@@ -30,7 +30,13 @@ Since 2.0.17:
 - The sealed claim of Zellous guests and the `wireweave` pin of 0d1ad80: witnesses
   `pres-claim`, `pres-claim-held`, `priv-relay-pass`, `pres-claim-store`; red checks
   `claim-signer`, `claim-budget`, `claim-lazy`, `claim-access`, `claim-blocked`,
-  `claim-read`, `claim-store`. A window is due, with `window.sh red pin`.
+  `claim-read`, `claim-store`. On 8400b06: `window.sh checks` (466/466 with and
+  without forced exit, browser checks, forwarding, 3 browser red, install from the
+  commit, audit 0, no stray), `window.sh red pin` (154 rows red, 1414 s) and the
+  flood run alone: pass at 10 a second. Of 46 further red checks of the files
+  changed, 45 were red and `pres-held` was not: the new limit per signer covered it
+  with one invite. Its witness now uses two (417b1c3), and `pres-held` and
+  `pres-lane` are red. Not released.
 
 Passed for 2.0.17:
 

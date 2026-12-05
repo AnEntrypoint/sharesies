@@ -34,7 +34,7 @@ if [ "$part" = checks ]; then
   if grep -qx "$version" "$L/install.log"; then echo "installed $version from the commit"; else echo "install failed"; tail -5 "$L/install.log"; rc=1; fi
   step audit 100 npm audit; tail -1 "$L/audit.log"
 elif [ "$part" = red ]; then
-  step red 1500 node scripts/red-checks.mjs "${2:?which part, such as 1/3}"; summary red
+  step red 1800 node scripts/red-checks.mjs "${2:?which part, such as 1/3}"; summary red
 else
   echo "there is no window $part"; rc=1
 fi

@@ -120,6 +120,24 @@ to the host. No second signature: the presence is signed by the key the pass nam
 Checks: `pres-claim`, `pres-claim-held`, `priv-relay-pass` (a paired share and the
 `wireweave` guest), `pres-claim-store`.
 
+Measured on 8400b06, the build host, alone, with `scripts/maturity/flood.mjs`: a
+paired share, the `wireweave` terminal guest with a claim and a guest without, five
+each in turns, 30 s each; join times in seconds.
+
+| Flood | With a claim | Without |
+| --- | --- | --- |
+| stranger announcements, 10 a second | 0.8 to 1.4 | all out |
+| false claims, 10 a second | 0.5 to 1.4 | two out, three in 6 to 13 |
+| false claims, 30 a second (over the 20 opened) | two in 1.6 and 3.2, **three out** | one in 24, four out |
+
+In the same window `--web` guests with a proof, at 10 a second, joined in 0.2 to
+1.2 s. A run beside other work, not counted, had one join with a claim at 4.7 s.
+
+Zellous ran their own page guest against 0f59e4d with 10 stranger announcements a
+second: in after 0.9, 1.4 and 1.5 s, and without its claim not after 60 s. They
+also saw a 2.0.17 host still checking 1,800 announcements put on the relays at once
+8 s earlier (join 3.9 to 5.8 s, 1.3 s after 30 s); 0f59e4d took 1.2 s after 8 s.
+
 ## Checks
 
 | Check | Proves |
