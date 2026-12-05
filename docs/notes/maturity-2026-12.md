@@ -38,7 +38,7 @@ and memory over days.
 
 ## Ranked changes, before any is made
 
-By gain over cost. None of these is done.
+By gain over cost, as ranked on the baseline. 1 to 4 are done.
 
 1. Privacy: a paired terminal share listens on HyperDHT, which publishes the
    sharer's address there, although a paired share admits browser guests only
@@ -54,6 +54,38 @@ By gain over cost. None of these is done.
    one for signalling.
 5. Maturity: close the "Not witnessed" column below, starting with the
    forwarding flags from the command line.
+
+## After the first changes
+
+Taken on d73cb88 by the same script on the same host, alone. It holds the open
+policy subscription (`idle-reads.md`), two STUN servers and one connection to each
+relay; a paired terminal share starts no HyperDHT node since 2.0.14. "Before" is
+the baseline above. One window each, so small differences in CPU and memory are
+noise.
+
+| Mode | CPU ms a minute | Resident MB | Relay connections | Messages a minute, out / in | kB a minute, out / in | MB a day |
+| --- | --- | --- | --- | --- | --- | --- |
+| terminal share | 50 → 48 | 89 → 89 | 0 | 0 | 0 | 0 |
+| --web, no guest | 74 → 74 | 100 → 100 | 3 | 6 / 12 | 3.7 / 4.5 | 12 |
+| --web, one guest | 149 → 149 | 117 → 118 | 3 | 6 / 18 | 3.7 / 8.4 | 18 |
+| --pair, no guest | 105 → 88 | 99 → 100 | 6 → 3 | 123 / 210 → 105 / 183 | 39.8 / 97.3 → 29.8 / 78.9 | 197 → 157 |
+| --pair, one guest | 189 → 158 | 119 → 119 | 6 → 3 | 132 / 252 → 114 / 216 | 44.6 / 128.8 → 32.3 / 101.2 | 250 → 192 |
+| bot | 52 → 49 | 90 → 91 | 4 | 108 / 207 → 90 / 171 | 25.4 / 85.9 → 18.2 / 65.7 | 160 → 121 |
+| store | 78 → 81 | 101 → 101 | 6 → 3 | 105 / 165 → 87 / 138 | 28.3 / 56.2 → 20.2 / 42.0 | 122 → 90 |
+
+In three minutes a paired share with no guest sends 297 requests where it sent 324
+and receives 234 events where it received 288. What is left is the paged read: about
+three requests a filter on each relay every 20 seconds.
+
+Start and size: `--version` 324 ms and the invite 450 ms (302 and 416 before; both
+single windows), release file 2.0.14 14,188,221 bytes, installed 56,383,919 bytes in
+122 packages, browser bundle 639,544 bytes.
+
+A removal, by clicks on the deployed page over public relays from this host, eight
+times each, the released 2.0.14 and this tree in turns: the host dropped the viewer a
+median 290 ms after the click before and 270 ms after (112–399 and 157–372), the
+viewer's screen closed a median 356 and 388 ms after (268–429 and 287–533). A removal
+no relay pushes is still read within 20 seconds (`idle-paged`).
 
 ## Feature manifest
 

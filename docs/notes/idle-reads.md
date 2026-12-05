@@ -1,6 +1,6 @@
 # Reading the policy less at rest
 
-Status: built as proposed, counted in `maturity-2026-12.md`. Approved on one condition: **a removal must
+Status: built as proposed; the counts and removal times are in `maturity-2026-12.md`. Approved on one condition: **a removal must
 not become slower than it is today.**
 
 ## What a host does now

@@ -2,6 +2,13 @@
 
 Since 2.0.14, not released:
 
+- On d73cb88: `scripts/maturity/window.sh` (counts in `maturity-2026-12.md`), the
+  live check against the deployed page over public relays (pass, with the stand-in
+  for bubblewrap), and removal times against the released 2.0.14, eight each (same
+  note).
+- On 029c456 against the 2.0.14 release file, a hosted runner with bubblewrap 0.11.1:
+  the live check passed and the typist did not find a file outside the working
+  directory (run 47448882041).
 - One connection to each relay: witnesses `one-line*` in
   `src/zellous/shared-sockets.test.mjs`, `pair-one-line`, `fwd-webrtc`, `store-live`;
   red checks `one-line`, `one-line-ids`, `one-line-large`, `one-line-leave`,
