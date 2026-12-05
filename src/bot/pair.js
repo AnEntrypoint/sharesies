@@ -3,7 +3,7 @@ import { wordlist } from '@scure/bip39/wordlists/english.js'
 import { botPairing, policy } from 'wireweave'
 import { parsePairCode, pairId } from '../zellous/pairing.js'
 import { createRelaySet } from '../zellous/relays.js'
-import { profileName } from '../zellous/pair.js'
+import { NO_SIGNATURE, meetUser, stayAwake } from '../zellous/pair.js'
 import { contentOf, publicKeyOf, sign, tagOf } from '../zellous/events.js'
 import { grantFilter } from './policy.js'
 
@@ -29,8 +29,9 @@ export async function pairBot({ code: text, name, key = generateSecretKey(), con
   const bot = publicKeyOf(key)
   if (bot === code.user) throw new Error('a bot needs a key of its own')
   const relays = createRelaySet(code.relays, { WebSocketImpl })
+  const release = stayAwake()
   try {
-    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await profileName(relays, code.user) }
+    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await meetUser(relays, code) }
     if ((await confirm(who)) !== true) throw new Error('pairing refused at this machine')
     const started = Math.floor(now() / 1000)
     const template = await botPairing.botPairAnswer({ host: bot, name, nonce: code.nonce, user: code.user, expiry: code.expiry, id: pairId(code.nonce), now: now() })
@@ -47,8 +48,9 @@ export async function pairBot({ code: text, name, key = generateSecretKey(), con
       }
       await pause(retryMs)
     }
-    throw new Error('no signed grant arrived before the pairing code expired')
+    throw new Error('no signed grant arrived' + NO_SIGNATURE)
   } finally {
+    release()
     relays.close()
   }
 }

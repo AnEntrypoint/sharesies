@@ -148,7 +148,7 @@ const CHECKS = [
   ['atk-relay-garbage', 'src/zellous/relays.js', 'event.tags.every(Array.isArray)', 'true', 'src/zellous/attack.test.mjs', 'atk-relay-garbage'],
   ['stray-scan', 'scripts/strays.mjs', ".filter((pid) => read('/proc/' + pid + '/environ').split('\\0').includes(entry))", ".filter((pid) => read('/proc/' + pid + '/environ').includes(entry))", 'src/strays.test.mjs', 'stray-scan'],
   ['stray-settle', 'scripts/strays.mjs', 'while (found.length && Date.now() < deadline) {', 'while (false) {', 'src/strays.test.mjs', 'stray-settle'],
-  ['guide-tag', 'src/server.js', "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION", "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'", 'src/guide.test.mjs', 'guide-tag'],
+  ['guide-tag', 'src/version.js', "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION", "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'", 'src/guide.test.mjs', 'guide-tag'],
   ['guide-tag', 'docs/notes/supply-chain.md', 'git clone --branch v', 'git clone --branch main', 'src/guide.test.mjs', 'guide-tag'],
   ["bot-token-compare", "src/bot/webhook.js", "if (same(Buffer.from(hook.token, 'hex'), wanted)) found", "found", "src/bot/bot.test.mjs", "bot-token:"],
   ["bot-token-limit", "src/bot/webhook.js", "if (recentFailures(source).length >= FAILURES_PER_MINUTE) return req.socket.destroy()", "", "src/bot/bot.test.mjs", "bot-token:"],
@@ -188,7 +188,7 @@ const CHECKS = [
   ["bot-proxy-value", "src/bot/webhook.js", "return isIP(added) ? added : peer", "return added", "src/bot/proxy.test.mjs", "bot-proxy-value"],
   ["bot-proxy-name", "src/bot/webhook.js", "if (!HEADER_NAME.test(name)) throw", "if (false) throw", "src/bot/proxy.test.mjs", "bot-proxy-name"],
   ['rtc-close-order', 'src/rtc-node.js', 'return closingAfterItsChannels(new PolyfillRTCPeerConnection({ peerConnection: nativePc }))', 'return new PolyfillRTCPeerConnection({ peerConnection: nativePc })', 'src/rtc-close.test.mjs', 'rtc-close-order'],
-  ['cap-live-lookup', 'src/zellous/pair.js', 'await relays.lookup([{ kinds: [0]', 'await relays.probe([{ kinds: [0]', 'src/zellous/relays.test.mjs', 'cap-live-lookup'],
+  ['cap-live-lookup', 'src/zellous/pair.js', 'await relays.lookup([{ kinds: [0], authors: [pubkey]', 'await relays.probe([{ kinds: [0], authors: [pubkey]', 'src/zellous/relays.test.mjs', 'cap-live-lookup'],
   ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],
   ['atk-relay-endless', 'src/zellous/relays.js', 'if (stored && stored.push(event) > MAX_ANSWER) settle(null)', 'stored?.push(event)', 'src/zellous/attack.test.mjs', 'atk-relay-endless'],
   ['atk-slow-guest', 'src/session.js', 'if (client.backlog?.() > this.limits.maxBacklogBytes) this.kick(client.id, \'too far behind\')', '', 'src/attack.test.mjs', 'atk-slow-guest'],
@@ -424,6 +424,8 @@ const CHECKS = [
   ["switch-keys","src/client.js","if (b - 0x31 < sessions.length) switchTo(b - 0x31)","","src/switch.test.mjs","switch-keys:"],
   ["switch-keys-literal","src/client.js","          // Literal Ctrl+]: this byte starts the next forwarded run.\n          start = i\n","          start = i + 1\n","src/switch.test.mjs","switch-keys:"],
   ["switch-keys-leave","src/client.js","    try { restoreStdin() } catch {}\n","","src/switch.test.mjs","switch-keys:"],
+  ["pair-unreachable","src/zellous/pair.js","  const held = setInterval(() => {}, 60000)\n","  const held = null\n","src/refusals.test.mjs","pair-unreachable:"],
+  ["pair-unreachable-said","src/zellous/pair.js","  throw new Error('nothing was paired: none of the relays","  return ''\n  throw new Error('nothing was paired: none of the relays","src/refusals.test.mjs","pair-unreachable:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 

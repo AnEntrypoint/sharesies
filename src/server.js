@@ -18,7 +18,7 @@ import { createHostIdentity, masterKey, stateDir } from './identity.js'
 import { createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandbox.js'
 import { createHostConsole, takeKeyboard } from './host-console.js'
 import { formatInvite } from './invite.js'
-import { VERSION } from './version.js'
+import { RUN_COMMAND, VERSION } from './version.js'
 import { pairHost } from './zellous/pair.js'
 import { confirmOnTerminal, describeSubject } from './zellous/prompts.js'
 import { createZellousHost } from './zellous/host.js'
@@ -27,7 +27,7 @@ import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
 // unrelated package named `sharesies` is), so invites must name the GitHub repo.
-export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION
+export { RUN_COMMAND }
 
 export const SHELL_WARNING = 'without a sandbox, sharing a shell with input lets every holder of an input invite run any command as you'
 

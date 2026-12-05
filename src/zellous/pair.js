@@ -3,17 +3,37 @@ import { KIND, contentOf } from './events.js'
 import { checkDelegation, createAnswer, pairId, parsePairCode, randomSessionId } from './pairing.js'
 import { createRelaySet } from './relays.js'
 import { createSharedSockets } from './shared-sockets.js'
+import { RUN_COMMAND } from '../version.js'
 import { plainText } from 'wireweave/terminal-filter'
 
 const RETRY_MS = 2000
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function profileName(relays, pubkey) {
-  await relays.lookup([{ kinds: [0], authors: [pubkey], limit: 5 }], 4000)
+function nameOf(relays, pubkey) {
   const event = relays.events().filter((e) => e.kind === 0 && e.pubkey === pubkey).sort((a, b) => b.created_at - a.created_at)[0]
   const c = event && contentOf(event)
   const name = c && (c.display_name || c.name)
   return typeof name === 'string' ? plainText(name).slice(0, 40) : ''
+}
+
+export async function profileName(relays, pubkey) {
+  await relays.lookup([{ kinds: [0], authors: [pubkey], limit: 5 }], 4000)
+  return nameOf(relays, pubkey)
+}
+
+const FIRST_ANSWER_MS = [4000, 8000]
+export const NO_SIGNATURE = ' before the pairing code expired: make a new code in Zellous, and confirm and sign there within five minutes of making it'
+
+export function stayAwake() {
+  const held = setInterval(() => {}, 60000)
+  return () => clearInterval(held)
+}
+
+export async function meetUser(relays, code) {
+  for (const timeoutMs of FIRST_ANSWER_MS) {
+    if (await relays.lookup([{ kinds: [0], authors: [code.user], limit: 5 }], timeoutMs)) return nameOf(relays, code.user)
+  }
+  throw new Error('nothing was paired: none of the relays in the pairing code answered (' + code.relays.join(' ') + '). Check that this computer is online and may reach them with: ' + RUN_COMMAND + ' doctor --relay ' + code.relays[0] + ' . Then make a new code in Zellous')
 }
 
 export async function pairHost({ code: text, cap, label, scopes, port, dht = '', sandbox, confirm, print = () => {}, now = Date.now, retryMs = RETRY_MS, WebSocketImpl }) {
@@ -21,8 +41,9 @@ export async function pairHost({ code: text, cap, label, scopes, port, dht = '',
   if (typeof confirm !== 'function') throw new Error('pairing needs a confirmation at this machine')
   const sockets = createSharedSockets(WebSocketImpl)
   const found = createRelaySet(code.relays, { WebSocketImpl: sockets })
+  const release = stayAwake()
   try {
-    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await profileName(found, code.user), cap, label, scopes, port, sandbox }
+    const who = { pubkey: code.user, npub: nip19.npubEncode(code.user), name: await meetUser(found, code), cap, label, scopes, port, sandbox }
     if ((await confirm(who)) !== true) throw new Error('pairing refused at this machine')
     const sessionKey = generateSecretKey()
     const session = randomSessionId()
@@ -42,8 +63,9 @@ export async function pairHost({ code: text, cap, label, scopes, port, dht = '',
       }
       await pause(retryMs)
     }
-    throw new Error('no signed delegation arrived before the pairing code expired')
+    throw new Error('no signed delegation arrived' + NO_SIGNATURE)
   } finally {
+    release()
     found.close()
   }
 }
