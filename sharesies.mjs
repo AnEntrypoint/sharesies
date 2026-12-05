@@ -252,7 +252,7 @@ async function main() {
     const { failed } = await runDoctor({ offline: args.offline, relays: args.checkRelays, bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })
     process.exit(failed ? 1 : 0)
   }
-  if (args.offline || args.checkRelays) throw new Error('--offline belongs to doctor, and --relay to doctor and check: ' + RUN_COMMAND + ' doctor')
+  if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to doctor, and --relay also to check: ' + RUN_COMMAND + ' doctor')
 
   if (args.positionals[0] === 'webrtc-binary' && !args.app && !args.shell && !args.connect.length) {
     if (args.positionals.length > 1) throw new Error('webrtc-binary takes nothing else; to share a program named webrtc-binary use --app webrtc-binary')
