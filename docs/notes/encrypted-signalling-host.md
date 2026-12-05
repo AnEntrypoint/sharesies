@@ -25,6 +25,11 @@ release has it yet. What relays learn now is in `privacy.md`.
 
 ## Witnesses
 
+On c9c36da the live check (`web/zellous-live-check.mjs`, terminal part, over
+public relays with throwaway identities) passed against the deployed page: through
+`web/seal-tap.mjs` the host sent a sealed pairing answer to the page's record, and
+every connection signal it sent or was sent was sealed.
+
 | What | Witness |
 | --- | --- |
 | No relay holds an address, a connection password or the kind of a signal between sealing ends | `priv-relay-addresses` |

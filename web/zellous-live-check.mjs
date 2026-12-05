@@ -179,7 +179,9 @@ try {
   at = 'terminal pairing'
   console.log(REAL ? '      typing is walked with the bubblewrap of this machine' : '      typing is walked with a stand-in for bubblewrap that contains nothing')
   const contained = ['--input', '--sandbox-kind', 'bwrap', '--cwd', appDir, '--app', appNode + ' ' + appFile + ' ' + outsideFile]
-  const tapped = SOAK_MINUTES ? { hours: 8, env: { SOAK_DIR: scratch, NODE_OPTIONS: '--import=' + path.join(root, 'web', 'soak-tap.mjs') } } : {}
+  const sealLog = path.join(scratch, 'seals.jsonl')
+  const taps = ['seal-tap.mjs', ...(SOAK_MINUTES ? ['soak-tap.mjs'] : [])].map((name) => '--import=' + path.join(root, 'web', name))
+  const tapped = { ...(SOAK_MINUTES ? { hours: 8 } : {}), env: { SEAL_TAP: sealLog, SOAK_DIR: scratch, NODE_OPTIONS: taps.join(' ') } }
   const { host } = await pairWith(contained, { typing: true, before: REAL ? [] : [standIn], ...tapped })
   await must('the host takes the signed share and starts', () => /Ctrl\+C closes sharesies|Ctrl\+\]/.test(host.text), 60000, host.tail)
   await owner.locator('#pairClose').click()
@@ -206,6 +208,11 @@ try {
   await must('the viewer sees the screen from before joining', async () => /GOT<OWN-LINE>/.test(await screen()), 20000, screen)
   host.type('live-line\r')
   await must('the viewer sees new output', async () => /GOT<LIVE-LINE>/.test(await screen()), 20000, screen)
+  const sealed = fs.readFileSync(sealLog, 'utf8').trim().split('\n').map(JSON.parse)
+  const signals = (way) => sealed.filter((one) => one.what === 'signal' && one.way === way)
+  const answers = sealed.filter((one) => one.what === 'answer' && one.way === 'out')
+  check('the page asks for a sealed answer, and no answer on the relays names the program or how it is contained', sealed.some((one) => one.what === 'opens') && answers.length > 0 && answers.every((one) => one.keys.includes('sealed') && !one.keys.includes('label') && !one.keys.includes('sandbox')), JSON.stringify(answers))
+  check('the connection signals of the host and of the page are sealed', ['out', 'in'].every((way) => signals(way).length > 0 && signals(way).every((one) => one.form === 'sealed' && !one.address)), JSON.stringify(signals('out').concat(signals('in')).slice(0, 6)))
   await guest.locator('[data-terminal-view] .xterm').click()
   await guest.keyboard.type('intruder\n')
   await wait(3000)
