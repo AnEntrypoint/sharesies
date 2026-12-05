@@ -108,7 +108,7 @@ witness does not exist. A witness is a test name up to its colon, or a file.
 | Clean environment and working directory | `--cwd` `--pass-env` | `env-scrub`, `jail` | |
 | Host console | | `src/host-console.test.mjs`, `host-ask`, `kick` | |
 | Audit log | `--audit-log` `--audit-content` | `audit`, `audit-content` | |
-| Join one or several sessions | `--connect` | `cli.test.mjs`, `guest-timeout`, `atk-background-screen`, `atk-terminal-modes` | switching by number in a real terminal |
+| Join one or several sessions | `--connect` | `cli.test.mjs`, `guest-timeout`, `atk-background-screen`, `atk-terminal-modes`, `switch-keys` | |
 | Browser guests over WebRTC | `--web` `--web-base` | `rtc-auth`, `rtc-slots`, `late-screen-e2e`, `web/e2e-browser-check.mjs`, `flag-web-base` | |
 | Network traversal settings | `--rtc-port-range` `--rtc-udp-mux` `--rtc-proxy` | `src/rtc-node.test.mjs`, `flag-port-range`, `flag-udp-mux`, `flag-proxy`, `proxy-ignored` | a port range or the mux through a real firewall; `--rtc-proxy` never worked and is refused |
 | Own TURN server | `--turn` `--turn-config` | `turn-sources`, `turn-relayed`, `turn-share`, `turn-cli` | a TURN server on another network |

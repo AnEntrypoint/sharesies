@@ -2,6 +2,9 @@
 
 Since 2.0.14, not released:
 
+- Switching between joined sessions in a real terminal: witness `switch-keys`
+  (`src/switch.test.mjs`), red checks `switch-keys`, `switch-keys-literal`,
+  `switch-keys-leave`.
 - `--rtc-proxy` refused, port range and mux witnessed: `flag-proxy`, `proxy-ignored`,
   `flag-port-range`, `flag-udp-mux`, red checks of the same names. The red check
   `proxy-ignored` shows only that the listener hears what is sent to it.

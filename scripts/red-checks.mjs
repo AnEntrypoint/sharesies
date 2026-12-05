@@ -421,6 +421,9 @@ const CHECKS = [
   ["proxy-ignored","src/proxy-ignored.test.mjs","const through = new ndc.PeerConnection('through', { iceServers: [], proxyServer: { type, ip: '127.0.0.1', port: proxy.port } })","const through = new ndc.PeerConnection('through', { iceServers: ['stun:127.0.0.1:' + proxy.port] })","src/proxy-ignored.test.mjs","proxy-ignored:"],
   ["flag-port-range","src/rtc-node.js","    if (portRangeBegin != null) nativeConfig.portRangeBegin = portRangeBegin\n    if (portRangeEnd != null) nativeConfig.portRangeEnd = portRangeEnd\n","","src/flags.test.mjs","flag-port-range:"],
   ["flag-udp-mux","src/rtc-node.js","    if (udpMux) nativeConfig.enableIceUdpMux = true\n","","src/flags.test.mjs","flag-udp-mux:"],
+  ["switch-keys","src/client.js","if (b - 0x31 < sessions.length) switchTo(b - 0x31)","","src/switch.test.mjs","switch-keys:"],
+  ["switch-keys-literal","src/client.js","          // Literal Ctrl+]: this byte starts the next forwarded run.\n          start = i\n","          start = i + 1\n","src/switch.test.mjs","switch-keys:"],
+  ["switch-keys-leave","src/client.js","    try { restoreStdin() } catch {}\n","","src/switch.test.mjs","switch-keys:"],
   ["pair-no-dht","src/server.js","const node = pairing ? null : new DHT(","const node = new DHT(","src/zellous/no-dht.test.mjs","pair-no-dht:"]
 ]
 
