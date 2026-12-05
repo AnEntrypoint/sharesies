@@ -57,7 +57,7 @@ when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
    requests a filter on every probe. A read that cannot be finished is not a good
    read. More events in one second than a relay returns at once cannot be paged
    to. A guest is asked only for their own session key events.
-8. **HyperDHT guests.** The delegation carries `dht`, but only WebRTC guests are
+8. **HyperDHT guests.** The delegation carries `dht`, empty: only WebRTC guests are
    admitted in a paired share; there is no handshake over HyperDHT, and the host
    starts no HyperDHT node (`zellous-host-contract.md`).
 9. **Relays.** `ws://127.0.0.1` and `ws://[::1]` are accepted besides `wss://`.

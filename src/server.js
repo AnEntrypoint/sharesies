@@ -97,7 +97,6 @@ export async function runServer(opts = {}) {
       cap: 'terminal',
       label: path.basename(command),
       scopes: opts.input ? ['view', 'input'] : ['view'],
-      dht: hostKey,
       sandbox: reported,
       confirm: opts.confirmPairing ?? confirmOnTerminal,
       print: (line) => console.log(line)

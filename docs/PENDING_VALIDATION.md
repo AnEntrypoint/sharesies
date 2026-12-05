@@ -2,6 +2,9 @@
 
 Since 2.0.14, not released:
 
+- A paired terminal share sends the `dht` field empty: witness `priv-dht-empty`,
+  red check of the same name; `wireweave` reads an empty field (a forwarding share
+  has sent one all along). The live page with a terminal share follows from a live check.
 - Switching between joined sessions in a real terminal: witness `switch-keys`
   (`src/switch.test.mjs`), red checks `switch-keys`, `switch-keys-literal`,
   `switch-keys-leave`.

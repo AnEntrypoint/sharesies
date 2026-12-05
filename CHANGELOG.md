@@ -2,9 +2,22 @@
 
 ## Unreleased
 
-- **`--rtc-proxy` is now refused.** The WebRTC library sends nothing to a proxy:
-  up to 2.0.14 a share given one connected directly, showing guests and relays the
-  address the proxy was meant to hide, without saying so.
+### If you used `--rtc-proxy`: it never worked
+
+`--rtc-proxy` did nothing, in every version up to and including 2.0.14. sharesies
+handed the proxy to the WebRTC library, the library sent it nothing and connected
+directly, and nothing told you. **If you used it to hide your network address,
+your address was shown to your guests and written on the public relays anyway.**
+sharesies now stops with an error when given the flag (SDK: `rtcProxy`) instead of
+sharing without a proxy. There is no proxy support. If your address must stay
+hidden from guests and relays, do not share with `--web`, `--pair` or `--forward`
+over a direct connection.
+
+### Also
+
+- A paired terminal share no longer puts a DHT key it never used on the relays.
+  With `--identity` it was the same on every run, so anyone reading the relays
+  could tell two of your shares were from one machine.
 - A paired share and a store hold one connection to each relay instead of two.
 - Zellous now also lets people type into a program shared with `--input
   --danger-shell` and no sandbox, and warns them. Guide and help say so, and the

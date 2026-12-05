@@ -413,7 +413,7 @@ const CHECKS = [
   ["priv-guest-sees","src/zellous/host.js","[...guests.values()].filter((g) => g.scope).map((g) => ({ pubkey: g.guest.subject, scope: g.scope }))","[]","src/privacy.test.mjs","priv-guest-sees:"],
   ["priv-program","src/sandbox.js","'TZ', ","","src/privacy.test.mjs","priv-program:"],
   ["priv-local-log","src/audit.js","fs.appendFileSync(file, '', { mode: 0o600 })","fs.appendFileSync(file, '', { mode: 0o644 })","src/privacy.test.mjs","priv-local-log:"],
-  ["priv-dht-linkable","src/server.js","      dht: hostKey,\n","      dht: '',\n","src/privacy.test.mjs","priv-dht-linkable:"],
+  ["priv-dht-empty","src/server.js","      sandbox: reported,\n","      dht: hostKey,\n      sandbox: reported,\n","src/privacy.test.mjs","priv-dht-empty:"],
   ["priv-dht-lookup","src/server.js","await server?.listen(keyPair)","await 0","src/privacy.test.mjs","priv-dht-lookup:"],
   ["one-line-deflate","src/zellous/shared-sockets.js","new WebSocketImpl(url), members","new WebSocketImpl(url, { perMessageDeflate: false }), members","src/zellous/shared-sockets.test.mjs","one-line-deflate:"],
   ["one-line-deflate-policy","src/zellous/relays.js","{ maxPayload: MAX_MESSAGE_BYTES }","{ maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false }","src/zellous/shared-sockets.test.mjs","one-line-deflate:"],

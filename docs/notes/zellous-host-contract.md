@@ -39,14 +39,15 @@ for Zellous.
 Guests of a paired share come from a browser over WebRTC; there is no way to join
 one over HyperDHT. So the host starts no HyperDHT node for it: it contacts no
 bootstrap node and publishes the sharer's address nowhere there. The `dht` field
-stays in the pairing answer and the delegation, unchanged in form, and nothing
-listens behind it; a reader must not take it as a way in. A share with invites,
-with or without `--web`, listens as before.
+stays in the pairing answer and the delegation and is empty, as a forwarding
+share sends it; up to 2.0.14 a terminal share sent a key nothing listened behind,
+which with `--identity` was the same every time. A share with invites, with or
+without `--web`, listens as before.
 
 ## 1. Delegation: user key to host key
 
 1. The CLI creates a session key pair in memory and prints a pairing string:
-   `{ v:1, host:<host nostr pubkey>, dht:<host DHT key>, session:<random 32 bytes>, caps:["terminal"], exp }`.
+   `{ v:1, host:<host nostr pubkey>, dht:"", session:<random 32 bytes>, caps:["terminal"], exp }`.
 2. The browser shows what is being delegated (app name, scopes, expiry) and the
    user signs with their own key:
 
@@ -54,7 +55,7 @@ with or without `--web`, listens as before.
 { "kind": 30078,
   "pubkey": "<owner pubkey>",
   "tags": [["d", "delegation|<session>"], ["p", "<host nostr pubkey>"], ["expiration", "<unix>"]],
-  "content": "{\"v\":1,\"host\":\"<host nostr pubkey>\",\"dht\":\"<hex>\",\"session\":\"<hex>\",\"cap\":\"terminal\",\"server\":\"<id>\",\"scopes\":[\"view\",\"input\"],\"admins\":[\"<admin pubkey>\"],\"exp\":0,\"revoked\":false}" }
+  "content": "{\"v\":1,\"host\":\"<host nostr pubkey>\",\"dht\":\"\",\"session\":\"<hex>\",\"cap\":\"terminal\",\"server\":\"<id>\",\"scopes\":[\"view\",\"input\"],\"admins\":[\"<admin pubkey>\"],\"exp\":0,\"revoked\":false}" }
 ```
 
 3. The CLI is started with the owner's public key (public, safe to type or to

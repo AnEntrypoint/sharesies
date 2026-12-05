@@ -43,7 +43,8 @@ By gain over cost, as ranked on the baseline. 1 to 4 are done.
 1. Privacy: a paired terminal share listens on HyperDHT, which publishes the
    sharer's address there, although a paired share admits browser guests only
    (`zellous-p3-differences.md`, 8). Not listening takes nothing away; the
-   `dht` field of the pairing answer is signed content others read, so it stays.
+   `dht` field of the pairing answer is signed content others read, so it stays
+   (sent empty from 2.0.15, which its readers accept).
 2. Bandwidth: a paired share, a bot and a store read their whole policy again
    every 20 seconds, which is nearly all of the table above. Less re-reading must
    not make a removal later than it is now, so it needs its own note first, and

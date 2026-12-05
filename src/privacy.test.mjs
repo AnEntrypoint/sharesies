@@ -138,17 +138,18 @@ test('priv-local-log: the audit log on this machine names guests and keeps no sc
   assert.equal(fs.statSync(share.auditLog).mode & 0o077, 0)
 })
 
-test('priv-dht-linkable: with a kept identity every pairing publishes the same DHT key, which ties those shares together', posix, async (t) => {
-  const dir = folder(t)
-  const identity = path.join(dir, 'identity')
-  const keys = []
+test('priv-dht-empty: two paired shares with one kept identity publish no DHT key and nothing else of their own that ties them together', posix, async (t) => {
+  const identity = path.join(folder(t), 'identity')
+  const published = []
   for (let n = 0; n < 2; n += 1) {
     const share = await paired(t, { guests: [], options: { identity } })
-    keys.push(share.events().map(content).find((c) => c.label !== undefined).dht)
+    const answer = share.events().map(content).find((c) => c.label !== undefined && !c.server)
+    const delegation = share.events().map(content).find((c) => c.label !== undefined && c.server)
+    assert.deepEqual([answer.dht, delegation.dht], ['', ''])
     await share.host.stop()
+    published.push(new Set(JSON.stringify(share.events()).match(/[0-9a-f]{64}/g)))
   }
-  assert.match(keys[0], /^[0-9a-f]{64}$/)
-  assert.equal(keys[0], keys[1])
+  assert.deepEqual([...published[0]].filter((value) => published[1].has(value)), [])
 })
 
 test('priv-dht-lookup: whoever holds the key of a HyperDHT share, with no invite, can find that it is up', posix, async (t) => {
@@ -162,4 +163,5 @@ test('priv-dht-lookup: whoever holds the key of a HyperDHT share, with no invite
   const found = []
   for await (const answer of stranger.findPeer(Buffer.from(host.hostKey, 'hex'))) found.push(answer)
   assert.ok(found.some((answer) => answer.peer?.publicKey?.toString('hex') === host.hostKey), 'nothing was found: ' + found.length)
+  await host.stop()
 })
