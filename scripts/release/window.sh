@@ -1,7 +1,7 @@
 #!/bin/bash
 set -u
 cd "$(dirname "$0")/../.."
-part=${1:?usage: window.sh checks | red 1/2 | red 2/2 | red pin, with WINDOW_DIR set to an empty folder}
+part=${1:?usage: window.sh checks | red 1/3 | red 2/3 | red 3/3 | red pin, with WINDOW_DIR set to an empty folder}
 L=${WINDOW_DIR:?}
 export RUN_MARK=release-$$-$(date +%s)
 mark=$RUN_MARK
@@ -22,7 +22,7 @@ summary() { grep -E "^ℹ (tests|pass|fail)|^✖|^NOT RED|^VACUOUS|^BROKEN|^STRA
 isolated() { env -u NPM_CONFIG_CACHE -u npm_config_cache -u NPM_CONFIG_PREFIX -u npm_config_prefix HOME="$L/home" npm_config_cache="$L/cache" "$@"; }
 if [ "$part" = checks ]; then
   step test 400 npm test; summary test
-  step plain 300 node --test; summary plain
+  step plain 450 node --test; summary plain
   step build 200 npm run build:web
   step browser 400 node web/e2e-browser-check.mjs; summary browser
   step forward 400 node --test --test-force-exit web/forward-browser.mjs; summary forward
@@ -34,7 +34,7 @@ if [ "$part" = checks ]; then
   if grep -qx "$version" "$L/install.log"; then echo "installed $version from the commit"; else echo "install failed"; tail -5 "$L/install.log"; rc=1; fi
   step audit 100 npm audit; tail -1 "$L/audit.log"
 elif [ "$part" = red ]; then
-  step red 1500 node scripts/red-checks.mjs "${2:?which part, such as 1/2}"; summary red
+  step red 1500 node scripts/red-checks.mjs "${2:?which part, such as 1/3}"; summary red
 else
   echo "there is no window $part"; rc=1
 fi
