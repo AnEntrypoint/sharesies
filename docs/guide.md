@@ -265,6 +265,13 @@ If you do nothing for a minute, the answer is no. The same person can make you
 be asked at most three times an hour. If sharesies runs without a keyboard, nobody
 gets to type.
 
+### If strangers keep your people out
+
+Anyone who reads the public relays can crowd a share with made-up newcomers.
+Releases after 2.0.17 keep places for people who show the share, privately, that
+they have access. If someone floods it with false claims of access, 30 a second in
+our test, most people with access still stay out while that lasts.
+
 ### Removing people
 
 - In Zellous: withdraw the grant, or kick or ban the person. Server admins can do
