@@ -184,6 +184,24 @@ announces, and drops them only when the session ends or the key says it leaves
 (`participants` alone). Nothing bounds them. If the rate held, 5 strangers a second for
 a day would be about 240 MB; that is arithmetic, not a measurement.
 
+With `wireweave` 0d1d97c, which forgets what it holds for a key after 5 minutes
+unheard (a connected peer is never forgotten) and holds at most 1,000 keys, the same
+harness on the installed `dd3f29e`, 2026-12-06, beside other work, 18,380
+strangers at 25 a second over 12 minutes, the same 7 marks:
+
+| Minute | Strangers | Join with a claim, ms | Host heap after a collection, MB | Host resident, MB |
+| --- | --- | --- | --- | --- |
+| 1 | 2300 | 1552 | 31 | 205 |
+| 2 | 3800 | 1516 | 32 | 205 |
+| 4 | 6950 | 1515 | 33 | 212 |
+| 6 | 9930 | 1515 | 32 | 260 |
+| 8 | 12860 | 1568 | 31 | 158 |
+| 10 | 16270 | 2202 | 32 | 183 |
+| 12 | 18380 | 1408 | 33 | 185 |
+
+Heap stayed at 31 to 33 MB where it had gone from 31 to 40. The window is 12 minutes,
+so the 5 minute expiry was crossed twice; a day was not run.
+
 ## Checks
 
 | Check | Proves |

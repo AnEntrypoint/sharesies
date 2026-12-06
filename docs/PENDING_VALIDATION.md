@@ -44,8 +44,10 @@ Since 2.0.18: the hour under a standing flood (`scripts/maturity/flood-hour.mjs`
 released file, alone, 2026-12-05) passed; its table is in
 `docs/notes/invite-proof-presence.md`.
 
-Open: a host keeps entries for every key that ever announced in its room (same note,
-"What a host keeps for each stranger").
+A host kept entries for every key that ever announced (heap 31 to 40 MB over 19,000
+strangers). With `wireweave` 0d1d97c, pinned on dd3f29e: heap 31 to 33 MB over 18,380
+strangers (same note); `checks` on dd3f29e 474/474 both ways. The red checks that
+edit the library and its callers (`window.sh red pin`) have not run on the new pin.
 
 Since 2.0.18, the guide's first page (2026-12-05): walked on the build host (Linux) with
 the 2.0.18 release file, no `git` on `PATH`, the deployed browser page and public
