@@ -57,10 +57,27 @@ after the share ended. The `npx github:` command without `git` stops with
 `spawn git ENOENT`. Nobody who is not a developer has read the page, and it was not
 walked on Windows or macOS.
 
-For 2.0.19: `sharesies check <invite>` (`check-watch`, `check-typing`, `check-gone`,
+2.0.19 (tag on da5e3f1, release file SHA-256
+46701bc2d33c8ebf53b7d38bf6a4a4a1f53794f8a9ee63395042e43b144b7999): `window.sh checks` on da5e3f1: 474/474 with forced exit, browser, forwarding,
+3 browser red, install from the commit, audit 0. **The first window's plain
+`node --test` run ended with `src/attack.test.mjs` never exiting after its 8 tests
+passed (450 s limit); eight solo runs of that file ended in 41 to 43 s each; the whole
+window run again passed.** One hang in two windows' plain runs; the cause is not
+established (AGENTS.md: the `node-datachannel` close problem). Red checks `red 1/3`,
+`2/3`, `3/3` (155, 155, 154 rows) and `red pin` (154 rows): 0 not as they should be.
+Soak of 60 minutes on the program installed from da5e3f1 against the deployed page,
+beside the red windows: 47 ok, 0 failed, a relay connection dropped by hand back in
+1.1 s, the host dropping a removed viewer in 124 to 344 ms, resident 163 MB first and
+143 last. Install run 47662101210 and sharing run 47662104841 passed on all four
+systems, the guide's service commands on both Ubuntu versions (47662107761). The file
+is printed. `check`: `sharesies check <invite>` (`check-watch`, `check-typing`, `check-gone`,
 `check-link`, `check-log`, `check-words`, `check-command`). The release adds
 `web/src/host-link.js` to the file, and the guide's check section needs the printed
 command then. Not tried: Windows, macOS, a share on another computer.
+
+Also on 2.0.19: the heap under the 18,380 stranger flood with `wireweave` 0d1d97c
+stayed at 31 to 33 MB (`docs/notes/invite-proof-presence.md`); a day was not run.
+The new first page of the guide has not been read by anyone who is not a developer.
 
 Passed for 2.0.18:
 

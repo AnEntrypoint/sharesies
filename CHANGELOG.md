@@ -38,6 +38,11 @@ holds for a key after 5 minutes unheard and holds at most 1,000 keys, and never
 forgets a connected peer. The same flood (18,380 strangers at 25 a second, 12 minutes)
 left the heap at 31 to 33 MB. A day was not run.
 
+### Release file
+
+`sharesies-2.0.19.tgz`, SHA-256
+`46701bc2d33c8ebf53b7d38bf6a4a4a1f53794f8a9ee63395042e43b144b7999`.
+
 ## 2.0.18
 
 ### Strangers could keep your people out of a Zellous share
