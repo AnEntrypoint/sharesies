@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.0.19
+
+### `check`: try your own share as a guest
+
+`npx github:AnEntrypoint/sharesies#v2.0.19 check "<invite or link>"`, run on the
+computer that shares, reads what the audit log says of that share (until when it
+runs, whether it has stopped, which invites can type, which sandbox, that nobody is
+asked), tries the sandbox again, asks the relays whether a link can be found,
+**joins as a guest** for a moment and says what that guest gets, and looks at your
+network. Every line is `ok`, `warn` or `fail` with what to do; it prints neither the
+invite nor your screen, types nothing and does not change the size of your terminal.
+Tried on the build host with public relays and the public DHT: an invite for the
+`--connect` line got in after 0.5 to 0.7 s, a browser link after 1.3 to 1.6 s with the
+share announced on 6 of 6 relays, and after the share ended the check said so.
+
+What it does not do: it runs on your computer, so it cannot show that a person
+elsewhere gets in; a Zellous share has no invite to give it; it takes a place for a
+moment and shows in your list of guests and your log. Not tried on Windows or macOS,
+nor against a share on another computer.
+
+### A first page of the guide for someone who is not a developer
+
+The guide now opens with what sharing is, one command that shows your terminal to
+someone in a browser for watching only, what that person can do, and a table of what
+you see when something refuses. **The `npx github:` commands need git**, which the
+guide did not say: without it npm stops with `spawn git ENOENT`. The release file
+needs only Node.js. The `--connect` line a share prints for a friend still names the
+`github:` command, so a friend without git needs the browser link.
+
+### A share that strangers announce at no longer grows without end
+
+A key costs a stranger nothing, and a sharing computer kept something for every key
+that had ever announced itself in its room: heap after a collection went from 31 to
+40 MB over 19,000 strangers. This release takes the `wireweave` that forgets what it
+holds for a key after 5 minutes unheard and holds at most 1,000 keys, and never
+forgets a connected peer. The same flood (18,380 strangers at 25 a second, 12 minutes)
+left the heap at 31 to 33 MB. A day was not run.
+
 ## 2.0.18
 
 ### Strangers could keep your people out of a Zellous share
