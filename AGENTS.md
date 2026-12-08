@@ -64,7 +64,8 @@
   `transport=tcp` send nothing, so `src/turn.js` refuses them.
 - `node-datachannel`'s `cleanup()` after TURN use can hang the process inside the
   call, crash it or corrupt its heap (4 of 16 runs of one test, six at a time, on
-  0.32.3). Nothing calls it. A test that makes the library talk to a TURN server
+  0.32.3). Nothing calls it (`rtc-never-cleanup`; a program that closed its
+  channels, then its connections, ends without it: `rtc-turn-exit`). A test that makes the library talk to a TURN server
   does so in a child that exits or is killed (`src/turn-doctor.mjs`,
   `src/turn-relay.mjs`, `src/turn-sign-in.mjs`): without `cleanup()` the process
   does not end by itself, and `--test-timeout` cannot stop a file stuck in one
@@ -73,6 +74,9 @@
 - After a new `wireweave` pin run `window.sh red pin` too: the red checks that edit
   the library and those of every file that calls it. A pin once left a safeguard of
   ours testing nothing.
+- The repository has immutable releases on: notes and file are published in one
+  `gh release create`, and neither can be changed afterwards. File nothing in
+  other projects' repositories; fix on our side.
 - A release is checked in separate gate tickets, one after the other because the red
   checks edit sources in place: `scripts/release/window.sh checks`, then `red 1/3`,
   `red 2/3` and `red 3/3` (two parts outgrew their time limit), each with `WINDOW_DIR` set. None may run beside another.

@@ -15,4 +15,22 @@ inside after 30 s, main thread waiting on a futex). The same calls from a plain
 script, without `node --test`, did not fail in 900 runs; the difference is not
 explained. Whether closing the peers first avoids it was not measured.
 
-sharesies never calls `cleanup()` outside tests, and no test calls it now.
+## What sharesies does about it
+
+Nothing is filed upstream: the owner decided that this project files nothing in
+other projects' repositories (2026-12-08). The fault is kept away on our side:
+
+- Nothing shipped calls `cleanup()`; `rtc-never-cleanup` reads every shipped file
+  that loads the library and fails on a call.
+- It is not needed. A relayed connection made through `src/rtc-node.js`, closed
+  channel first, leaves a program that ends by itself (`rtc-turn-exit`; 48 of 48
+  runs on 2026-12-08, six at a time).
+- The commands that use a TURN server end with `process.exit`.
+
+Also on 2026-12-08, from a plain script: `cleanup()` after that ordered close ran
+48 of 48 times, and with the peers still open 48 of 48. The failures above were
+under `node --test`, which neither of these runs repeats.
+
+The close-order fault (a channel closed in the same turn as its connection loses
+its closed report and the process stays) is held off by `closingAfterItsChannels`
+in `src/rtc-node.js` (`rtc-close-order`).

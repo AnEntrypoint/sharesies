@@ -49,9 +49,13 @@ After the tag, on the build host:
 
 ```bash
 node scripts/release/pack.mjs vX.Y.Z <empty directory>   # audit, install from the lockfile, pack, try it
-gh release create vX.Y.Z <directory>/sharesies-X.Y.Z.tgz --verify-tag
+gh release create vX.Y.Z <directory>/sharesies-X.Y.Z.tgz --verify-tag --notes-file <notes>
 gh workflow run release-install.yml -f tag=vX.Y.Z -f sha256=<sum>
 ```
+
+The repository's releases are immutable: the notes and the file go out in that one
+command and neither can be changed afterwards. Download the published file and
+compare its sum with the packed one.
 
 Only when all four systems pass: the new address and sum in `docs/guide.md` and
 `README.md`, and the sum in the changelog. `npm audit` finding anything stops the

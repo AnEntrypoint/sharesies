@@ -258,3 +258,6 @@ tool, and port takeover detection has run on Linux only. A HyperDHT guest that s
 reading was simulated by stalling the host side stream, and a stalled WebRTC channel
 by a stand-in reporting a full buffer.
 
+WebRTC shutdown (item A of 2026-12-08): `src/rtc-close.test.mjs` 4/4 alone;
+red `rtc-never-cleanup` and `rtc-close-order`. `rtc-turn-exit` has no red row: it
+watches the library, not a safeguard of ours. For the next release window.

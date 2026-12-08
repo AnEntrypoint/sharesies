@@ -188,6 +188,7 @@ const CHECKS = [
   ["bot-proxy-value", "src/bot/webhook.js", "return isIP(added) ? added : peer", "return added", "src/bot/proxy.test.mjs", "bot-proxy-value"],
   ["bot-proxy-name", "src/bot/webhook.js", "if (!HEADER_NAME.test(name)) throw", "if (false) throw", "src/bot/proxy.test.mjs", "bot-proxy-name"],
   ['rtc-close-order', 'src/rtc-node.js', 'return closingAfterItsChannels(new PolyfillRTCPeerConnection({ peerConnection: nativePc }))', 'return new PolyfillRTCPeerConnection({ peerConnection: nativePc })', 'src/rtc-close.test.mjs', 'rtc-close-order'],
+  ['rtc-never-cleanup', 'src/doctor.js', '  } finally {\n    pc.close()\n  }', '  } finally {\n    pc.close()\n    ndc.cleanup()\n  }', 'src/rtc-close.test.mjs', 'rtc-never-cleanup'],
   ['cap-live-lookup', 'src/zellous/pair.js', 'await relays.lookup([{ kinds: [0], authors: [pubkey]', 'await relays.probe([{ kinds: [0], authors: [pubkey]', 'src/zellous/relays.test.mjs', 'cap-live-lookup'],
   ['atk-relay-unasked', 'src/zellous/relays.js', 'shaped(body) && sub.filters.some((filter) => fits(filter, body))', 'shaped(body)', 'src/zellous/attack.test.mjs', 'atk-relay-unasked'],
   ['atk-relay-endless', 'src/zellous/relays.js', 'if (stored && stored.push(event) > MAX_ANSWER) settle(null)', 'stored?.push(event)', 'src/zellous/attack.test.mjs', 'atk-relay-endless'],
