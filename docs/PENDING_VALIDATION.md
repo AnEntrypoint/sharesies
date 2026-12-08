@@ -282,3 +282,15 @@ that failed `priv-relay-claim` once (cause not established; 24 repeats of its fi
 passed). `window.sh red pin` on aeb9cf7: 156 rows, 0 not as they should be. A killed
 guest on that pin: 6 of 6 hosts closed the peer and stayed up. Sharing run
 48074310537 run again: passed on all four systems.
+
+2.0.21 (tag on 23735fa, release file SHA-256
+477c1ad6867a05d5860eb168a9b5ac199ac1e560b527b6a91cc921f519734ec8): `window.sh checks` on 23735fa:
+478/478 with and without forced exit, browser checks, forwarding, 3 browser red,
+install from the commit, audit 0, no stray. Red windows 1/3, 2/3 and 3/3: 156, 155 and
+155 rows red, no stray. Soak of 60 minutes on the installed commit: passed, a relay
+connection dropped by hand and back, one relay once answered rate-limited; resident
+163 MB first and 143 last. Install run 48140723870, sharing run 48140751064 and the
+guide's service commands (48140781331) passed. The file is printed.
+
+Advisory GHSA-hjjv-p6qh-x665 (published 2026-12-08): 2.0.19 release file, `--web`,
+guest with an invite killed: host stopped in 3 of 31 runs; no invite: none stopped.

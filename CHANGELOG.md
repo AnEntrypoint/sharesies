@@ -6,6 +6,10 @@
   attempt it belongs to, so a late one no longer spoils the next, and the side that
   answers waits 30 s for the other to try again before closing.
 
+### Release file
+
+`sharesies-2.0.21.tgz`, SHA-256 `477c1ad6867a05d5860eb168a9b5ac199ac1e560b527b6a91cc921f519734ec8`
+
 ## 2.0.20
 
 ### A guest whose connection is lost no longer ends the share

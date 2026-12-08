@@ -25,7 +25,7 @@ nothing more.
 3. Copy this line into it and press Enter. The first time takes a while:
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.20/sharesies-2.0.20.tgz --web --shell
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.21/sharesies-2.0.21.tgz --web --shell
 ```
 
 4. sharesies prints an **Invite** with a line that starts `https://`. Send that link,
@@ -71,7 +71,7 @@ or someone calling about a problem with your computer, asks you to add `--input`
 To have your computer and network checked:
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.20/sharesies-2.0.20.tgz doctor
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.21/sharesies-2.0.21.tgz doctor
 ```
 
 ## Quickstart
@@ -143,19 +143,19 @@ everything inside at the tested versions. It works wherever this guide writes th
 other command:
 
 ```bash
-npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.20/sharesies-2.0.20.tgz htop
+npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.21/sharesies-2.0.21.tgz htop
 ```
 
-SHA-256 of that file: `a98b30641adede1cd71c096dda1033c1f23415d9abdd2c5471795a665e636224`
+SHA-256 of that file: `477c1ad6867a05d5860eb168a9b5ac199ac1e560b527b6a91cc921f519734ec8`
 
 `npx` does not check this sum. To check the file and then run the very copy you
 checked (on macOS write `shasum -a 256 -c` for `sha256sum -c`):
 
 ```bash
-curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.20/sharesies-2.0.20.tgz && echo "a98b30641adede1cd71c096dda1033c1f23415d9abdd2c5471795a665e636224  sharesies-2.0.20.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.20.tgz" sharesies htop
+curl -fsSLO https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.21/sharesies-2.0.21.tgz && echo "477c1ad6867a05d5860eb168a9b5ac199ac1e560b527b6a91cc921f519734ec8  sharesies-2.0.21.tgz" | sha256sum -c && npx -y -p "$PWD/sharesies-2.0.21.tgz" sharesies htop
 ```
 
-On Windows, download the file and compare what `Get-FileHash sharesies-2.0.20.tgz` prints. The sum
+On Windows, download the file and compare what `Get-FileHash sharesies-2.0.21.tgz` prints. The sum
 protects you against a file swapped on the way or later; whoever controls the GitHub
 repository could change the file and this page together.
 
@@ -164,14 +164,14 @@ seconds. If you share often, install the checked file once into a folder of its 
 and start it from there, which takes a second or two:
 
 ```bash
-npm install --prefix "$HOME/sharesies" --no-audit --no-fund "$PWD/sharesies-2.0.20.tgz"
+npm install --prefix "$HOME/sharesies" --no-audit --no-fund "$PWD/sharesies-2.0.21.tgz"
 "$HOME/sharesies/node_modules/.bin/sharesies" htop
 ```
 
 Run it in the folder you downloaded the file into, and keep `--prefix`. On Windows
 the program is `sharesies\node_modules\.bin\sharesies.cmd` under your home folder.
 
-Sharing from the 2.0.20 file was tried on GitHub's test machines with Linux x64,
+Sharing from the 2.0.21 file was tried on GitHub's test machines with Linux x64,
 macOS on Apple and Intel processors and Windows x64: a program shared from a terminal,
 a guest in a second terminal and a guest in Chrome on the web page, each seeing the
 program and typing into it. Not tried there: sharing through Zellous and `--sandbox`;
@@ -560,7 +560,7 @@ the user's service does. After a new release, repeat the download and the two `s
 lines that install it, then `sudo systemctl restart sharesies-store.service`.
 
 These commands, filled in, were run on GitHub's test machines with Ubuntu 22.04 and a
-newer Ubuntu, from the 2.0.20 release file, for a store and a bot.
+newer Ubuntu, from the 2.0.21 release file, for a store and a bot.
 
 ### macOS and Windows
 
