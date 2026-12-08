@@ -3,7 +3,7 @@ import { KIND, contentOf, dTag } from './events.js'
 import { checkDelegation, createAnswer, opensSealedAnswers, pairId, parsePairCode, randomSessionId } from './pairing.js'
 import { createRelaySet } from './relays.js'
 import { createSharedSockets } from './shared-sockets.js'
-import { RUN_COMMAND } from '../version.js'
+import { HINT_COMMAND } from '../version.js'
 import { plainText } from 'wireweave/terminal-filter'
 
 const RETRY_MS = 2000
@@ -33,7 +33,7 @@ export async function meetUser(relays, code, also = []) {
   for (const timeoutMs of FIRST_ANSWER_MS) {
     if (await relays.lookup([{ kinds: [0], authors: [code.user], limit: 5 }, ...also], timeoutMs)) return nameOf(relays, code.user)
   }
-  throw new Error('nothing was paired: none of the relays in the pairing code answered (' + code.relays.join(' ') + '). Check that this computer is online and may reach them with: ' + RUN_COMMAND + ' doctor --relay ' + code.relays[0] + ' . Then make a new code in Zellous')
+  throw new Error('nothing was paired: none of the relays in the pairing code answered (' + code.relays.join(' ') + '). Check that this computer is online and may reach them with: ' + HINT_COMMAND + ' doctor --relay ' + code.relays[0] + ' . Then make a new code in Zellous')
 }
 
 export async function pairHost({ code: text, cap, label, scopes, port, dht = '', sandbox, confirm, print = () => {}, now = Date.now, retryMs = RETRY_MS, WebSocketImpl }) {

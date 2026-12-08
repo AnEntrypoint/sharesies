@@ -8,6 +8,7 @@ import createTestnet from 'hyperdht/testnet.js'
 import DHT from 'hyperdht'
 import PTY from 'tt-native'
 import { connectSession } from './client.js'
+import { VERSION } from './version.js'
 
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))
 const nap = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -59,6 +60,9 @@ test('the CLI host in a real terminal: refuse a bare shell, then list, revoke an
   const host = open(['--shell', '--input', '--danger-shell'])
   await until(() => [...host.out.matchAll(/--connect [0-9a-f]{64}\.[0-9a-f]{64}/g)].length === 2, 'invites')
   const [view, input] = [...host.out.matchAll(/--connect ([0-9a-f]{64}\.[0-9a-f]{64})/g)].map((m) => m[1])
+
+  const forAnyone = 'npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v' + VERSION + '/sharesies-' + VERSION + '.tgz --connect '
+  for (const invite of [view, input]) assert.ok(host.out.includes(forAnyone + invite), 'the printed line must work on a computer without git')
 
   const viewer = await join(view)
   const typist = await join(input)

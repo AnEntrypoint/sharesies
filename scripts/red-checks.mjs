@@ -149,6 +149,7 @@ const CHECKS = [
   ['stray-scan', 'scripts/strays.mjs', ".filter((pid) => read('/proc/' + pid + '/environ').split('\\0').includes(entry))", ".filter((pid) => read('/proc/' + pid + '/environ').includes(entry))", 'src/strays.test.mjs', 'stray-scan'],
   ['stray-settle', 'scripts/strays.mjs', 'while (found.length && Date.now() < deadline) {', 'while (false) {', 'src/strays.test.mjs', 'stray-settle'],
   ['guide-tag', 'src/version.js', "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies#v' + VERSION", "export const RUN_COMMAND = 'npx github:AnEntrypoint/sharesies'", 'src/guide.test.mjs', 'guide-tag'],
+  ['connect-nogit', 'src/server.js', 'console.log(`  ${HINT_COMMAND} --connect', 'console.log(`  ${RUN_COMMAND} --connect', 'src/cli-e2e.test.mjs', 'the CLI host in a real terminal'],
   ['guide-tag', 'docs/notes/supply-chain.md', 'git clone --branch v', 'git clone --branch main', 'src/guide.test.mjs', 'guide-tag'],
   ["bot-token-compare", "src/bot/webhook.js", "if (same(Buffer.from(hook.token, 'hex'), wanted)) found", "found", "src/bot/bot.test.mjs", "bot-token:"],
   ["bot-token-limit", "src/bot/webhook.js", "if (recentFailures(source).length >= FAILURES_PER_MINUTE) return req.socket.destroy()", "", "src/bot/bot.test.mjs", "bot-token:"],

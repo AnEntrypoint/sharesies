@@ -47,7 +47,7 @@ they can **watch, and cannot type**.
   for everyone who used it.
 - It stops by itself after 4 hours.
 - The other line sharesies prints, with `--connect`, is for people who work in a
-  terminal themselves. It needs a further program, git. Send the link instead.
+  terminal themselves. It needs Node.js on their computer too. Send the link instead.
 
 **Letting someone type is a different thing: they can then do on your computer
 whatever you can.** The command above does not allow it. If someone you do not know,
@@ -312,8 +312,8 @@ invite, so there is nothing to give it.
 
 ### What your guest does
 
-They run the command you sent, which needs Node.js and git; someone without git can
-use a `--web` link, or the release file in place of `npx github:…`. A watcher leaves with `Ctrl+C`. A person who can
+They run the command you sent, which needs Node.js: it names the release file, so
+git is not needed. Someone without Node.js can use a `--web` link. A watcher leaves with `Ctrl+C`. A person who can
 type leaves with `Ctrl+]` then `q`, because their `Ctrl+C` goes to your program.
 
 ## 4. Share a terminal through Zellous

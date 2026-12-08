@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { runServer, defaultShell, RUN_COMMAND } from './src/server.js'
+import { runServer, defaultShell, HINT_COMMAND, RUN_COMMAND } from './src/server.js'
 import { refuseProxy } from './src/rtc-node.js'
 import { runClient } from './src/client.js'
 import { parseGrant } from './src/access.js'
@@ -213,7 +213,7 @@ export function parseArgs(argv) {
     else if (Object.hasOwn(VALUES, a)) {
       const value = argv[++i]
       if (!value || value.startsWith('--')) {
-        throw new Error(a === '--connect' ? `--connect needs an invite, e.g.  ${RUN_COMMAND} --connect <invite>` : a + ' needs a value')
+        throw new Error(a === '--connect' ? `--connect needs an invite, e.g.  ${HINT_COMMAND} --connect <invite>` : a + ' needs a value')
       }
       VALUES[a](out, value)
     } else if (a.startsWith('--')) {
@@ -252,7 +252,7 @@ async function main() {
     const { failed } = await runDoctor({ offline: args.offline, relays: args.checkRelays, bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })
     process.exit(failed ? 1 : 0)
   }
-  if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to doctor, and --relay also to check: ' + RUN_COMMAND + ' doctor')
+  if (args.offline || args.checkRelays) throw new Error('--offline and --relay belong to doctor, and --relay also to check: ' + HINT_COMMAND + ' doctor')
 
   if (args.positionals[0] === 'webrtc-binary' && !args.app && !args.shell && !args.connect.length) {
     if (args.positionals.length > 1) throw new Error('webrtc-binary takes nothing else; to share a program named webrtc-binary use --app webrtc-binary')
@@ -266,8 +266,8 @@ async function main() {
   const sub = !args.app && !args.shell && !args.connect.length ? args.positionals[0] : undefined
   if (sub === 'bot' && !storeOnly) return await botCommand(args)
   if (sub === 'store' && !botOnly) return await storeCommand(args)
-  if (botOnly) throw new Error('--hook, --hmac, --listen, --bot-file and --trust-proxy-header belong to: ' + RUN_COMMAND + ' bot')
-  if (storeOnly) throw new Error('--store-file, --store-dir, --quarantine and --approve-depositors belong to: ' + RUN_COMMAND + ' store')
+  if (botOnly) throw new Error('--hook, --hmac, --listen, --bot-file and --trust-proxy-header belong to: ' + HINT_COMMAND + ' bot')
+  if (storeOnly) throw new Error('--store-file, --store-dir, --quarantine and --approve-depositors belong to: ' + HINT_COMMAND + ' store')
   if (args.name !== undefined) throw new Error('--name belongs to bot and store')
 
   const browserReachable = args.web || args.pair !== undefined
@@ -307,11 +307,11 @@ async function main() {
 
   if (appParts.length === 0) {
     process.stderr.write('sharesies shares a specific app directly.\n\n')
-    process.stderr.write(`  ${RUN_COMMAND} <app> [args...]     e.g.  ${RUN_COMMAND} htop\n`)
-    process.stderr.write(`  ${RUN_COMMAND} --app "vim -c help"\n`)
-    process.stderr.write(`  ${RUN_COMMAND} --shell             (share your login shell)\n`)
-    process.stderr.write(`  ${RUN_COMMAND} --web <app>         (also reachable from a browser)\n`)
-    process.stderr.write(`  ${RUN_COMMAND} --connect <invite>  (join a session)\n\n`)
+    process.stderr.write(`  ${HINT_COMMAND} <app> [args...]     e.g.  ${HINT_COMMAND} htop\n`)
+    process.stderr.write(`  ${HINT_COMMAND} --app "vim -c help"\n`)
+    process.stderr.write(`  ${HINT_COMMAND} --shell             (share your login shell)\n`)
+    process.stderr.write(`  ${HINT_COMMAND} --web <app>         (also reachable from a browser)\n`)
+    process.stderr.write(`  ${HINT_COMMAND} --connect <invite>  (join a session)\n\n`)
     process.stderr.write('The named app runs in your terminal; when it exits, sharesies closes.\n')
     process.exit(1)
   }

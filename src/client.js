@@ -13,7 +13,7 @@
 import { deriveKeyPair } from './keys.js'
 import { getProtocol } from './protocol.js'
 import { parseInvite } from './invite.js'
-import { RUN_COMMAND } from './version.js'
+import { HINT_COMMAND } from './version.js'
 import { chunkInput } from './rtc-protocol.js'
 import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
 
@@ -75,7 +75,7 @@ function opened(socket, timeoutMs) {
   let timer
   let cause = null
   socket.once('error', (err) => { cause = err })
-  const failure = (why) => new Error(why + '. Check that the host is still running and ask for a fresh invite; if it is, run this on both computers: ' + RUN_COMMAND + ' doctor')
+  const failure = (why) => new Error(why + '. Check that the host is still running and ask for a fresh invite; if it is, run this on both computers: ' + HINT_COMMAND + ' doctor')
   const explained = (otherwise) => failure(cause?.code ? UNREACHED[cause.code] ?? 'could not connect to the host (' + cause.code + ')' : otherwise)
   return Promise.race([
     once(socket, 'open').catch((err) => {

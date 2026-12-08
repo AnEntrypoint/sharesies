@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { RUN_COMMAND } from './version.js'
+import { HINT_COMMAND } from './version.js'
 
 export const DEFAULT_IMAGE = 'debian:stable-slim'
 export const WITNESSED_SANDBOXES = Object.freeze(['bwrap', 'docker'])
@@ -129,5 +129,5 @@ export function findSandbox(wanted = 'auto', { env = process.env, userHome = os.
     if (sandbox) return sandbox
     reasons.push(reason)
   }
-  throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + '). See what is missing with: ' + RUN_COMMAND + ' doctor . Or share without letting anyone type')
+  throw new Error('no usable sandbox, nothing was shared (' + reasons.join('; ') + '). See what is missing with: ' + HINT_COMMAND + ' doctor . Or share without letting anyone type')
 }

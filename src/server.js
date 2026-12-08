@@ -18,7 +18,7 @@ import { createHostIdentity, masterKey, stateDir } from './identity.js'
 import { checkFolder, checkProgram, createJail, isShellCommand, resolveCommand, scrubbedEnv } from './sandbox.js'
 import { createHostConsole, takeKeyboard } from './host-console.js'
 import { formatInvite } from './invite.js'
-import { RUN_COMMAND, VERSION } from './version.js'
+import { HINT_COMMAND, RUN_COMMAND, VERSION } from './version.js'
 import { pairHost } from './zellous/pair.js'
 import { confirmOnTerminal, describeSubject } from './zellous/prompts.js'
 import { createZellousHost } from './zellous/host.js'
@@ -27,7 +27,7 @@ import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 
 // The command a friend runs to join. sharesies is not on the npm registry (an
 // unrelated package named `sharesies` is), so invites must name the GitHub repo.
-export { RUN_COMMAND }
+export { HINT_COMMAND, RUN_COMMAND }
 
 export const SHELL_WARNING = 'without a sandbox, sharing a shell with input lets every holder of an input invite run any command as you'
 
@@ -261,7 +261,7 @@ export async function runServer(opts = {}) {
       if (paired) {
         paired.relays.close()
         jail.cleanup()
-        throw new Error('the Zellous share could not start: ' + rtcError + '. Check this computer with: ' + RUN_COMMAND + ' doctor . Then make a new code in Zellous')
+        throw new Error('the Zellous share could not start: ' + rtcError + '. Check this computer with: ' + HINT_COMMAND + ' doctor . Then make a new code in Zellous')
       }
     }
   }
@@ -298,12 +298,12 @@ export async function runServer(opts = {}) {
   for (const i of invites) {
     console.log('')
     console.log(`Invite "${i.name}" (${i.role === ROLES.input ? 'CAN TYPE' : 'read-only'}):`)
-    console.log(`  ${RUN_COMMAND} --connect ${i.invite}`)
+    console.log(`  ${HINT_COMMAND} --connect ${i.invite}`)
     if (i.webUrl) console.log('  ' + i.webUrl)
   }
   if (opts.web && !rtc && !paired) {
     console.log('')
-    console.log('Browser access is unavailable: ' + rtcError + '. The --connect command below still works; run ' + RUN_COMMAND + ' doctor to see why')
+    console.log('Browser access is unavailable: ' + rtcError + '. The --connect command below still works; run ' + HINT_COMMAND + ' doctor to see why')
   }
   console.log('')
   if (allowsInput && !sandbox) console.log('Warning: whoever holds an input invite acts as you inside this app.')

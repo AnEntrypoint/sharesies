@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The `--connect` line a share prints, and the commands sharesies suggests when
+  something fails, now name the release file, so they work on a computer without git
+  (they stopped with `spawn git ENOENT`).
+
 ## 2.0.21
 
 - A direct connection is negotiated more reliably: each signal is matched to the
