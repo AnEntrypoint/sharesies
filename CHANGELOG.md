@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The browser page that has found no host after 30 seconds says what to check,
+  and says it differently when the host was heard but no connection came up.
+- A program that dropped WebRTC guests no longer now and then stays alive after
+  closing: a connection is closed only after its channels have reported closed.
 - The `--connect` line a share prints, and the commands sharesies suggests when
   something fails, now name the release file, so they work on a computer without git
   (they stopped with `spawn git ENOENT`).

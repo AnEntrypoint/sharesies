@@ -7,7 +7,7 @@
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { createRtcTransport, connectToHostOnly, describeSelectedCandidatePair } from './rtc-browser.js'
-import { createHostLink } from './host-link.js'
+import { createHostLink, waitForHost } from './host-link.js'
 import { guestName, parseInvite, roomForHost } from '../../src/invite.js'
 
 const statusEl = document.getElementById('status')
@@ -71,11 +71,14 @@ async function joinSession(text) {
     }
   }
 
+  let stopWaiting = () => {}
+
   const link = createHostLink({
     session,
     invite,
     guestKey: auth.pubkey,
     onOpen() {
+      stopWaiting()
       freshScreen = true
       setStatus('Checking invite…', 'info')
       // ICE takes a moment after peer-open to settle on its final pair.
@@ -121,6 +124,14 @@ async function joinSession(text) {
   })
 
   setStatus('Finding host…', 'info')
+  stopWaiting = waitForHost({
+    session,
+    hostKey: invite.hostKey,
+    tell({ status, help }) {
+      setStatus(status, 'warn')
+      for (const line of help) term.writeln(line)
+    }
+  })
   await session.connect(roomId, { displayName: await guestName(invite.seed, invite.hostKey, auth.pubkey) })
 }
 

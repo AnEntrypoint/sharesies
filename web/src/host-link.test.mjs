@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHostLink } from './host-link.js'
+import { createHostLink, waitForHost } from './host-link.js'
 import { FRAME, encodeFrame, decodeFrame } from '../../src/rtc-protocol.js'
 
 const HOST = 'a'.repeat(64)
@@ -80,4 +80,14 @@ test('a browser viewer sends its proof but never input or resizes', async () => 
   emit('data', { peerPubkey: HOST, data: encodeFrame(FRAME.ROLE, 'input') })
   link.type('ls')
   assert.equal(session.sent.at(-1).frame.type, FRAME.STDIN)
+})
+
+test('host-wait: a guest still waiting is told whether the host was heard, and a connected one is told nothing', async () => {
+  const told = []
+  const wait = (heard, name) => waitForHost({ session: { presenceSeen: new Map(heard ? [[HOST, {}]] : []) }, hostKey: HOST, after: 5, tell: ({ status }) => told.push(name + ': ' + status) })
+  wait(false, 'silent')
+  wait(true, 'heard')
+  wait(false, 'connected')()
+  await settle()
+  assert.deepEqual(told, ['silent: No host found yet, still trying', 'heard: Host found, no connection yet, still trying'])
 })

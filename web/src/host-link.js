@@ -3,6 +3,23 @@ import { proveInvite } from '../../src/invite.js'
 import { clampSize } from '../../src/limits.js'
 import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
 
+export const HOST_WAIT_MS = 30000
+
+export function waitForHost({ session, hostKey, tell, after = HOST_WAIT_MS }) {
+  const timer = setTimeout(() => tell(session.presenceSeen.has(hostKey) ? NO_CONNECTION : NOT_FOUND), after)
+  return () => clearTimeout(timer)
+}
+
+const NOT_FOUND = {
+  status: 'No host found yet, still trying',
+  help: ['Nothing has been heard from the computer that shares.', 'Ask whether sharing is still running there, and for a new link.']
+}
+
+const NO_CONNECTION = {
+  status: 'Host found, no connection yet, still trying',
+  help: ['The computer that shares announced itself, but no connection came up.', 'It may have just stopped or be full, or one of the two networks blocks', 'direct connections: try another network, such as a phone hotspot.']
+}
+
 export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble }) {
   const state = { open: false, ended: false, role: 'view' }
   const fromHost = (e) => !e.detail.unreliable && e.detail.peerPubkey === invite.hostKey

@@ -95,6 +95,11 @@ try {
   if ((await screen(viewer)).includes('VIEWER_2')) throw new Error('read-only typing reached the shell')
   console.log('PASS the read-only guest sees live output and its typing goes nowhere')
 
+  const lost = await join('1'.repeat(64) + '.' + '2'.repeat(64))
+  await lost.waitForFunction(() => document.getElementById('status').textContent.includes('No host found yet'), null, { timeout: 45000 })
+  await shows(lost, 'Ask whether sharing is still running there')
+  console.log('PASS a guest whose host is not there is told what to check')
+
   host.revoke('view')
   await status(viewer, 'The host ended your access: revoked')
   await new Promise((resolve) => setTimeout(resolve, 2000))
