@@ -294,3 +294,13 @@ guide's service commands (48140781331) passed. The file is printed.
 
 Advisory GHSA-hjjv-p6qh-x665 (published 2026-12-08): 2.0.19 release file, `--web`,
 guest with an invite killed: host stopped in 3 of 31 runs; no invite: none stopped.
+
+2.0.22 (tag on d3aa1ad, release file SHA-256
+086121411b8d26e9c9f7928c0c484650e9c2743e6e5a863fcf86fb907ab32885): `window.sh checks` on d3aa1ad:
+481/481 with and without forced exit, browser checks, forwarding, 3 browser red,
+install from the commit, audit 0, no stray. Red windows 1/3, 2/3 and 3/3: 157, 157 and
+156 rows red; `red pin` on dbb2d71 before it: 158. Soak of 60 minutes on the installed
+commit: passed, host dropping a removed viewer in 280 to 320 ms, resident 162 MB first
+and 143 last. Install run 48177125942, sharing run 48177154290 and the guide's service
+commands (48177180641) passed; the browser guest connected directly on all four
+systems (counts printed by the sharing run). The file is printed.

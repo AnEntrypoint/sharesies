@@ -12,6 +12,10 @@
   something fails, now name the release file, so they work on a computer without git
   (they stopped with `spawn git ENOENT`).
 
+### Release file
+
+`sharesies-2.0.22.tgz`, SHA-256 `086121411b8d26e9c9f7928c0c484650e9c2743e6e5a863fcf86fb907ab32885`
+
 ## 2.0.21
 
 - A direct connection is negotiated more reliably: each signal is matched to the
