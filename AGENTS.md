@@ -165,6 +165,10 @@
   adds `authors` to wireweave's `data-presence-` subscription); a guest that
   reads the whole room pays for every announcement a stranger left there. Test
   guests of a `--web` share go through it.
+- `node-datachannel`'s `restartIce()` throws `Not implemented`; wireweave calls it
+  when a connection its side offered fails or is lost, from a callback, which ended
+  the whole host when a guest vanished (up to 2.0.19). `createRtcTransport` replaces
+  the session's `_doIceRestart` with a new dial (`rtc-drop-failed`).
 - Refusing and dropping WebRTC peers relies on the wireweave methods
   `_maybeConnect` and `_closePeer`; a test fails if an upgrade removes them.
 - Hosts publish no goodbye (`leaveUnannounced`): guests on a `wireweave` before

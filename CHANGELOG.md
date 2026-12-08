@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.20
+
+### A guest whose connection is lost no longer ends the share
+
+Up to 2.0.19, a sharing computer that had made the WebRTC offer to a guest (half of
+all browser guests, by their keys) could stop with the error `Not implemented` when
+that guest's connection failed: a closed laptop, a lost network, or a guest doing it
+on purpose. The shared program ended with it. This concerned `--web`, `--pair`,
+`store` and forwarding shares; `--connect` guests over HyperDHT were not affected.
+The share now drops the connection and dials again.
+
+Update if you share to browsers.
+
 ## 2.0.19
 
 ### `check`: try your own share as a guest
