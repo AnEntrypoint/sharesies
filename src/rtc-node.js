@@ -93,9 +93,26 @@ export function makeNativePeerConnectionFactory({ portRangeBegin, portRangeEnd, 
   }
 }
 
+const CHANNEL_CLOSE_LIMIT_MS = 1000
+
 function closingAfterItsChannels(pc) {
   const close = pc.close
-  pc.close = () => { setImmediate(() => close.call(pc)) }
+  const reported = []
+  const watch = (channel) => {
+    reported.push(new Promise((resolve) => channel.addEventListener('close', resolve, { once: true })))
+    return channel
+  }
+  const create = pc.createDataChannel
+  pc.createDataChannel = (...args) => watch(create.apply(pc, args))
+  pc.addEventListener?.('datachannel', ({ channel }) => watch(channel))
+  pc.close = () => {
+    let late
+    const given = new Promise((resolve) => { late = setTimeout(resolve, CHANNEL_CLOSE_LIMIT_MS) })
+    Promise.race([Promise.all(reported), given]).then(() => {
+      clearTimeout(late)
+      setImmediate(() => close.call(pc))
+    })
+  }
   return pc
 }
 

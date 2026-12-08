@@ -6,17 +6,45 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { makeNativePeerConnectionFactory } from './rtc-node.js'
 
-test('rtc-close-order: a channel closed just before its connection is closed natively first', async () => {
+function mockConnection(report) {
   const closed = []
-  class Connection {
-    channel = { close: () => setImmediate(() => closed.push('channel')) }
+  class Channel extends EventTarget {
+    close() {
+      report(() => {
+        closed.push('channel')
+        this.dispatchEvent(new Event('close'))
+      })
+    }
+  }
+  class Connection extends EventTarget {
+    createDataChannel() { return new Channel() }
     close() { closed.push('connection') }
   }
   const pc = makeNativePeerConnectionFactory({ PeerConnection: class {}, PolyfillRTCPeerConnection: Connection })({})
-  pc.channel.close()
+  return { pc, closed, incoming: () => {
+    const channel = new Channel()
+    pc.dispatchEvent(Object.assign(new Event('datachannel'), { channel }))
+    return channel
+  } }
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('rtc-close-order: a connection is closed only after its channels reported closed, however late', async () => {
+  const { pc, closed, incoming } = mockConnection((report) => setTimeout(report, 100))
+  const channels = [pc.createDataChannel('made'), incoming()]
+  for (const channel of channels) channel.close()
   pc.close()
-  await new Promise((resolve) => setImmediate(() => setImmediate(resolve)))
-  assert.deepEqual(closed, ['channel', 'connection'])
+  await pause(400)
+  assert.deepEqual(closed, ['channel', 'channel', 'connection'])
+})
+
+test('rtc-close-limit: a channel that never reports does not keep its connection open', async () => {
+  const { pc, closed } = mockConnection(() => {})
+  pc.createDataChannel('lost').close()
+  pc.close()
+  await pause(1600)
+  assert.deepEqual(closed, ['connection'])
 })
 
 test('rtc-close-exit: a program that dropped many peers ends by itself', { timeout: 55000 }, () => {

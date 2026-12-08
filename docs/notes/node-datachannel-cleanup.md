@@ -33,4 +33,6 @@ under `node --test`, which neither of these runs repeats.
 
 The close-order fault (a channel closed in the same turn as its connection loses
 its closed report and the process stays) is held off by `closingAfterItsChannels`
-in `src/rtc-node.js` (`rtc-close-order`).
+in `src/rtc-node.js` (`rtc-close-order`, `rtc-close-limit`). Until 2026-12-08 it
+waited one turn: `src/attack.test.mjs` stayed alive 3 times in about 370 runs, six
+at a time, and not once in 360 after waiting for the channels' own report.

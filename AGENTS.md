@@ -9,10 +9,11 @@
 - In `node-datachannel` 0.32.3, closing a connection and then one of its channels
   in the same turn loses the channel's closed report; the native callback waiting
   for it keeps the process alive (2 of 80 bare tries). Its polyfill delays a
-  channel close by a turn and wireweave closes channels, then the connection, so
-  `src/rtc-node.js` delays the connection close too. `src/rtc-close.mjs` stayed
-  alive in 13 of 18 runs without that, too seldom for a red check; the red check
-  is `rtc-close-order`.
+  channel close by a turn and wireweave closes channels, then the connection.
+  Delaying the connection by a turn too was not enough (a plain `node --test` of
+  `src/attack.test.mjs` stayed alive about 1 run in 120, a made channel never
+  reporting closed), so `src/rtc-node.js` closes a connection after its channels
+  reported, or after 1 s (`rtc-close-order`, `rtc-close-limit`).
 - `npm test` runs every `*.test.mjs`; `src/e2e.test.mjs` uses a real PTY, a local
   HyperDHT testnet and a local nostr relay, and needs the node-datachannel
   binary (fetched on first use).
