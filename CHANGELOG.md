@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.22
 
 - The list of who is here (`Ctrl+]` then `l`) says when each guest's access ends
   (times are UTC).
