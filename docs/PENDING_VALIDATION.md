@@ -261,3 +261,22 @@ by a stand-in reporting a full buffer.
 WebRTC shutdown (item A of 2026-12-08): `src/rtc-close.test.mjs` 4/4 alone;
 red `rtc-never-cleanup` and `rtc-close-order`. `rtc-turn-exit` has no red row: it
 watches the library, not a safeguard of ours. For the next release window.
+
+2.0.20 (tag on 9db4135, release file SHA-256
+a98b30641adede1cd71c096dda1033c1f23415d9abdd2c5471795a665e636224): `window.sh checks` on 9db4135:
+478/478 with and without forced exit, install from the commit, audit 0, no stray; its
+browser steps failed there because the scratch path was too long for Chromium's socket
+and passed run again from a short one (3 browser red). Red windows 1/3, 2/3 and 3/3:
+156, 155 and 155 rows red, no stray. Soak of 60 minutes on the installed commit against
+the deployed page: passed, a relay connection dropped by hand and back in 0.8 s, the
+host dropping a removed viewer in 284 to 306 ms, resident 164 MB first and 144 last.
+Published with notes and file in one step (immutable); the downloaded file's sum is the
+packed one. Install run 48074283900 passed on all four systems, the guide's service
+commands on both Ubuntu versions (48074334572), sharing run 48074310537 on Ubuntu,
+Windows and macOS x64; its macOS arm64 job got no runner and was started again. The
+file is printed.
+
+`wireweave` 00f13e1 (not released): `npm test` 478/478, red `rtc-drop-restart`,
+`supply-wireweave`, `pin-presence-order`, `priv-relay-addresses-plain`. One run before
+that failed `priv-relay-claim` once (cause not established; 24 repeats of its file
+passed). `window.sh red pin` is due.

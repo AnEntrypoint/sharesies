@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A direct connection is negotiated more reliably: each signal is matched to the
+  attempt it belongs to, so a late one no longer spoils the next, and the side that
+  answers waits 30 s for the other to try again before closing.
+
 ## 2.0.20
 
 ### A guest whose connection is lost no longer ends the share
@@ -12,6 +18,10 @@ on purpose. The shared program ended with it. This concerned `--web`, `--pair`,
 The share now drops the connection and dials again.
 
 Update if you share to browsers.
+
+### Release file
+
+`sharesies-2.0.20.tgz`, SHA-256 `a98b30641adede1cd71c096dda1033c1f23415d9abdd2c5471795a665e636224`
 
 ## 2.0.19
 
