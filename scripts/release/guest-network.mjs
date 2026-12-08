@@ -116,6 +116,7 @@ async function browserGuest() {
       say('browser guest ' + n + ': no screen in ' + ATTEMPT_MS + ' ms, page says: ' + status + ' (' + String(err.message).split('\n')[0].slice(0, 120) + ')')
       results.push(false)
     }
+    say('browser guest ' + n + ' link: ' + JSON.stringify(await page.evaluate(() => window.__sharesiesDebugSession?.linkOutcomes?.() ?? null).catch(() => null)))
     await context.close()
     await wait(3000)
   }

@@ -115,6 +115,7 @@ try {
     return !!buffer && Array.from({ length: buffer.length }, (_, i) => buffer.getLine(i)?.translateToString(true) ?? '').join('\n').includes(wanted)
   }, text)
   await until('a guest opens the browser link and sees the screen', () => shows('FRIEND_7'))
+  console.log('link  ' + JSON.stringify(await page.evaluate(() => window.__sharesiesDebugSession.linkOutcomes?.() ?? 'this page counts nothing')))
   await page.locator('#terminal').click()
   await page.keyboard.type('browser 5 6')
   await page.keyboard.press('Enter')
