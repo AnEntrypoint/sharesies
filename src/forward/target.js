@@ -56,12 +56,14 @@ export function createForwardTarget(share) {
         return counts
       },
       watchers(peerKey, view) {
+        const member = members.get(peerKey)
+        if (member) member.until = view.you.until * 1000
         dataSession.send(peerKey, encodeFrame(FRAME.WATCHERS, JSON.stringify(view)))
       }
     }
   }
 
-  const list = () => [...members].map(([peerKey, m]) => ({ client: m.client.id, peerKey, role: m.scope, invite: m.subject.slice(0, 12), transport: 'webrtc', remote: peerKey.slice(0, 12), inputs: m.guest.counts().requests }))
+  const list = () => [...members].map(([peerKey, m]) => ({ client: m.client.id, peerKey, role: m.scope, invite: m.subject.slice(0, 12), transport: 'webrtc', remote: peerKey.slice(0, 12), inputs: m.guest.counts().requests, until: m.until }))
 
   return { shared, createSurface, list }
 }

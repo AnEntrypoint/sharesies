@@ -42,7 +42,8 @@ they can **watch, and cannot type**.
 
 - They see everything in that window. Do not show passwords there.
 - **The link is the key.** Anyone who gets a copy can watch.
-- Press `Ctrl+]`, then `l`, to see who is there, each with a number. `Ctrl+]`, then
+- Press `Ctrl+]`, then `l`, to see who is there, each with a number and when their
+  access ends. `Ctrl+]`, then
   `x`, that number and Enter, cuts that person off and cancels the link they used,
   for everyone who used it.
 - It stops by itself after 4 hours.

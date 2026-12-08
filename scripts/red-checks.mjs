@@ -21,6 +21,7 @@ const CHECKS = [
   ['revoke', 'src/access.js', 'return live().find(', 'return [...invites.values()].find(', 'src/rtc-server.test.mjs', 'rtc-auth: a revoked'],
   ['expiry', 'src/session.js', "(this._expired() && 'expired') ||\n      (member.role", '(member.role', 'src/roles.test.mjs', 'expiry: input is refused'],
   ['host-wait', 'web/src/host-link.js', 'session.presenceSeen.has(hostKey) ? NO_CONNECTION : NOT_FOUND', 'NOT_FOUND', 'web/src/host-link.test.mjs', 'host-wait'],
+  ['who-ends', 'src/zellous/terminal-surface.js', 'if (client) shared.setUntil(client.id, view.you.until * 1000)', '', 'src/who-ends.test.mjs', 'who-ends'],
   ['host-key', 'web/src/host-link.js', 'e.detail.peerPubkey === invite.hostKey', 'Boolean(e.detail.peerPubkey)', 'web/src/host-link.test.mjs', 'host-key'],
   ['host-key', 'src/server.js', 'const keyPair = DHT.keyPair(identity.dhtSeed)', 'const { keyPair } = await deriveKeyPair(access.invites()[0].seed)', 'src/e2e.test.mjs', 'host-key: HyperDHT'],
   ['env-scrub', 'src/sandbox.js', 'if (value !== undefined && (allowed.has(fold(name)) || name.startsWith(PASSED_PREFIX))) env[name] = value', 'env[name] = value', 'src/sandbox.test.mjs', 'env-scrub'],

@@ -23,6 +23,8 @@ export function createTerminalSurface({ shared, dataSession, wired }) {
       return counts
     },
     watchers(peerKey, view) {
+      const client = wired.clients.get(peerKey)
+      if (client) shared.setUntil(client.id, view.you.until * 1000)
       dataSession.send(peerKey, encodeFrame(FRAME.WATCHERS, JSON.stringify(view)))
     }
   }

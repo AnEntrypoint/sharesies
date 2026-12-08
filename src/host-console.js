@@ -32,7 +32,7 @@ export function createHostConsole({ session, revoke, panic, forward, quit, print
   const list = () => {
     const clients = session.listClients()
     if (!clients.length) return print('no guests connected')
-    for (const c of clients) print(`${c.client}: ${c.role} invite=${c.invite} via ${c.transport} ${c.remote} inputs=${c.inputs}`)
+    for (const c of clients) print(`${c.client}: ${c.role} invite=${c.invite} via ${c.transport} ${c.remote} inputs=${c.inputs}${c.until ? ' until ' + new Date(c.until).toISOString() : ''}`)
   }
 
   const run = (command, id) => {

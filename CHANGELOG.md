@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The list of who is here (`Ctrl+]` then `l`) says when each guest's access ends
+  (times are UTC).
 - The browser page that has found no host after 30 seconds says what to check,
   and says it differently when the host was heard but no connection came up.
 - A program that dropped WebRTC guests no longer now and then stays alive after

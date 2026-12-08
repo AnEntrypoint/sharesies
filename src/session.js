@@ -236,9 +236,15 @@ export class SharedSession {
     return true
   }
 
+  setUntil(id, until) {
+    const client = this._clientById(id)
+    if (client) this._members.get(client).until = until
+  }
+
   listClients() {
     return [...this._members].map(([client, m]) => ({
       ...this._describe(client),
+      until: m.until ?? this.expiresAt,
       inputs: m.inputs,
       inputBytes: m.inputBytes,
       refused: { ...m.refused }
