@@ -273,10 +273,12 @@ host dropping a removed viewer in 284 to 306 ms, resident 164 MB first and 144 l
 Published with notes and file in one step (immutable); the downloaded file's sum is the
 packed one. Install run 48074283900 passed on all four systems, the guide's service
 commands on both Ubuntu versions (48074334572), sharing run 48074310537 on Ubuntu,
-Windows and macOS x64; its macOS arm64 job got no runner and was started again. The
+Windows and macOS x64; its macOS arm64 job got no runner and passed when started again. The
 file is printed.
 
 `wireweave` 00f13e1 (not released): `npm test` 478/478, red `rtc-drop-restart`,
 `supply-wireweave`, `pin-presence-order`, `priv-relay-addresses-plain`. One run before
 that failed `priv-relay-claim` once (cause not established; 24 repeats of its file
-passed). `window.sh red pin` is due.
+passed). `window.sh red pin` on aeb9cf7: 156 rows, 0 not as they should be. A killed
+guest on that pin: 6 of 6 hosts closed the peer and stayed up. Sharing run
+48074310537 run again: passed on all four systems.
