@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.21
 
 - A direct connection is negotiated more reliably: each signal is matched to the
   attempt it belongs to, so a late one no longer spoils the next, and the side that
@@ -17,7 +17,9 @@ on purpose. The shared program ended with it. This concerned `--web`, `--pair`,
 `store` and forwarding shares; `--connect` guests over HyperDHT were not affected.
 The share now drops the connection and dials again.
 
-Update if you share to browsers.
+Update if you share to browsers. Advisory
+[GHSA-hjjv-p6qh-x665](https://github.com/AnEntrypoint/sharesies/security/advisories/GHSA-hjjv-p6qh-x665):
+the guest has to hold an invite or have been given access.
 
 ### Release file
 
