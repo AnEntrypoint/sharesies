@@ -9,8 +9,6 @@ for (const state of ['failed', 'disconnected']) {
       await session.disconnect().catch(() => {})
       relayPool.disconnect()
     })
-    assert.equal(typeof session._doIceRestart, 'function')
-    assert.equal(typeof session._scheduleReconnect, 'function')
     await session.connect('drop-' + state, { namespace: 'sharesies' })
     const guest = '0'.repeat(63) + '1'
     assert.ok(auth.pubkey > guest)

@@ -155,14 +155,5 @@ export async function createRtcTransport({ namespace = 'sharesies', portRangeBeg
   const seal = sealing ? sessionSeal({ nostrTools: NostrTools, secretKey: auth.privkey, admits: () => true }) : null
   const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, createPeerConnection, iceServers, maxReassemblyBytes: 0, seal })
 
-  redialInsteadOfRestarting(session)
   return { session, relayPool, auth }
-}
-
-function redialInsteadOfRestarting(session) {
-  session._doIceRestart = (peer, peerPubkey) => {
-    peer.failCount++
-    session._closePeer(peerPubkey)
-    session._scheduleReconnect(peerPubkey, peer.failCount)
-  }
 }
