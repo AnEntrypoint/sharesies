@@ -1,10 +1,11 @@
 # sharesies
 
 Realtime, peer-to-peer **shared terminal**. Run a single TUI app and let friends
-watch the **same screen** over HyperDHT, and type into it when you give them an
-invite that allows it. No ports, no servers, no firewall config, no pop-up
-windows. Peers find each other over
-[HyperDHT](https://github.com/holepunchto/hyperdht) (the holepunch project).
+watch the **same screen**, and type into it when you give them an invite that
+allows it. No ports, no servers, no firewall config, no pop-up windows. Terminal
+guests find the host over [HyperDHT](https://github.com/holepunchto/hyperdht) (the
+holepunch project); browser guests connect over WebRTC, found through public nostr
+relays.
 
 ```
 # You (the host)
@@ -64,9 +65,10 @@ npx -y https://github.com/AnEntrypoint/sharesies/releases/download/v2.0.22/share
   the same PTY. Session lifecycle is modelled with an
   [xstate](https://stately.ai/docs/xstate) state machine, so teardown happens
   exactly once no matter how clients join/leave or the app exits.
-- **Encrypted P2P.** HyperDHT gives peer discovery, NAT traversal (UDP
-  holepunching) and end-to-end Noise encryption. Each invite names
-  the host key and carries its own secret.
+- **Encrypted P2P.** Terminal guests use HyperDHT, which gives peer discovery,
+  NAT traversal (UDP holepunching) and end-to-end Noise encryption. Browser guests
+  use a WebRTC data channel, encrypted by the browser. Each invite names the host
+  key and carries its own secret.
 
 ---
 
