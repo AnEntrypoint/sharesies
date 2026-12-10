@@ -13,7 +13,7 @@
     "index.js",
     "src/*.js",
     "web/src/host-link.js",
-    "src/zellous/*.js",
+    "src/pairing/*.js",
     "src/forward/*.js",
     "src/bot/*.js",
     "src/store/*.js",

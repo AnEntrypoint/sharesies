@@ -116,7 +116,7 @@ Passed for 2.0.16:
   `window.sh red pin` for the pin of 46b53fb (150 rows red) and 13 further red
   checks of the files changed with sealing, all red.
 - Encrypted signalling (`encrypted-signalling-host.md`): witnesses `sig-*` in
-  `src/zellous/sealed.test.mjs` and `priv-relay-*`; the live check against the
+  `src/pairing/sealed.test.mjs` and `priv-relay-*`; the live check against the
   deployed page passed with both new seal checks. Forwarding and store shares
   signal through the same code (tried apart since, above).
 - A push deploys the `--web` page, so it seals before any release does: the page
@@ -193,7 +193,7 @@ Passed for 2.0.15:
   the live check passed and the typist did not find a file outside the working
   directory (run 47448882041).
 - One connection to each relay: witnesses `one-line*` in
-  `src/zellous/shared-sockets.test.mjs`, `pair-one-line`, `fwd-webrtc`, `store-live`;
+  `src/pairing/shared-sockets.test.mjs`, `pair-one-line`, `fwd-webrtc`, `store-live`;
   red checks `one-line`, `one-line-ids`, `one-line-large`, `one-line-leave`,
   `one-line-lost`, `pair-one-line`, `pair-one-line-rtc`, `fwd-one-line`,
   `store-one-line`. Public relays' limits on one connection follow from a live check.
@@ -203,7 +203,7 @@ Passed for 2.0.15:
   `stun-host`, `stun-web`, `turn-servers`, `turn-granted`; a connection through public
   STUN follows from a live check.
 - The open policy subscription (`idle-reads.md`): witnesses `idle-*` in
-  `src/zellous/relays.test.mjs`, red checks of the same names; the counts follow
+  `src/pairing/relays.test.mjs`, red checks of the same names; the counts follow
   from a `scripts/maturity/window.sh` window.
 
 2.0.14 (tag on c0011fc, release file SHA-256

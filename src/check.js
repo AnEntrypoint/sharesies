@@ -5,8 +5,8 @@ import { FAIL, OK, WARN, checkDht, checkDirect, checkRelays, checkSandboxes, che
 import { stateDir } from './identity.js'
 import { guestName, parseInvite, roomForHost } from './invite.js'
 import { VERSION } from './version.js'
-import { createRelaySet } from './zellous/relays.js'
-import { KIND, MIN_RELAYS, allowedRelay, contentOf } from './zellous/events.js'
+import { createRelaySet } from './pairing/relays.js'
+import { KIND, MIN_RELAYS, allowedRelay, contentOf } from './pairing/events.js'
 
 const GUEST_MS = 30000
 const SCREEN_MS = 3000

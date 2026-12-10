@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SharedSession } from './session.js'
 import { createHostConsole } from './host-console.js'
-import { createTerminalSurface } from './zellous/terminal-surface.js'
+import { createTerminalSurface } from './pairing/terminal-surface.js'
 
 const SHARE_ENDS = Date.UTC(2030, 0, 1, 12)
 const GRANT_ENDS = Date.UTC(2030, 0, 1, 11)

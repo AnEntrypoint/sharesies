@@ -101,9 +101,11 @@
 - The threat model is `docs/notes/host-security.md`, what others learn from a share
   `docs/notes/privacy.md`. A change to what a relay, a guest or a log is given
   changes that note and its `priv-` test.
-- `src/zellous/` follows zellous `docs/notes`; choices the notes leave open and
-  disagreements are in `docs/notes/zellous-p3-differences.md`.
-- Host sockets to one relay are shared (`src/zellous/shared-sockets.js`). A message
+- `src/pairing/` is sharesies's host side of the Zellous pairing contract. The Zellous
+  page (`docs/js/…` and the share dialog) lives in AnEntrypoint/zellous and is not here.
+  It follows zellous `docs/notes`; choices the notes leave open and disagreements are in
+  `docs/notes/zellous-p3-differences.md`.
+- Host sockets to one relay are shared (`src/pairing/shared-sockets.js`). A message
   limit there must never end the shared connection: strangers can write to a room's
   signalling.
 - `SOAK_MINUTES=180 node web/zellous-live-check.mjs` leaves a share up under the
@@ -127,7 +129,7 @@
   terminal host must give up sooner, or its cleanup never runs and the host stays.
 - Closing a `readline` pauses stdin, and a later `data` listener does not wake
   it. A check of a terminal program types into it after every prompt it shows
-  (`src/zellous/keyboard.test.mjs`).
+  (`src/pairing/keyboard.test.mjs`).
 - `wireweave` is distributed from GitHub, not npm; sharesies pins a commit.
   Grant resolution is `wireweave/capabilities`; its vectors are
   `src/capabilities/capabilities.test.mjs` in that repository, and some red checks
@@ -161,7 +163,7 @@
   to share from. Run it alone through the gate.
 - A paired, forwarding or store host reads `claim` in presence only when its open
   places are used (`wired.announced`); a test of it fills them first (`crowd` in
-  `src/zellous/fixtures.mjs`).
+  `src/pairing/fixtures.mjs`).
 - A `--web` guest asks relays for the host's presence only (`connectToHostOnly`
   adds `authors` to wireweave's `data-presence-` subscription); a guest that
   reads the whole room pays for every announcement a stranger left there. Test

@@ -4,7 +4,7 @@ import { proofInName, roomForHost } from './invite.js'
 import { boundedMap, boundedSet, dropPeer, leaveUnannounced, readPresence, restrictPeers } from './rtc-peers.js'
 import { LIMITS, TokenBucket } from './limits.js'
 import { silentAudit } from './audit.js'
-import { createTerminalSurface } from './zellous/terminal-surface.js'
+import { createTerminalSurface } from './pairing/terminal-surface.js'
 import { forGuest } from './notices.js'
 
 const NOTICE_FLUSH_MS = 200

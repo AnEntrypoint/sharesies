@@ -26,7 +26,7 @@ enforced.
 ## One connection to each relay
 
 A paired share and a store read their grants and exchange WebRTC signals over one
-connection to each relay (`src/zellous/shared-sockets.js`), where they used to hold
+connection to each relay (`src/pairing/shared-sockets.js`), where they used to hold
 two. A subscription id both pick is renamed on the wire. The policy reader still
 gives up its subscriptions and starts anew on an answer over 256 KiB; the same
 answer to a signalling subscription, which anyone who knows a room id can cause,

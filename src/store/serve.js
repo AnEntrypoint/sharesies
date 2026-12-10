@@ -1,4 +1,4 @@
-import { checkChallengeAnswer, createChallenge, guestStillValid, openClaim } from '../zellous/handshake.js'
+import { checkChallengeAnswer, createChallenge, guestStillValid, openClaim } from '../pairing/handshake.js'
 import { CHUNK_BYTES, encodeMessage, readMessage } from '../forward/messages.js'
 import { TokenBucket } from '../limits.js'
 import { recordKey } from './removal.js'

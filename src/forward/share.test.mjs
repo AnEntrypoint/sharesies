@@ -6,7 +6,7 @@ import { connect, listen, listenRaw, makeShare, pause } from './fixtures.mjs'
 import { createForwardShare } from './share.js'
 import { FORWARD_LIMITS } from './limits.js'
 import { checkPort, rewriteLocation, extraHeader } from './rules.js'
-import { pairingSummary } from '../zellous/prompts.js'
+import { pairingSummary } from '../pairing/prompts.js'
 
 async function setup(t, handler = (req, res) => res.end('hello'), options = {}) {
   const app = await listen(handler)

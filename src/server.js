@@ -19,9 +19,9 @@ import { checkFolder, checkProgram, createJail, isShellCommand, resolveCommand, 
 import { createHostConsole, takeKeyboard } from './host-console.js'
 import { formatInvite } from './invite.js'
 import { HINT_COMMAND, RUN_COMMAND, VERSION } from './version.js'
-import { pairHost } from './zellous/pair.js'
-import { confirmOnTerminal, describeSubject } from './zellous/prompts.js'
-import { createZellousHost } from './zellous/host.js'
+import { pairHost } from './pairing/pair.js'
+import { confirmOnTerminal, describeSubject } from './pairing/prompts.js'
+import { createZellousHost } from './pairing/host.js'
 import { findSandbox, sandboxReport, sandboxWarning } from './contain.js'
 import { DEFAULT_EXPIRY_MS, LIMITS, checkExpiry } from './limits.js'
 

@@ -3,7 +3,7 @@ import * as nostrTools from 'nostr-tools'
 import * as xstate from 'xstate'
 import { createFSM, createStoreGuest } from 'wireweave'
 import { contentFor } from '../../src/store/fixtures.mjs'
-import { sign } from '../../src/zellous/events.js'
+import { sign } from '../../src/pairing/events.js'
 
 export const masked = (text) => String(text).replace(/[0-9a-f]{64}/gi, '<64 hex>')
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

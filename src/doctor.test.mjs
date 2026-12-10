@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import createTestnet from 'hyperdht/testnet.js'
 import { checkDht, checkDirect, checkNode, checkPairing, checkRelays, checkSandboxes, checkTerminal, checkTurn, checkWireweave, FAIL, OK, WARN } from './doctor.js'
-import { startRelays } from './zellous/fixtures.mjs'
+import { startRelays } from './pairing/fixtures.mjs'
 
 const posix = { skip: process.platform === 'win32', timeout: 60000 }
 const entry = fileURLToPath(new URL('../sharesies.mjs', import.meta.url))

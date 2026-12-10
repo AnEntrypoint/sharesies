@@ -15,9 +15,9 @@ import { guestName, parseInvite, roomForHost } from '../../src/invite.js'
 import { createRtcTransport } from '../../src/rtc-node.js'
 import { connectToHostOnly } from '../../src/rtc-peers.js'
 import { runServer } from '../../src/server.js'
-import { sign } from '../../src/zellous/events.js'
-import { createWorld, startRelays } from '../../src/zellous/fixtures.mjs'
-import { browser, zellousGuest } from '../../src/zellous/live-fixtures.mjs'
+import { sign } from '../../src/pairing/events.js'
+import { createWorld, startRelays } from '../../src/pairing/fixtures.mjs'
+import { browser, zellousGuest } from '../../src/pairing/live-fixtures.mjs'
 
 const ROUNDS = [['none', 0], ['sealed', 50], ['sealed', 100], ['presence', 1], ['presence', 5], ['presence', 10], ['presence', 30], ['paired presence', 10], ['paired claims', 10], ['paired claims', 30]]
 const GUESTS = 5

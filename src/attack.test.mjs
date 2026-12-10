@@ -22,8 +22,8 @@ import { createSharedSession } from './session.js'
 import { makeRtcClient } from './rtc-server.js'
 import { LIMITS } from './limits.js'
 import { rng } from './forward/fixtures.mjs'
-import { browser, zellousGuest } from './zellous/live-fixtures.mjs'
-import { createWorld, startRelays } from './zellous/fixtures.mjs'
+import { browser, zellousGuest } from './pairing/live-fixtures.mjs'
+import { createWorld, startRelays } from './pairing/fixtures.mjs'
 
 const posix = { skip: process.platform === 'win32', timeout: 120000 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

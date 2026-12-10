@@ -1,6 +1,6 @@
 import { nip44 } from 'nostr-tools'
 import { policy } from 'wireweave'
-import { AUDIT_KIND, sign } from '../zellous/events.js'
+import { AUDIT_KIND, sign } from '../pairing/events.js'
 
 const PER_MINUTE = 6
 const MAX_READERS = 32

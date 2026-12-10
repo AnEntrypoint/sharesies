@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createRtcTransport } from './rtc-node.js'
 import { createRtcTransport as createBrowserTransport } from '../web/src/rtc-browser.js'
 import { STUN_SERVERS } from './stun.js'
-import { startRelays } from './zellous/fixtures.mjs'
+import { startRelays } from './pairing/fixtures.mjs'
 
 const companies = (servers) => new Set(servers.flatMap((server) => [].concat(server.urls)).map((url) => url.split(':')[1].split('.').slice(-2).join('.')))
 

@@ -1,7 +1,7 @@
 import { Chat, policy, readFiles } from 'wireweave'
 import { Bans } from 'wireweave/bans'
 import { PROBE_MS, REDUCED_AFTER_MS, health, quorum } from 'wireweave/capabilities'
-import { KIND, createVerifier, dTag, publicKeyOf } from '../zellous/events.js'
+import { KIND, createVerifier, dTag, publicKeyOf } from '../pairing/events.js'
 import { filesFilter, readStoreGrant, runsServer, storeGrantFilter } from './grant.js'
 
 const PROBE_TIMEOUT_MS = 5000

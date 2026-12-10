@@ -12,9 +12,9 @@ import { storeWorld } from '../../src/store/fixtures.mjs'
 import { parseInvite, roomForHost } from '../../src/invite.js'
 import { createRtcTransport } from '../../src/rtc-node.js'
 import { restrictPeers } from '../../src/rtc-peers.js'
-import { tagOf } from '../../src/zellous/events.js'
-import { createWorld, startRelays } from '../../src/zellous/fixtures.mjs'
-import { browser, pause, until, zellousGuest } from '../../src/zellous/live-fixtures.mjs'
+import { tagOf } from '../../src/pairing/events.js'
+import { createWorld, startRelays } from '../../src/pairing/fixtures.mjs'
+import { browser, pause, until, zellousGuest } from '../../src/pairing/live-fixtures.mjs'
 import { meter } from './meter.mjs'
 
 const SETTLE_MS = Number(process.env.SETTLE_MS ?? 60000)

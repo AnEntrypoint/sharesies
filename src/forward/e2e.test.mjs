@@ -5,13 +5,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { nip44 } from 'nostr-tools'
 import { runForward } from './serve.js'
-import { AUDIT_KIND } from '../zellous/events.js'
+import { AUDIT_KIND } from '../pairing/events.js'
 import { encodeMessage, readMessage } from './messages.js'
 import { listen, takePort } from './fixtures.mjs'
 import { TAKEN } from './share.js'
 import { FRAME } from '../rtc-protocol.js'
-import { connections, createWorld, signalling, startRelays } from '../zellous/fixtures.mjs'
-import { browser, until, pause, zellousGuest } from '../zellous/live-fixtures.mjs'
+import { connections, createWorld, signalling, startRelays } from '../pairing/fixtures.mjs'
+import { browser, until, pause, zellousGuest } from '../pairing/live-fixtures.mjs'
 
 test('fwd-webrtc: a paired port share over real WebRTC admits a granted guest, ignores others and stops on panic', { skip: process.platform === 'win32', timeout: 120000 }, async (t) => {
   const net = await startRelays()

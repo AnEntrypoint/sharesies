@@ -1,5 +1,5 @@
 import { nip44 } from 'nostr-tools'
-import { AUDIT_KIND, sign } from '../zellous/events.js'
+import { AUDIT_KIND, sign } from '../pairing/events.js'
 import { auditReaders } from '../bot/audit.js'
 
 const PER_MINUTE = 6

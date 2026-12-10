@@ -1,10 +1,10 @@
 import { generateSecretKey, nip19, verifyEvent } from 'nostr-tools'
 import { wordlist } from '@scure/bip39/wordlists/english.js'
 import { policy, storePairing } from 'wireweave'
-import { parsePairCode, pairId } from '../zellous/pairing.js'
-import { createRelaySet } from '../zellous/relays.js'
-import { NO_SIGNATURE, meetUser, stayAwake } from '../zellous/pair.js'
-import { KIND, SKEW_S, contentOf, publicKeyOf, sign, tagOf } from '../zellous/events.js'
+import { parsePairCode, pairId } from '../pairing/pairing.js'
+import { createRelaySet } from '../pairing/relays.js'
+import { NO_SIGNATURE, meetUser, stayAwake } from '../pairing/pair.js'
+import { KIND, SKEW_S, contentOf, publicKeyOf, sign, tagOf } from '../pairing/events.js'
 import { storeGrantFilter } from './grant.js'
 
 const RETRY_MS = 2000

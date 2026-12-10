@@ -8,9 +8,9 @@ import * as nostrTools from 'nostr-tools'
 import { WebSocket } from 'ws'
 import * as xstate from 'xstate'
 import { createFSM, createTerminalGuest } from 'wireweave'
-import { sign } from '../../src/zellous/events.js'
-import { createWorld, person } from '../../src/zellous/fixtures.mjs'
-import { browser, zellousGuest } from '../../src/zellous/live-fixtures.mjs'
+import { sign } from '../../src/pairing/events.js'
+import { createWorld, person } from '../../src/pairing/fixtures.mjs'
+import { browser, zellousGuest } from '../../src/pairing/live-fixtures.mjs'
 
 const MINUTES = Number(process.env.MINUTES ?? 60)
 const EVERY = Number(process.env.EVERY ?? 10)

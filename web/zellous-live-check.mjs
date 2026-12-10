@@ -13,7 +13,7 @@ import { restrictPeers } from '../src/rtc-peers.js'
 import { roomForHost } from '../src/invite.js'
 import { FRAME, encodeFrame, decodeFrame, decodeText } from '../src/rtc-protocol.js'
 import { encodeMessage, readMessage } from '../src/forward/messages.js'
-import { createRelaySet } from '../src/zellous/relays.js'
+import { createRelaySet } from '../src/pairing/relays.js'
 
 const LIVE = process.env.ZELLOUS_LIVE || 'https://anentrypoint.github.io/zellous/nostr-chat/'
 const ROUNDS = Number(process.env.ROUNDS || 2)

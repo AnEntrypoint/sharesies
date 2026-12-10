@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createZellousHost } from '../zellous/host.js'
+import { createZellousHost } from '../pairing/host.js'
 import { verifyEvent } from 'nostr-tools'
 import { decide } from 'wireweave/capabilities'
-import { createWorld, fakeRelays, fakeSurface } from '../zellous/fixtures.mjs'
+import { createWorld, fakeRelays, fakeSurface } from '../pairing/fixtures.mjs'
 
 const PEER = 'b'.repeat(64)
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))

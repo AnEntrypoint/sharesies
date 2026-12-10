@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { policy } from 'wireweave'
 import { quorum, REDUCED_AFTER_MS, PROBE_MS } from 'wireweave/capabilities'
-import { createVerifier } from '../zellous/events.js'
+import { createVerifier } from '../pairing/events.js'
 
 export const PRIVATE_SHAPE = /^[0-9a-f]{32}$/
 

@@ -6,7 +6,7 @@ not become slower than it is today.**
 ## What a host does now
 
 A paired share, a bot and a store probe every 20 seconds (`PROBE_MS` of
-`wireweave`). For each relay, `createRelaySet` (`src/zellous/relays.js`):
+`wireweave`). For each relay, `createRelaySet` (`src/pairing/relays.js`):
 
 1. sends a new subscription with all policy filters, which answers with
    everything it holds and then stays open, so later events are pushed;

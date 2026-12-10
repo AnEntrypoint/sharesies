@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { policy } from 'wireweave'
-import { KIND } from '../zellous/events.js'
+import { KIND } from '../pairing/events.js'
 import { PRIVATE_SHAPE } from '../bot/policy.js'
 
 export const storeAddress = (server, store) => 'zellous-store:' + server + ':' + store

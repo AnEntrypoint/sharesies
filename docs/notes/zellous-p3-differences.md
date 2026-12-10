@@ -1,6 +1,6 @@
 # Terminal host half of P3: what was built and where it differs from the notes
 
-Against zellous `docs/notes` at commit 9724809. Code: `src/zellous/`.
+Against zellous `docs/notes` at commit 9724809. Code: `src/pairing/`.
 
 ## What the notes leave open and this host fixed
 
@@ -66,7 +66,7 @@ when `active` or `dangerConfirmed`, and call it unsafe while not `witnessed`.
 
 ## Witnessed
 
-`src/zellous/*.test.mjs`: vectors, the controller with a stand in relay set and
+`src/pairing/*.test.mjs`: vectors, the controller with a stand in relay set and
 clock, pairing over a local relay, and one run with a real PTY, three local
 relays and real WebRTC guests. Red checks `cap-*`, `term-*`, `pair-delegation`
 and `host-ask`. Not covered: `term-impostor`, `term-escape` on the guest side,

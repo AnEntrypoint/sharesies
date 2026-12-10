@@ -12,8 +12,8 @@ import { connectToHostOnly } from './rtc-peers.js'
 import { wireRtcTransport } from './rtc-server.js'
 import { runServer } from './server.js'
 import { createHostLink } from '../web/src/host-link.js'
-import { crowd, startRelays } from './zellous/fixtures.mjs'
-import { until } from './zellous/live-fixtures.mjs'
+import { crowd, startRelays } from './pairing/fixtures.mjs'
+import { until } from './pairing/live-fixtures.mjs'
 
 const HOST = 'f'.repeat(64)
 const key = (n) => n.toString(16).padStart(64, '0')

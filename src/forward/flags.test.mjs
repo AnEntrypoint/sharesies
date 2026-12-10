@@ -9,8 +9,8 @@ import { parseArgs } from '../../sharesies.mjs'
 import { runForward } from './serve.js'
 import { encodeMessage, readMessage } from './messages.js'
 import { FRAME } from '../rtc-protocol.js'
-import { createWorld, startRelays } from '../zellous/fixtures.mjs'
-import { browser, until, zellousGuest } from '../zellous/live-fixtures.mjs'
+import { createWorld, startRelays } from '../pairing/fixtures.mjs'
+import { browser, until, zellousGuest } from '../pairing/live-fixtures.mjs'
 
 const typed = (words) => {
   const { connect, positionals, app, shell, help, version, ...options } = parseArgs(words)
