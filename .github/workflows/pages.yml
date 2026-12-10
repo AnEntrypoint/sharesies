@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -31,9 +31,15 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build:web
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+        with:
+          enablement: true
+      - run: |
+          mkdir _site
+          cp web/index.html web/bundle.js web/bundle.js.map _site/
+          cp -r web/vendor _site/
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
-          path: web
+          path: _site
 
   deploy:
     needs: build
