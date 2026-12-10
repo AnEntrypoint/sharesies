@@ -298,13 +298,16 @@ export async function runServer(opts = {}) {
   for (const i of invites) {
     console.log('')
     console.log(`Invite "${i.name}" (${i.role === ROLES.input ? 'CAN TYPE' : 'read-only'}):`)
+    console.log('  Terminal guest:')
     console.log(`  ${HINT_COMMAND} --connect ${i.invite}`)
-    if (i.webUrl) console.log('  ' + i.webUrl)
+    if (i.webUrl) {
+      console.log('  Browser guest (opens a link, installs nothing):')
+      console.log('  ' + i.webUrl)
+    }
   }
-  if (opts.web && !rtc && !paired) {
-    console.log('')
-    console.log('Browser access is unavailable: ' + rtcError + '. The --connect command below still works; run ' + HINT_COMMAND + ' doctor to see why')
-  }
+  if (invites.some((i) => i.webUrl)) console.log('Send each guest only their own invite, and keep this terminal open while sharing.')
+  else if (opts.web && !paired) console.log('Browser access is unavailable: ' + rtcError + '. The --connect line above still works; run ' + HINT_COMMAND + ' doctor to see why, and add --web <app> to print a browser link when it works.')
+  else if (!paired) console.log('Guests without a terminal: start again with --web <app> added, and sharesies also prints a browser link that needs no install.')
   console.log('')
   if (allowsInput && !sandbox) console.log('Warning: whoever holds an input invite acts as you inside this app.')
   const untried = sandboxWarning(sandbox)

@@ -24,6 +24,12 @@ SHARE A SPECIFIC APP (server, no flags needed — just name the app):
   ${RUN_COMMAND} --app "vim -c help"  App with arguments
   ${RUN_COMMAND} --shell              Share your login shell instead
   ${RUN_COMMAND} --web <app>          Also reachable from a browser over WebRTC
+  ${RUN_COMMAND} --web --input htop  Browser guests plus a typing invite link
+                           (browser guests install nothing: they open the
+                           printed link. The page is already hosted at
+                           anentrypoint.github.io/sharesies/ — no server to
+                           set up. Run the page yourself: npm run serve:web,
+                           then add --web-base <its address>)
 
 WHO MAY DO WHAT:
   --input                  Add an invite named "input" whose holders can type
@@ -97,6 +103,8 @@ WHILE SHARING, in the host terminal, Ctrl+] then:
 
 WEBRTC NAT-TRAVERSAL TUNING (only with --web):
   --web-base <url>                  Browser client address printed in links
+                                    (default: the hosted page above; use your
+                                    own address with npm run serve:web)
   --rtc-port-range <begin>-<end>    Pin ICE to a fixed UDP port range
                                      (port-forward that range for strict NATs)
   --rtc-udp-mux                     Share one UDP port across all RTC peers
@@ -282,7 +290,6 @@ async function main() {
   const join = (invites) => runClient(invites, { bootstrap: args.bootstrap })
   if (args.connect.length) return await join(args.connect)
 
-  // Positionals that all look like invites are a connect request (one or more).
   const looksLikeInvite = (s) => /^[\da-f]{32,}(\.[\da-f]{64})?$/i.test(s)
   if (args.positionals.length && args.positionals.every(looksLikeInvite)) {
     return await join(args.positionals)
@@ -322,9 +329,6 @@ async function main() {
   return await runServer({ ...options, ...(browserReachable ? ownTurn() : {}), command, args: appArgs })
 }
 
-// npx/bunx launch this file through a symlink in node_modules/.bin, while
-// import.meta.url is the resolved real path. Compare against the real path or
-// the CLI silently does nothing when run as a bin.
 const isMain = (() => {
   try {
     return process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href

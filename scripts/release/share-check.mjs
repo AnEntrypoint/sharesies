@@ -97,7 +97,7 @@ try {
   }
 
   const host = terminal('host', ['--input', '--web', process.execPath, app])
-  const invite = await until('the sharer is given an invite and a browser link', () => host.text().match(/Invite "input" \(CAN TYPE\):[\s\S]*?--connect\s+([0-9a-f]{64}\.[0-9a-f]{64})\s+(https:\/\/\S+#[0-9a-f]{64}\.[0-9a-f]{64})/))
+  const invite = await until('the sharer is given an invite and a browser link', () => host.text().match(/Invite "input" \(CAN TYPE\):[\s\S]*?--connect\s+([0-9a-f]{64}\.[0-9a-f]{64})[\s\S]*?(https:\/\/\S+#[0-9a-f]{64}\.[0-9a-f]{64})/))
   await until('the shared app runs in the sharer\'s terminal', () => host.text().includes('APP_READY'))
   host.type('local 1 2')
   await until('the sharer types into it', () => host.text().includes('LOCAL_3'))

@@ -180,3 +180,6 @@
 - WebRTC room ids are public on relays. Never treat knowing one as authority.
 - The PTY command is wrapped in `sh -c` that reopens the terminal, otherwise
   Ctrl+C never becomes SIGINT in shared shells.
+- `sharesies.mjs` compares `import.meta.url` with the realpath of `argv[1]`: npx/bunx
+  launch it through a symlink in `node_modules/.bin`, so a direct compare silently
+  does nothing (`src/cli.test.mjs`).
