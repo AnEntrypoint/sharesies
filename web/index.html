@@ -10,7 +10,7 @@
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; background: #0b0e14; color: #d5d8de; font-family: -apple-system, Segoe UI, sans-serif; }
-  #app { display: flex; flex-direction: column; height: 100%; }
+  #app { display: flex; flex-direction: column; min-height: 100%; }
   header { padding: 10px 14px; border-bottom: 1px solid #1e2430; display: flex; align-items: center; gap: 12px; }
   header h1 { font-size: 14px; font-weight: 600; margin: 0; letter-spacing: 0.02em; }
   #status { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #1e2430; }
@@ -18,11 +18,29 @@
   #status[data-kind="warn"] { background: #3a2f16; color: #e0b355; }
   #status[data-kind="error"] { background: #3a1616; color: #e05f5f; }
   main { flex: 1; min-height: 0; position: relative; }
-  #join-form { max-width: 420px; margin: 60px auto; padding: 0 16px; text-align: center; }
+  #landing { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+  #landing h2 { font-size: 18px; margin: 32px 0 8px; }
+  #landing p, #landing li { font-size: 14px; line-height: 1.55; color: #aeb6c4; }
+  #landing a { color: #7fa8f5; }
+  #join-form { padding: 24px 0 8px; text-align: center; }
   #join-form p { color: #8b93a3; font-size: 13px; }
-  #join-form input { width: 100%; padding: 10px 12px; font-size: 14px; border-radius: 6px; border: 1px solid #2a3140; background: #131722; color: #d5d8de; }
-  #join-form button { margin-top: 10px; padding: 10px 16px; font-size: 14px; border-radius: 6px; border: none; background: #2f6feb; color: white; cursor: pointer; }
+  #join-form label { display: block; font-size: 14px; margin-bottom: 8px; }
+  #join-form input { width: 100%; max-width: 460px; padding: 10px 12px; font-size: 14px; border-radius: 6px; border: 1px solid #2a3140; background: #131722; color: #d5d8de; }
+  #join-form button { margin-top: 10px; padding: 10px 18px; font-size: 14px; border-radius: 6px; border: none; background: #2f6feb; color: white; cursor: pointer; }
   #join-form button:hover { background: #3d7cf5; }
+  .cards { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 14px; }
+  .card { border: 1px solid #1e2430; border-radius: 10px; padding: 14px 16px; background: #0e1219; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 8px 0 0; }
+  .cmdrow { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
+  .cmdrow pre { flex: 1; margin: 0; overflow-x: auto; background: #131722; border: 1px solid #2a3140; border-radius: 6px; padding: 10px 12px; }
+  .cmdrow code { font-size: 13px; white-space: nowrap; color: #d5d8de; }
+  .copy-btn { flex: none; padding: 8px 12px; font-size: 13px; border-radius: 6px; border: 1px solid #2a3140; background: #1e2430; color: #d5d8de; cursor: pointer; }
+  .copy-btn:hover { background: #283143; }
+  button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #7fa8f5; outline-offset: 2px; }
+  details { border-top: 1px solid #1e2430; padding: 10px 0; }
+  details summary { cursor: pointer; font-size: 14px; color: #d5d8de; }
+  #copy-status { min-height: 1.2em; font-size: 13px; color: #5fd98a; overflow-wrap: anywhere; }
   #terminal { position: absolute; inset: 0; padding: 8px; }
   #terminal[hidden] { display: none; }
   footer { padding: 8px 14px; font-size: 11px; color: #5b6272; border-top: 1px solid #1e2430; }
@@ -33,23 +51,125 @@
 <div id="app">
   <header>
     <h1>sharesies</h1>
-    <span id="status" data-kind="info">Idle</span>
+    <span id="status" data-kind="info" role="status">Idle</span>
   </header>
   <main>
-    <form id="join-form">
-      <p>Paste the invite a host gave you (or use their full link).</p>
-      <input id="seed-input" type="text" autocomplete="off" spellcheck="false" placeholder="invite" />
-      <div><button type="submit">Join session</button></div>
-      <p>Anyone with an invite sees the same terminal, and with a typing invite can control it. Never share one publicly.</p>
-    </form>
+    <div id="landing">
+      <form id="join-form">
+        <p><strong>Given a sharesies link or invite?</strong> Opening the full link the host sent lands you straight in the session. Or paste the invite here:</p>
+        <label for="seed-input">Invite</label>
+        <input id="seed-input" type="text" autocomplete="off" spellcheck="false" placeholder="invite" aria-describedby="join-help" />
+        <div><button type="submit">Join session</button></div>
+        <p id="join-help">Anyone with an invite sees the same terminal, and with a typing invite can control it. Never share one publicly. If nothing happens, the host may have stopped sharing — ask them for a fresh link.</p>
+      </form>
+
+      <section aria-labelledby="host-title">
+        <h2 id="host-title">Want to share something yourself?</h2>
+        <p>No server to set up: this page is already hosted. Run one command on your computer, keep that terminal open while you share, and send each person the line meant for them. Replace <code>htop</code> with any program.</p>
+        <ul class="cards">
+          <li class="card">
+            <h3>Share to a browser — guests install nothing</h3>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-browser">npx github:AnEntrypoint/sharesies#v2.0.22 --web htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-browser">Copy command</button></div>
+            <p>Prints two invites for the same session: a <strong>Terminal guest</strong> command and a <strong>Browser guest</strong> link. Send the link to anyone without a terminal — they just open it.</p>
+          </li>
+          <li class="card">
+            <h3>Also let a browser guest type</h3>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-input">npx github:AnEntrypoint/sharesies#v2.0.22 --web --sandbox --input htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-input">Copy command</button></div>
+            <p>Prints an extra invite marked CAN TYPE. Only send it to people you trust: typing acts on your computer. <code>--sandbox</code> (Linux) boxes the program in; without a sandbox a typing guest is you — read the <a href="https://github.com/AnEntrypoint/sharesies/blob/main/docs/guide.md#what-a-person-who-can-type-can-do">guide warning</a> first.</p>
+          </li>
+          <li class="card">
+            <h3>Check your computer first</h3>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-doctor">npx github:AnEntrypoint/sharesies#v2.0.22 doctor</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-doctor">Copy command</button></div>
+            <p>One line per check, each with what to fix. Run it once before sharing to a browser.</p>
+          </li>
+          <li class="card">
+            <h3>Join from a terminal instead</h3>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-connect">npx github:AnEntrypoint/sharesies#v2.0.22 --connect &lt;invite&gt;</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-connect">Copy command</button></div>
+            <p>For friends who have a terminal. The host prints this line, ready to send.</p>
+          </li>
+        </ul>
+        <p id="copy-status" aria-live="polite"></p>
+        <p>First run downloads sharesies and takes about half a minute; later runs take seconds. Sharing stops after 4 hours by default (<code>--expires 30m</code>, <code>2h</code>, <code>1d</code>…), when the shared program exits, or when you press <code>Ctrl+C</code> in the host terminal.</p>
+      </section>
+
+      <section aria-labelledby="guest-title">
+        <h2 id="guest-title">I was given a link — what now?</h2>
+        <details>
+          <summary>Nothing happens after I open the link</summary>
+          <p>The host computer must still be sharing: its terminal window open, the shared program still running. Wait a few seconds, then hard-refresh this page (<code>Ctrl+Shift+R</code>) in case an old copy is cached. If it still does not connect, ask the host to run the <code>doctor</code> command above and to send a fresh link — invites stop working when sharing ends or after the time the host set (4 hours by default).</p>
+        </details>
+        <details>
+          <summary>My link looks cut off</summary>
+          <p>The invite is after the <code>#</code> at the end of the link. Copy the whole line the host printed, start to finish — a chat app or email may have wrapped or trimmed it. You can also paste just the long part after <code>#</code> into the box at the top.</p>
+        </details>
+        <details>
+          <summary>I can see the screen but cannot type</summary>
+          <p>That is a read-only invite, by design. Ask the host for the invite marked CAN TYPE if you are meant to type. Hosts: print one with <code>--input</code> (see the cards above).</p>
+        </details>
+        <details>
+          <summary>It says the host was not found, every time</summary>
+          <p>Usually the share has ended, or your network cannot reach the host directly. Ask the host to share again and send a new link. If they are behind a strict company or mobile network, they can run <code>doctor</code> — it says what to fix, including adding their own relay (TURN) server.</p>
+        </details>
+      </section>
+
+      <section aria-labelledby="own-title">
+        <h2 id="own-title">Run this page yourself</h2>
+        <p>The hosted page above is the default and needs nothing from you. To run your own copy — on your machine, or on a fork — use one command. In a clone of the <a href="https://github.com/AnEntrypoint/sharesies">sharesies repository</a>:</p>
+        <div class="cmdrow"><pre><code class="cmd" id="cmd-serve">npm run serve:web</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-serve">Copy command</button></div>
+        <p>That builds the page and serves it at <code>http://127.0.0.1:4173/</code>. Then share with your page instead of the hosted one:</p>
+        <div class="cmdrow"><pre><code class="cmd" id="cmd-selfhost">npx github:AnEntrypoint/sharesies#v2.0.22 --web --web-base http://127.0.0.1:4173/ htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-selfhost">Copy command</button></div>
+        <p>On GitHub, pushing changes under <code>web/</code> to <code>main</code> redeploys this page automatically; on a fork, run the <strong>Deploy GH Pages client</strong> workflow once and it turns GitHub Pages on for the fork. Full instructions: the <a href="https://github.com/AnEntrypoint/sharesies/blob/main/docs/guide.md#share-to-a-browser-the-hosted-page">user guide</a>.</p>
+      </section>
+    </div>
     <div id="terminal" hidden></div>
   </main>
   <footer>
     End-to-end WebRTC via <a href="https://github.com/AnEntrypoint/wireweave" target="_blank" rel="noopener">wireweave</a>.
     This page is public; the session itself is only reachable with an invite.
     Source: <a href="https://github.com/AnEntrypoint/sharesies" target="_blank" rel="noopener">sharesies</a>.
+    New here? <a href="https://github.com/AnEntrypoint/sharesies/blob/main/docs/guide.md">Read the guide</a>.
   </footer>
 </div>
 <script type="module" src="./bundle.js"></script>
+<script>
+  document.querySelectorAll('[data-copy-for]').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var code = document.getElementById(btn.getAttribute('data-copy-for'))
+      if (!code) return
+      var text = code.textContent.trim()
+      try {
+        await navigator.clipboard.writeText(text)
+      } catch (err) {
+        var area = document.createElement('textarea')
+        area.value = text
+        document.body.appendChild(area)
+        area.select()
+        document.execCommand('copy')
+        area.remove()
+      }
+      var note = document.getElementById('copy-status')
+      if (note) note.textContent = 'Copied: ' + text
+      btn.textContent = 'Copied'
+      setTimeout(function () { btn.textContent = 'Copy command' }, 2000)
+    })
+  })
+  function syncLanding() {
+    var params = new URLSearchParams(location.search)
+    var hasInvite = Boolean(location.hash || params.get('key') || params.get('seed'))
+    var landing = document.getElementById('landing')
+    if (landing) landing.hidden = hasInvite
+  }
+  window.addEventListener('hashchange', syncLanding)
+  syncLanding()
+  fetch('https://api.github.com/repos/AnEntrypoint/sharesies/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { return r.ok ? r.json() : null })
+    .then(function (j) {
+      if (!j || !j.tag_name) return
+      document.querySelectorAll('.cmd').forEach(function (el) {
+        el.textContent = el.textContent.split('v2.0.22').join(j.tag_name)
+      })
+    })
+    .catch(function () {})
+</script>
 </body>
 </html>
