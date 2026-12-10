@@ -62,7 +62,6 @@
         <div><button type="submit">Join session</button></div>
         <p id="join-help">Anyone with an invite sees the same terminal, and with a typing invite can control it. Never share one publicly. If nothing happens, the host may have stopped sharing — ask them for a fresh link.</p>
       </form>
-
       <section aria-labelledby="host-title">
         <h2 id="host-title">Want to share something yourself?</h2>
         <p>No server to set up: this page is already hosted. Run one command on your computer, keep that terminal open while you share, and send each person the line meant for them. Replace <code>htop</code> with any program.</p>
@@ -91,7 +90,6 @@
         <p id="copy-status" aria-live="polite"></p>
         <p>First run downloads sharesies and takes about half a minute; later runs take seconds. Sharing stops after 4 hours by default (<code>--expires 30m</code>, <code>2h</code>, <code>1d</code>…), when the shared program exits, or when you press <code>Ctrl+C</code> in the host terminal.</p>
       </section>
-
       <section aria-labelledby="guest-title">
         <h2 id="guest-title">I was given a link — what now?</h2>
         <details>
@@ -111,7 +109,6 @@
           <p>Usually the share has ended, or your network cannot reach the host directly. Ask the host to share again and send a new link. If they are behind a strict company or mobile network, they can run <code>doctor</code> — it says what to fix, including adding their own relay (TURN) server.</p>
         </details>
       </section>
-
       <section aria-labelledby="own-title">
         <h2 id="own-title">Run this page yourself</h2>
         <p>The hosted page above is the default and needs nothing from you. To run your own copy — on your machine, or on a fork — use one command. In a clone of the <a href="https://github.com/AnEntrypoint/sharesies">sharesies repository</a>:</p>
