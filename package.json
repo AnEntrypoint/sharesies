@@ -28,6 +28,7 @@
     "test": "node --test --test-force-exit",
     "audit": "npm audit && npm audit signatures",
     "build:web": "node web/build.mjs",
+    "serve:web": "node web/build.mjs && node web/serve.mjs",
     "dev:web": "node web/build.mjs --watch"
   },
   "keywords": [
