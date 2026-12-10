@@ -92,7 +92,8 @@ npx github:AnEntrypoint/sharesies#v2.0.22 htop
 sharesies prints an invite and then runs `htop`. Send the printed `--connect` line
 to the person; they run it in their terminal. They see your screen and cannot
 type. Put your own program in place of `htop`; add `--web` to print a link they can
-open in a browser instead. `Ctrl+C` ends the share.
+open in a browser instead — no install on their side: [Share to a browser](#share-to-a-browser-the-hosted-page).
+`Ctrl+C` ends the share.
 
 ### Let someone type
 
@@ -242,6 +243,46 @@ users of your computer can see the commands you run.
 - sharesies does not print or record the user name or password. A person who can
   type into a program **without** `--sandbox` can read the file, as they can read
   any file of yours.
+
+### Share to a browser: the hosted page
+
+The browser page is already hosted and needs no server from you. One flag on the host command prints a link a guest opens in any browser — no install, no extension, no account:
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.22 --web htop
+```
+
+sharesies prints two invites for the same session. Send a guest with a terminal the `Terminal guest:` command; send everyone else the `Browser guest:` link. The guest opens the link, sees the same screen, and cannot type. Keep the host terminal open and the shared program running for as long as you share; pressing `Ctrl+C` there, or the program exiting, ends the share. Sharing also stops after 4 hours by default (change it with `--expires`).
+
+To let a browser guest type, add `--input` and send only that invite to a person you trust:
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.22 --web --sandbox --input bash
+```
+
+Without `--sandbox`, whoever types acts as you on your computer: read [What a person who can type can do](#what-a-person-who-can-type-can-do) first. A guest who was sent only the short invite (the part after `#` in the link) can paste it into the box at the top of the page instead of opening the full link.
+
+Run `doctor` once before your first browser share. It checks the relays browser guests use to find you and says what to fix, including your own TURN server for strict company or mobile networks ([Your own TURN server](#your-own-turn-server)).
+
+If a guest sees nothing: the host terminal may be closed or the program exited (share again and send the new link); the link may have been cut off while copying (send the whole line again); or an old copy of the page is cached (hard-refresh with `Ctrl+Shift+R`). The page itself lists these on its opening screen.
+
+#### Run the page yourself
+
+The hosted page is the default. To serve your own copy — on your machine or anywhere static files are served — clone the repository, then one command builds the page and serves it at `http://127.0.0.1:4173/`:
+
+```bash
+git clone https://github.com/AnEntrypoint/sharesies.git
+cd sharesies
+npm run serve:web
+```
+
+Then name your page when sharing; the printed browser links point at it instead of the hosted one:
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.22 --web --web-base http://127.0.0.1:4173/ htop
+```
+
+On GitHub, pushing changes under `web/` to `main` redeploys the hosted page by itself (`.github/workflows/pages.yml`); it publishes only the built page (`index.html`, the bundle and its vendor files), never the repository's check scripts. On a fork, run the **Deploy GH Pages client** workflow once: it turns GitHub Pages on for the fork and prints the page address you can pass to `--web-base`.
 
 ## 3. Share a terminal with an invite
 

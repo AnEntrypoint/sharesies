@@ -11,6 +11,7 @@ relays.
 # You (the host)
 npx github:AnEntrypoint/sharesies#v2.0.22 htop            # guests watch
 npx github:AnEntrypoint/sharesies#v2.0.22 --input htop    # also print an invite that can type
+npx github:AnEntrypoint/sharesies#v2.0.22 --web htop     # also print a link a browser guest just opens
 
 # Your friend
 npx github:AnEntrypoint/sharesies#v2.0.22 --connect <invite>
@@ -186,9 +187,20 @@ A program that posts to Zellous channels when its webhook is called. See
 
 ## Browser / GitHub Pages client
 
+The page is already hosted, so sharing to a browser needs no server setup — one flag on the host command, and the printed link does the rest:
+
 ```bash
 npx github:AnEntrypoint/sharesies#v2.0.22 --web htop     # also reachable from a browser over WebRTC
+npx github:AnEntrypoint/sharesies#v2.0.22 --web --sandbox --input bash   # browser guests, and a typing invite
+npx github:AnEntrypoint/sharesies#v2.0.22 doctor         # check this computer before the first browser share
 ```
+
+The host prints two invites for the same session. Send each guest only their own:
+
+| Guest has | Send them |
+| --- | --- |
+| a terminal | the `Terminal guest:` command |
+| only a browser | the `Browser guest:` link — they open it and install nothing |
 
 The host prints a second invite — a link, not a command:
 
@@ -219,15 +231,28 @@ HyperDHT-only and never loads the WebRTC binary.
 visible on public relays, so the host gives a peer nothing until it proves it
 holds an invite, and the page talks only to the host key in the invite.
 
+### Run the page yourself
+
+The hosted page above is the default; `--web-base` points printed links at another copy instead. In a clone, one command builds the page and serves it at `http://127.0.0.1:4173/`:
+
+```bash
+npm run serve:web
+```
+
+Use it from anywhere static files are served, or pass `--host` / `--port` to `web/serve.mjs` for another address. Then share with your page:
+
+```bash
+npx github:AnEntrypoint/sharesies#v2.0.22 --web --web-base http://127.0.0.1:4173/ htop
+```
+
+On GitHub, pushing changes under `web/` (or the modules it bundles) to `main` redeploys the hosted page by itself; the workflow publishes only the built page, never the repository's check scripts. On a fork, run the **Deploy GH Pages client** workflow once — it turns Pages on for the fork and prints the address to give `--web-base`. The [guide](docs/guide.md#share-to-a-browser-the-hosted-page) walks through the guest side and what to do when a link does not connect.
+
 ### Local development
 
 ```bash
 npm run dev:web    # rebuild web/bundle.js on change
 npm run build:web  # one-off production build
 ```
-
-Then serve `web/` with any static file server and open it with `#<invite>`
-from a locally running `npx github:AnEntrypoint/sharesies#v2.0.22 --web <app>`.
 
 ### NAT traversal tuning
 
