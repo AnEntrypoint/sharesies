@@ -71,22 +71,22 @@
         <ul class="cards">
           <li class="card">
             <h3>Share to a browser — guests install nothing</h3>
-            <div class="cmdrow"><pre><code class="cmd" id="cmd-browser">npx github:AnEntrypoint/sharesies#v2.0.22 --web htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-browser">Copy command</button></div>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-browser">npx github:AnEntrypoint/sharesies#v2.0.23 --web htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-browser">Copy command</button></div>
             <p>Prints two invites for the same session: a <strong>Terminal guest</strong> command and a <strong>Browser guest</strong> link. Send the link to anyone without a terminal — they just open it.</p>
           </li>
           <li class="card">
             <h3>Also let a browser guest type</h3>
-            <div class="cmdrow"><pre><code class="cmd" id="cmd-input">npx github:AnEntrypoint/sharesies#v2.0.22 --web --sandbox --input htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-input">Copy command</button></div>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-input">npx github:AnEntrypoint/sharesies#v2.0.23 --web --sandbox --input htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-input">Copy command</button></div>
             <p>Prints an extra invite marked CAN TYPE. Only send it to people you trust: typing acts on your computer. <code>--sandbox</code> (Linux) boxes the program in; without a sandbox a typing guest is you — read the <a href="https://github.com/AnEntrypoint/sharesies/blob/main/docs/guide.md#what-a-person-who-can-type-can-do">guide warning</a> first.</p>
           </li>
           <li class="card">
             <h3>Check your computer first</h3>
-            <div class="cmdrow"><pre><code class="cmd" id="cmd-doctor">npx github:AnEntrypoint/sharesies#v2.0.22 doctor</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-doctor">Copy command</button></div>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-doctor">npx github:AnEntrypoint/sharesies#v2.0.23 doctor</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-doctor">Copy command</button></div>
             <p>One line per check, each with what to fix. Run it once before sharing to a browser.</p>
           </li>
           <li class="card">
             <h3>Join from a terminal instead</h3>
-            <div class="cmdrow"><pre><code class="cmd" id="cmd-connect">npx github:AnEntrypoint/sharesies#v2.0.22 --connect &lt;invite&gt;</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-connect">Copy command</button></div>
+            <div class="cmdrow"><pre><code class="cmd" id="cmd-connect">npx github:AnEntrypoint/sharesies#v2.0.23 --connect &lt;invite&gt;</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-connect">Copy command</button></div>
             <p>For friends who have a terminal. The host prints this line, ready to send.</p>
           </li>
         </ul>
@@ -117,7 +117,7 @@
         <p>The hosted page above is the default and needs nothing from you. To run your own copy — on your machine, or on a fork — use one command. In a clone of the <a href="https://github.com/AnEntrypoint/sharesies">sharesies repository</a>:</p>
         <div class="cmdrow"><pre><code class="cmd" id="cmd-serve">npm run serve:web</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-serve">Copy command</button></div>
         <p>That builds the page and serves it at <code>http://127.0.0.1:4173/</code>. Then share with your page instead of the hosted one:</p>
-        <div class="cmdrow"><pre><code class="cmd" id="cmd-selfhost">npx github:AnEntrypoint/sharesies#v2.0.22 --web --web-base http://127.0.0.1:4173/ htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-selfhost">Copy command</button></div>
+        <div class="cmdrow"><pre><code class="cmd" id="cmd-selfhost">npx github:AnEntrypoint/sharesies#v2.0.23 --web --web-base http://127.0.0.1:4173/ htop</code></pre><button type="button" class="copy-btn" data-copy-for="cmd-selfhost">Copy command</button></div>
         <p>On GitHub, pushing changes under <code>web/</code> to <code>main</code> redeploys this page automatically; on a fork, run the <strong>Deploy GH Pages client</strong> workflow once and it turns GitHub Pages on for the fork. Full instructions: the <a href="https://github.com/AnEntrypoint/sharesies/blob/main/docs/guide.md#share-to-a-browser-the-hosted-page">user guide</a>.</p>
       </section>
     </div>
@@ -166,7 +166,7 @@
     .then(function (j) {
       if (!j || !j.tag_name) return
       document.querySelectorAll('.cmd').forEach(function (el) {
-        el.textContent = el.textContent.split('v2.0.22').join(j.tag_name)
+        el.textContent = el.textContent.split('v2.0.23').join(j.tag_name)
       })
     })
     .catch(function () {})
