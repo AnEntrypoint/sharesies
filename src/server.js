@@ -250,6 +250,8 @@ export async function runServer(opts = {}) {
         portRangeBegin: opts.rtcPortRangeBegin,
         portRangeEnd: opts.rtcPortRangeEnd,
         udpMux: opts.rtcUdpMux,
+        carry: !opts.noCarry,
+        onCarried: (guest, carrier) => console.log(`sharesies: browser peer ${guest.slice(0, 12)} has no direct path; passed on, sealed, by browser peer ${carrier.slice(0, 12)}`),
         onPeerConnected: (peerPubkey, desc) => {
           const path = desc.relayed ? 'via TURN relay' : `direct (${desc.localType}/${desc.remoteType})`
           console.log(`sharesies: browser peer ${peerPubkey.slice(0, 12)} connected ${path}`)

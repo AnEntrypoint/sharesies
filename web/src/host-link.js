@@ -20,6 +20,18 @@ const NO_CONNECTION = {
   help: ['The computer that shares announced itself, but no connection came up.', 'It may have just stopped or be full, or one of the two networks blocks', 'direct connections: try another network, such as a phone hotspot.']
 }
 
+const NOBODY_ELSE = {
+  status: 'This computer and the one that shares cannot reach each other',
+  help: ['Their two networks block a direct connection, and nobody else is here to pass it on.', 'Try another network, such as a phone hotspot, or ask someone else to join first.']
+}
+
+const NOBODY_REACHES_BOTH = {
+  status: 'This computer and the one that shares cannot reach each other',
+  help: ['Their two networks block a direct connection, and nobody here can reach both.', 'Try another network, such as a phone hotspot.']
+}
+
+export const passingTrouble = (why) => (why === 'alone' ? NOBODY_ELSE : NOBODY_REACHES_BOTH)
+
 export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble }) {
   const state = { open: false, ended: false, role: 'view' }
   const fromHost = (e) => !e.detail.unreliable && e.detail.peerPubkey === invite.hostKey

@@ -68,8 +68,8 @@ export function readPresence(session, read) {
   }
 }
 
-export function connectToHostOnly(session, hostKey) {
-  restrictPeers(session, (peerKey) => peerKey === hostKey)
+export function connectToHostOnly(session, hostKey, admitted = new Set()) {
+  restrictPeers(session, (peerKey) => peerKey === hostKey || admitted.has(peerKey))
   const pool = session.pool
   const subscribe = pool.subscribe.bind(pool)
   pool.subscribe = (id, filters, ...rest) => subscribe(id, id.startsWith('data-presence-') ? filters.map((filter) => ({ ...filter, authors: [hostKey] })) : filters, ...rest)

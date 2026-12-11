@@ -117,6 +117,10 @@ WEBRTC NAT-TRAVERSAL TUNING (only with --web):
   --turn-config <file>              Or read url, username and password from a
                                      JSON file only you can read (default, if
                                      present: ~/.sharesies/turn.json)
+  --no-carry                        Never pass a guest with no direct path
+                                     through another guest (on by default: only
+                                     for a pair that fails, sealed end to end;
+                                     those two guests see each other's address)
   --rtc-proxy <url>                  Refused: the WebRTC library sends nothing to a
                                      proxy, so no proxy can be used
 
@@ -175,7 +179,8 @@ const SWITCHES = {
   '--hmac': 'hmac',
   '--audit-content': 'auditContent',
   '--offline': 'offline',
-  '--rtc-udp-mux': 'rtcUdpMux'
+  '--rtc-udp-mux': 'rtcUdpMux',
+  '--no-carry': 'noCarry'
 }
 
 const VALUES = {
@@ -279,6 +284,7 @@ async function main() {
   if (args.name !== undefined) throw new Error('--name belongs to bot and store')
 
   const browserReachable = args.web || args.pair !== undefined
+  if (args.noCarry && !browserReachable) throw new Error('--no-carry is about browser guests only: use it with --web or --pair')
   if ((args.turn || args.turnConfig) && !browserReachable) throw new Error('--turn and --turn-config help browser guests only: use them with --web or --pair, or with doctor')
   const ownTurn = () => {
     const own = turnSetting(args)

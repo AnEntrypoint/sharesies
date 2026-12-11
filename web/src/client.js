@@ -7,13 +7,16 @@
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { createRtcTransport, connectToHostOnly, describeSelectedCandidatePair } from './rtc-browser.js'
-import { createHostLink, waitForHost } from './host-link.js'
+import { createHostLink, waitForHost, passingTrouble } from './host-link.js'
+import { createCarryGuest } from './carry-guest.js'
 import { guestName, parseInvite, roomForHost } from '../../src/invite.js'
 
 const statusEl = document.getElementById('status')
 const termEl = document.getElementById('terminal')
 const formEl = document.getElementById('join-form')
 const seedInputEl = document.getElementById('seed-input')
+const passEl = document.getElementById('pass-on')
+const passRowEl = document.getElementById('pass-on-row')
 
 function setStatus(text, kind = 'info') {
   statusEl.textContent = text
@@ -51,7 +54,8 @@ async function joinSession(text) {
 
   const { session, auth } = createRtcTransport({ namespace: 'sharesies' })
   window.__sharesiesDebugSession = session
-  connectToHostOnly(session, invite.hostKey)
+  const admitted = new Set()
+  connectToHostOnly(session, invite.hostKey, admitted)
   const roomId = await roomForHost(invite.hostKey)
 
   let freshScreen = true
@@ -72,6 +76,25 @@ async function joinSession(text) {
   }
 
   let stopWaiting = () => {}
+  const carried = () => !!session.peers.get(invite.hostKey)?.carried
+
+  const passing = createCarryGuest({
+    session,
+    hostKey: invite.hostKey,
+    admitted,
+    enabled: passEl.checked,
+    onNone(why) {
+      stopWaiting()
+      const { status, help } = passingTrouble(why)
+      setStatus(status, 'error')
+      for (const line of help) term.writeln(line)
+    },
+    onCarrying(count) {
+      passRowEl.dataset.carrying = String(count)
+    }
+  })
+  passEl.addEventListener('change', () => passing.pass(passEl.checked))
+  passRowEl.hidden = false
 
   const link = createHostLink({
     session,
@@ -88,7 +111,8 @@ async function joinSession(text) {
       if (freshScreen) term.clear()
       freshScreen = false
       term.options.disableStdin = role !== 'input'
-      setStatus(role === 'input' ? 'Connected' : 'Connected (read-only)', 'ok')
+      const how = [role === 'input' ? '' : 'read-only', carried() ? 'through another guest' : ''].filter(Boolean).join(', ')
+      setStatus(how ? 'Connected (' + how + ')' : 'Connected', 'ok')
       fitToWindow()
       term.focus()
     },

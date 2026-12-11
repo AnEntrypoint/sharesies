@@ -16,7 +16,9 @@ export const FRAME = {
   NOTICE: 7,
   WATCHERS: 8,
   CHALLENGE: 9,
-  FORWARD: 10
+  FORWARD: 10,
+  CARRY: 11,
+  CARRY_CONTROL: 12
 }
 
 export const MAX_INPUT_BYTES = 8192

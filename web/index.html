@@ -43,6 +43,8 @@
   #copy-status { min-height: 1.2em; font-size: 13px; color: #5fd98a; overflow-wrap: anywhere; }
   #terminal { position: absolute; inset: 0; padding: 8px; }
   #terminal[hidden] { display: none; }
+  #pass-on-row { font-size: 12px; margin-left: 12px; color: #9aa1b1; }
+  #pass-on-row[hidden] { display: none; }
   footer { padding: 8px 14px; font-size: 11px; color: #5b6272; border-top: 1px solid #1e2430; }
   footer a { color: #7fa8f5; }
 </style>
@@ -52,6 +54,7 @@
   <header>
     <h1>sharesies</h1>
     <span id="status" data-kind="info" role="status">Idle</span>
+    <label id="pass-on-row" hidden title="If someone else in this session cannot reach the computer that shares, their connection goes through yours. You cannot read it. You and they see each other's network address."><input id="pass-on" type="checkbox" checked /> Pass the connection on for a guest who cannot connect</label>
   </header>
   <main>
     <div id="landing">

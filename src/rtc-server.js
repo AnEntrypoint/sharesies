@@ -5,6 +5,8 @@ import { boundedMap, boundedSet, dropPeer, leaveUnannounced, readPresence, restr
 import { LIMITS, TokenBucket } from './limits.js'
 import { silentAudit } from './audit.js'
 import { createTerminalSurface } from './pairing/terminal-surface.js'
+import { createCarryHost } from './carry-host.js'
+import { readCarry, readControl } from './carry.js'
 import { forGuest } from './notices.js'
 
 const NOTICE_FLUSH_MS = 200
@@ -29,7 +31,7 @@ export function makeRtcClient(peerPubkey, session) {
   }
 }
 
-export function wireRtcTransport(sharedSession, session, { access, hostKey, gate = null, audit = silentAudit, limits = LIMITS, onPeerOpen } = {}) {
+export function wireRtcTransport(sharedSession, session, { access, hostKey, gate = null, audit = silentAudit, limits = LIMITS, onPeerOpen, carrying = null } = {}) {
   if (!gate && (!access || !hostKey)) throw new Error('wireRtcTransport requires access and hostKey, or a gate')
   const clients = new Map()
   const pending = new Map()
@@ -76,6 +78,15 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
     return client
   }
 
+  const stalled = (peerKey) => {
+    const count = (stalls.get(peerKey)?.count || 0) + 1
+    stalls.set(peerKey, { count, until: Date.now() + limits.rtcCooldownMs })
+    audit.rejected({ transport: 'webrtc', remote: peerKey.slice(0, 12), reason: 'did not connect in time', ...markOf(peerKey)?.told })
+    if (count >= limits.rtcStallsBeforeBan && !(carry && markOf(peerKey))) banned.add(peerKey)
+  }
+
+  const carry = carrying?.({ clients, onNone: (peerKey) => stalled(peerKey) }) ?? null
+
   const drop = (peerKey) => {
     banned.add(peerKey)
     forget(peerKey)
@@ -96,16 +107,14 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
   }
 
   const stall = (peerKey) => {
-    const count = (stalls.get(peerKey)?.count || 0) + 1
-    stalls.set(peerKey, { count, until: Date.now() + limits.rtcCooldownMs })
-    audit.rejected({ transport: 'webrtc', remote: peerKey.slice(0, 12), reason: 'did not connect in time', ...markOf(peerKey)?.told })
-    if (count >= limits.rtcStallsBeforeBan) banned.add(peerKey)
     forget(peerKey)
+    if (markOf(peerKey) && carry?.rescue(peerKey)) return
+    stalled(peerKey)
     dropPeer(session, peerKey)
   }
 
   const allows = (peerKey) =>
-    !banned.has(peerKey) && !(stalls.get(peerKey)?.until > Date.now()) && (open() || held(peerKey))
+    !banned.has(peerKey) && (!!carry?.holds(peerKey) || (!(stalls.get(peerKey)?.until > Date.now()) && (open() || held(peerKey))))
 
   const connecting = (peerKey) => {
     if (clients.has(peerKey) || pending.has(peerKey)) return
@@ -128,7 +137,9 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
       gate?.gone(peerKey)
     }
     clients.set(peerKey, client)
-    const added = sharedSession.addClient(client, { role: invite.role, invite: invite.name, transport: 'webrtc', remote: peerKey.slice(0, 12), reserved: invite.reserved })
+    const carrier = carry?.carrierOf(peerKey)
+    const transport = carrier ? 'webrtc, passed on by ' + carrier.slice(0, 12) : 'webrtc'
+    const added = sharedSession.addClient(client, { role: invite.role, invite: invite.name, transport, remote: peerKey.slice(0, 12), reserved: invite.reserved })
     if (added === false) {
       drop(peerKey)
       return false
@@ -156,6 +167,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
     if (e.detail.unreliable) return
     const client = forget(e.detail.peerPubkey)
     gate?.gone(e.detail.peerPubkey)
+    carry?.gone(e.detail.peerPubkey)
     if (client) sharedSession.removeClient(client)
   }
   session.addEventListener('peer-close', closed)
@@ -181,6 +193,14 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
       return invite ? admit(peerPubkey, invite) : reject(peerPubkey, 'invite not accepted')
     }
     if (gate && !gate.permits(peerPubkey, { strong: frame.type !== FRAME.FORWARD })) return
+    if (frame.type === FRAME.CARRY_CONTROL) {
+      const message = readControl(frame.payload)
+      return message ? carry?.control(peerPubkey, message) : undefined
+    }
+    if (frame.type === FRAME.CARRY) {
+      const passed = readCarry(frame.payload)
+      return passed ? carry?.frame(peerPubkey, passed) : undefined
+    }
     if (frame.type === FRAME.FORWARD) return sharedSession.forward?.(client, frame.payload)
     if (frame.type === FRAME.STDIN) sharedSession.input(client, Buffer.from(frame.payload))
     else if (frame.type === FRAME.RESIZE) sharedSession.requestResize(client, frame.payload.width, frame.payload.height)
@@ -194,7 +214,9 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
     connecting,
     admit,
     drop,
+    carry,
     stop() {
+      carry?.stop()
       for (const peerKey of [...pending.keys()]) forget(peerKey)
       for (const client of [...clients.values()]) sharedSession.removeClient(client)
       clients.clear()
@@ -202,7 +224,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
   }
 }
 
-export async function attachRtcTransport(sharedSession, { access, identity, zellous = null, audit, limits = LIMITS, namespace = 'sharesies', portRangeBegin, portRangeEnd, udpMux, relays, iceServers, onPeerConnected } = {}) {
+export async function attachRtcTransport(sharedSession, { access, identity, zellous = null, audit, limits = LIMITS, namespace = 'sharesies', portRangeBegin, portRangeEnd, udpMux, relays, iceServers, onPeerConnected, carry = true, carryLimits, onCarried } = {}) {
   const signalingSeed = zellous ? Buffer.from(zellous.sessionKey).toString('hex') : identity.signalingSeed
   const { session, relayPool, auth } = await createRtcTransport({ namespace, portRangeBegin, portRangeEnd, udpMux, relays, iceServers, signalingSeed, sockets: zellous?.sockets })
   const hostKey = auth.pubkey
@@ -220,6 +242,9 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
     gate,
     audit,
     limits,
+    carrying: carry
+      ? ({ clients, onNone }) => createCarryHost({ session, clients, hostKey, limits: carryLimits, onCarried, onNone })
+      : null,
     onPeerOpen: (peerKey, pc) => {
       if (!pc) return
       // ICE takes a moment after peer-open to settle on its final pair; a
@@ -247,6 +272,7 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
     hostKey,
     host,
     wired,
+    session,
     async close() {
       wired.stop()
       await session.disconnect().catch(() => {})
