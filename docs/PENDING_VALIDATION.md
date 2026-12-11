@@ -304,3 +304,19 @@ commit: passed, host dropping a removed viewer in 280 to 320 ms, resident 162 MB
 and 143 last. Install run 48177125942, sharing run 48177154290 and the guide's service
 commands (48177180641) passed; the browser guest connected directly on all four
 systems (counts printed by the sharing run). The file is printed.
+
+2.0.23 (tag on 9002dd2, release file SHA-256
+cb66585d67c5cfe94944321c7e083a8131feed819714df90400dfb467ce2eabd): `window.sh checks` on 7092ab9: 492/492 with
+and without forced exit, browser checks (with two pages that cannot reach the share
+directly, one passed on by the other, and the page saying why when nobody passes),
+forwarding, 3 browser red, install from the commit, audit 0, no stray. Red windows 1/3,
+2/3, 3/3 and `red pin` (159 to 161 rows): two rows were wrong and were fixed and rerun
+alone (a second command in the guide hid `guide-quickstart`; `carry-linger` is a
+test of its own, since the end of a share is a race). Soak of 60 minutes on the installed
+commit: passed, host dropping a removed viewer in 284 to 301 ms, one relay cut and back,
+resident 163 MB first and 144 last. Install run 48857668833, sharing run 48857695046,
+the guide's service commands (48857720145) and the guide's first page on four systems
+(48857746190, `guide-start-check.mjs`) passed. A packed checkout failed that walk on
+Windows before the keys fix and passed on all four after. The file is printed.
+Not shown: two real networks that block each other; every test blocks the path by taking
+candidates out of the signals.

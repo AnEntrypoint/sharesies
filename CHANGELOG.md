@@ -16,6 +16,10 @@
 - Connections are tried at the ports a router that counts upwards will give next
   (`wireweave` 0df917d).
 
+### Release file
+
+`sharesies-2.0.23.tgz`, SHA-256 `cb66585d67c5cfe94944321c7e083a8131feed819714df90400dfb467ce2eabd`
+
 ## 2.0.22
 
 - The list of who is here (`Ctrl+]` then `l`) says when each guest's access ends
