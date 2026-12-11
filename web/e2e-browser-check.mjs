@@ -18,7 +18,7 @@ const STEP_MS = 40000
 setTimeout(() => {
   console.log('[RESULT] FAIL: the browser check ran out of time')
   process.exit(1)
-}, 150000).unref()
+}, 240000).unref()
 
 const pages = http.createServer((req, res) => {
   const name = req.url.split('?')[0]
@@ -37,7 +37,31 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'sharesies-browser-'))
 const host = await runServer({ command: 'sh', input: true, dangerShell: true, web: true, localTTY: false, bootstrap: testnet.bootstrap, relays: [relay.url], iceServers: [], webBase: base, auditLog: path.join(scratch, 'audit.log') })
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] })
 
-async function join(invite) {
+function blockDirectPath({ hostKey }) {
+  const bare = (description) => ({ type: description.type, sdp: String(description.sdp).replace(/^a=candidate:.*\r?\n/gm, '') })
+  let held
+  Object.defineProperty(window, '__sharesiesDebugSession', {
+    configurable: true,
+    get: () => held,
+    set(session) {
+      held = session
+      const publish = session._publishSignal.bind(session)
+      session._publishSignal = (to, type, data, ...rest) => {
+        if (to !== hostKey) return publish(to, type, data, ...rest)
+        if (type === 'ice') return Promise.resolve()
+        return publish(to, type, type === 'offer' || type === 'answer' ? bare(data) : data, ...rest)
+      }
+      const apply = session._applySignal.bind(session)
+      session._applySignal = (from, data) => {
+        if (from !== hostKey || String(data.type).startsWith('carry-')) return apply(from, data)
+        if (data.type === 'ice') return
+        return apply(from, data.type === 'offer' || data.type === 'answer' ? { ...data, data: bare(data.data) } : data)
+      }
+    }
+  })
+}
+
+async function join(invite, { blocked = false } = {}) {
   const context = await browser.newContext()
   await context.routeWebSocket(/^wss?:/, (route) => {
     const upstream = new WebSocket(relay.url)
@@ -48,6 +72,7 @@ async function join(invite) {
     route.onClose(() => upstream.close())
   })
   const page = await context.newPage()
+  if (blocked) await page.addInitScript(blockDirectPath, { hostKey: parseInvite(invite).hostKey })
   await page.goto(base)
   await page.fill('#seed-input', invite)
   await page.getByRole('button', { name: 'Join session' }).click()
@@ -99,6 +124,24 @@ try {
   await lost.waitForFunction(() => document.getElementById('status').textContent.includes('No host found yet'), null, { timeout: 45000 })
   await shows(lost, 'Ask whether sharing is still running there')
   console.log('PASS a guest whose host is not there is told what to check')
+
+  const stranded = await join(input, { blocked: true })
+  await status(stranded, 'Connected, through another guest')
+  await shows(stranded, 'LIVE_8')
+  await typeLine(stranded, 'echo PASSED_$((5+5))')
+  await shows(stranded, 'PASSED_10')
+  await shows(typist, 'PASSED_10')
+  const passers = await Promise.all([typist, viewer].map((page) => page.getAttribute('#pass-on-row', 'data-carrying')))
+  if (!passers.includes('1')) throw new Error('no other page says it is passing the connection on: ' + passers)
+  console.log('PASS a guest with no direct path watches and types through another guest')
+  await stranded.close()
+
+  for (const page of [typist, viewer]) await page.uncheck('#pass-on')
+  const unreached = await join(input, { blocked: true })
+  await status(unreached, 'cannot reach each other')
+  await shows(unreached, 'block a direct connection')
+  console.log('PASS with nobody passing it on, the page says that this pair cannot connect and why')
+  await unreached.close()
 
   host.revoke('view')
   await status(viewer, 'The host ended your access: revoked')
