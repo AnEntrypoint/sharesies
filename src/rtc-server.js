@@ -274,6 +274,7 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
     wired,
     session,
     async close() {
+      await wired.carry?.flush()
       wired.stop()
       await session.disconnect().catch(() => {})
       relayPool.disconnect()

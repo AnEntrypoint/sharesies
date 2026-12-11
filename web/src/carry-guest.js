@@ -2,6 +2,8 @@ import { CARRY_LIMITS, carriedPeer, carryCipher, carryControl, carryFrame, inter
 import { FRAME, decodeFrame } from '../../src/rtc-protocol.js'
 import { TokenBucket } from '../../src/limits.js'
 
+const LINGER_MS = 1000
+
 export function createCarryGuest({ session, hostKey, admitted, enabled = true, limits = CARRY_LIMITS, onCarried = () => {}, onNone = () => {}, onCarrying = () => {} }) {
   const carried = new Map()
   let passing = enabled
@@ -35,7 +37,9 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
 
   const stopCarrying = (guest) => {
     if (!carried.delete(guest)) return
-    forget(guest)
+    setTimeout(() => {
+      if (!carried.has(guest)) forget(guest)
+    }, LINGER_MS)
     onCarrying(carried.size)
   }
 
@@ -134,7 +138,10 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
     } else if (carried.has(peerPubkey)) {
       send(hostKey, carryControl({ op: 'lost', guest: peerPubkey }))
       stopCarrying(peerPubkey)
-    } else if (through?.carrier === peerPubkey && through.up) leaveCarrier()
+    } else if (through?.carrier === peerPubkey && through.up) {
+      const link = through
+      link.end.received().then(() => { if (through === link) leaveCarrier() })
+    }
   }
   session.addEventListener('peer-close', closed)
   session.addEventListener('peer-closed', closed)

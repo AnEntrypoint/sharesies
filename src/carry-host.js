@@ -123,6 +123,7 @@ export function createCarryHost({ session, clients, hostKey, limits = CARRY_LIMI
       able.delete(peerKey)
       this.lost(peerKey)
     },
+    flush: () => Promise.all([...links.values()].map((link) => link.end?.sent())),
     stop() {
       for (const [guest, link] of [...links]) {
         abandon(guest, link)

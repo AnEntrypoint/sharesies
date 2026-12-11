@@ -49,7 +49,7 @@ export async function joinGuest({ relays, hostKey, seed, blocked = false, enable
     onRole: (role) => { guest.role = role },
     onOutput: (data) => { guest.screen += Buffer.from(data).toString() },
     onResize() {},
-    onExit() {},
+    onExit: (code) => { guest.exit = code },
     onNotice: (reason) => { guest.notice = reason },
     onLost: () => { guest.lost += 1 }
   })
@@ -84,7 +84,7 @@ function terminal() {
     resize() {},
     kill() {}
   }
-  return { typed, print: (text) => listeners.data(Buffer.from(text)), factory: async () => pty }
+  return { typed, print: (text) => listeners.data(Buffer.from(text)), exit: (code) => listeners.exit(code), factory: async () => pty }
 }
 
 export async function carryShare(t, { limits = {}, carry = true, carryLimits } = {}) {

@@ -70,6 +70,19 @@ test('carry-lost: when the guest that passes the connection leaves, the carried 
   await until(() => share.members().length === 0, 'the share forgets both', 40000)
 })
 
+test('carry-exit: when the shared program ends and the share closes at once, the carried guest still learns how it ended', async (t) => {
+  const share = await carryShare(t)
+  const carrier = await share.join({ invite: 'view' })
+  await until(() => carrier.role === 'view', 'the carrier is admitted')
+  const guest = await share.join({ blocked: true })
+  await until(() => guest.role === 'input', 'the blocked guest is admitted')
+  share.app.print('last-words')
+  share.app.exit(7)
+  await share.rtc.close()
+  await until(() => guest.exit === 7, 'the carried guest learns the exit code', 5000)
+  assert.ok(guest.screen.includes('last-words'))
+})
+
 test('carry-alone: with nobody else there, or nobody willing, the guest is told this pair cannot connect', async (t) => {
   const share = await carryShare(t)
   const unwilling = await share.join({ invite: 'view', enabled: false })

@@ -134,6 +134,8 @@ export function carriedPeer(session, peerKey, { cipher, post, backlog, closed })
 
   return {
     send: (bytes) => dc.send(bytes),
+    sent: () => sending,
+    received: () => receiving,
     install,
     close() {
       if (installed && session.peers.get(peerKey) === peer) session._closePeer(peerKey)
