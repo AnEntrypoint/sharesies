@@ -164,6 +164,20 @@
 - The host offers a connection only to peers whose key sorts below its own, so a test
   that waits for the host to try strangers draws stranger keys below the host's
   (`crowd`): with random keys it failed about 1 run in 41 (`priv-relay-claim`).
+- A browser guest that cannot connect directly is passed on by another browser guest
+  after 15 s (`src/carry.js`, `docs/notes/carrier.md`). Only invite-proven guests are
+  introduced to a carrier, and the carrier dials a guest only after the guest has
+  admitted it, or the first offer is dropped and waits 4 s. A carried guest's last
+  frames need the sender to flush before the share closes and the carrier to wait
+  before closing the guest (`carry-exit`). Tests and the browser check block the
+  direct path by taking candidates out of the signals; no real blocking network was
+  tried. A `node-datachannel` host gathers one reflexive candidate whatever the number
+  of STUN servers, so a guest cannot predict the host's ports.
+- `ESC[?9001h` (Windows key mode, written by ConPTY to every program under it) must
+  never reach a local terminal: the terminal then sends Ctrl+] and Ctrl+C as
+  `ESC[…_` sequences and the host console never sees them (`plain-keys`;
+  `scripts/release/guide-start-check.mjs` walks the guide's first page on four
+  systems, with `checkout -` in place of a release file).
 - A paired, forwarding or store host reads `claim` in presence only when its open
   places are used (`wired.announced`); a test of it fills them first (`crowd` in
   `src/pairing/fixtures.mjs`).
