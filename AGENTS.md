@@ -161,6 +161,9 @@
 - `scripts/maturity/flood-hour.mjs` is the hour under a standing flood (a claimed
   join and a removal every ten minutes); `SHARESIES_DIR` names an installed copy
   to share from. Run it alone through the gate.
+- The host offers a connection only to peers whose key sorts below its own, so a test
+  that waits for the host to try strangers draws stranger keys below the host's
+  (`crowd`): with random keys it failed about 1 run in 41 (`priv-relay-claim`).
 - A paired, forwarding or store host reads `claim` in presence only when its open
   places are used (`wired.announced`); a test of it fills them first (`crowd` in
   `src/pairing/fixtures.mjs`).

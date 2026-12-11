@@ -121,7 +121,8 @@ export async function crowd(t, net, host, count) {
   const tag = (name) => presence.tags.find((one) => one[0] === name)[1]
   const keys = new Set()
   for (let n = 0; n < count; n += 1) {
-    const secret = generateSecretKey()
+    let secret = generateSecretKey()
+    while (getPublicKey(secret) > host) secret = generateSecretKey()
     keys.add(getPublicKey(secret))
     const content = JSON.stringify({ action: 'join', name: 'guest', room: tag('room'), ts: Date.now(), since: Date.now() })
     socket.send(JSON.stringify(['EVENT', finalizeEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', tag('d')], ['action', 'join'], ['room', tag('room')], ['ns', tag('ns')]], content }, secret)]))
