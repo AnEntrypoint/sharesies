@@ -2,7 +2,7 @@ import { WebSocketServer } from 'ws'
 import { verifyEvent } from 'nostr-tools'
 import { EphemeralRelay } from 'wireweave/ephemeral-relay'
 import { createAccess, defaultGrants } from './access.js'
-import { guestName } from './invite.js'
+import { guestName, roomForHost } from './invite.js'
 import { LIMITS } from './limits.js'
 import { createRtcTransport } from './rtc-node.js'
 import { connectToHostOnly } from './rtc-peers.js'
@@ -34,6 +34,40 @@ export function blockPath(session, otherKey) {
     if (data.type === 'ice') return
     return apply(from, data.type === 'offer' || data.type === 'answer' ? { ...data, data: withoutCandidates(data.data) } : data)
   }
+}
+
+export async function joinGuest({ relays, hostKey, seed, blocked = false, enabled = true, invited = true }) {
+  const { session, relayPool, auth } = await createRtcTransport({ relays, iceServers: [] })
+  const admitted = new Set()
+  connectToHostOnly(session, hostKey, admitted)
+  const guest = { key: auth.pubkey, session, screen: '', role: null, lost: 0, notice: null, none: null, through: null, seen: [] }
+  if (blocked) blockPath(session, () => hostKey)
+  guest.link = createHostLink({
+    session,
+    invite: { seed, hostKey },
+    guestKey: auth.pubkey,
+    onRole: (role) => { guest.role = role },
+    onOutput: (data) => { guest.screen += Buffer.from(data).toString() },
+    onResize() {},
+    onExit() {},
+    onNotice: (reason) => { guest.notice = reason },
+    onLost: () => { guest.lost += 1 }
+  })
+  guest.passing = createCarryGuest({
+    session,
+    hostKey,
+    admitted,
+    enabled,
+    onCarried: (carrier) => { guest.through = carrier },
+    onNone: (why) => { guest.none = why }
+  })
+  session.addEventListener('data', (e) => guest.seen.push(Buffer.from(e.detail.data)))
+  guest.leave = async () => {
+    await session.disconnect().catch(() => {})
+    relayPool.disconnect()
+  }
+  await session.connect(await roomForHost(hostKey), { displayName: invited ? await guestName(seed, hostKey, auth.pubkey) : 'guest' })
+  return guest
 }
 
 function terminal() {
@@ -76,44 +110,10 @@ export async function carryShare(t, { limits = {}, carry = true, carryLimits } =
     shared.destroy()
     await relay.close?.()
   })
-  const room = rtc.roomId
-
-  async function join({ invite = 'input', blocked = false, enabled = true, invited = true } = {}) {
-    const { session, relayPool, auth } = await createRtcTransport({ relays: [relay.url], iceServers: [] })
-    const seed = access.invites().find((i) => i.name === invite)?.seed ?? access.invites()[0].seed
-    const admitted = new Set()
-    connectToHostOnly(session, rtc.hostKey, admitted)
-    const guest = { key: auth.pubkey, session, screen: '', role: null, lost: 0, notice: null, none: null, through: null, seen: [] }
-    if (blocked) {
-      blockPath(session, () => rtc.hostKey)
-      blockPath(rtc.session, () => auth.pubkey)
-    }
-    guest.link = createHostLink({
-      session,
-      invite: { seed, hostKey: rtc.hostKey },
-      guestKey: auth.pubkey,
-      onRole: (role) => { guest.role = role },
-      onOutput: (data) => { guest.screen += Buffer.from(data).toString() },
-      onResize() {},
-      onExit() {},
-      onNotice: (reason) => { guest.notice = reason },
-      onLost: () => { guest.lost += 1 }
-    })
-    guest.passing = createCarryGuest({
-      session,
-      hostKey: rtc.hostKey,
-      admitted,
-      enabled,
-      onCarried: (carrier) => { guest.through = carrier },
-      onNone: (why) => { guest.none = why }
-    })
-    session.addEventListener('data', (e) => guest.seen.push(Buffer.from(e.detail.data)))
-    guest.leave = async () => {
-      await session.disconnect().catch(() => {})
-      relayPool.disconnect()
-    }
+    async function join({ invite = 'input', ...rest } = {}) {
+    const seed = access.invites().find((i) => i.name === invite).seed
+    const guest = await joinGuest({ relays: [relay.url], hostKey: rtc.hostKey, seed, ...rest })
     guests.push(guest)
-    await session.connect(room, { displayName: invited ? await guestName(seed, rtc.hostKey, auth.pubkey) : 'guest' })
     return guest
   }
 

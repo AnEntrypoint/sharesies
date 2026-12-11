@@ -111,8 +111,8 @@ async function joinSession(text) {
       if (freshScreen) term.clear()
       freshScreen = false
       term.options.disableStdin = role !== 'input'
-      const how = [role === 'input' ? '' : 'read-only', carried() ? 'through another guest' : ''].filter(Boolean).join(', ')
-      setStatus(how ? 'Connected (' + how + ')' : 'Connected', 'ok')
+      const status = role === 'input' ? 'Connected' : 'Connected (read-only)'
+      setStatus(carried() ? status + ', through another guest' : status, 'ok')
       fitToWindow()
       term.focus()
     },

@@ -15,6 +15,8 @@ import { createRtcTransport } from './rtc-node.js'
 import { restrictPeers } from './rtc-peers.js'
 import { parseInvite, roomForHost } from './invite.js'
 import { createHostLink } from '../web/src/host-link.js'
+import { LIMITS } from './limits.js'
+import { joinGuest } from './carry-fixtures.mjs'
 
 async function shared(t, words, extra = {}) {
   const testnet = await createTestnet(3)
@@ -102,6 +104,30 @@ async function candidatePorts(t, words, guests) {
   log.mock.restore()
   return ports
 }
+
+async function carried(t, words) {
+  const net = await startRelays(1)
+  t.after(() => net.close())
+  const { start, log } = await shared(t, () => ['--web', '--input', ...words], { relays: net.urls, limits: { ...LIMITS, rtcConnectTimeoutMs: 2000 } })
+  const host = await start(['cat'])
+  const seed = (name) => parseInvite(host.invites.find((i) => i.name === name).invite).seed
+  const join = async (name, blocked) => {
+    const guest = await joinGuest({ relays: net.urls, hostKey: host.webHostKey, seed: seed(name), blocked })
+    t.after(() => guest.leave())
+    return guest
+  }
+  const carrier = await join('view', false)
+  await until(() => carrier.role)
+  const guest = await join('input', true)
+  await new Promise((resolve) => setTimeout(resolve, 8000))
+  log.mock.restore()
+  return guest.role
+}
+
+test('flag-no-carry: a guest with no direct path is passed on by another unless the share was started with the flag', { skip: process.platform === 'win32', timeout: 60000 }, async (t) => {
+  assert.equal(await carried(t, []), 'input')
+  assert.equal(await carried(t, ['--no-carry']), null)
+})
 
 test('flag-port-range: the ports a browser is offered lie in the range given on the command line', { skip: process.platform === 'win32', timeout: 60000 }, async (t) => {
   const ports = await candidatePorts(t, ['--rtc-port-range', '41830-41837'], 2)
