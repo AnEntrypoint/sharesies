@@ -1,18 +1,37 @@
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { mkdirSync, readFileSync, rmSync, writeSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeSync } from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { digestProblems } from './checks.mjs'
-import { download, installed } from './install.mjs'
+import { download, installed, run } from './install.mjs'
 import { watched } from './watched.mjs'
 import { quoted, screenText } from './terminal.mjs'
 
 const STEP_MS = 120000
+
+async function packedCheckout() {
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'sharesies-pack-'))
+  const root = fileURLToPath(new URL('../../', import.meta.url))
+  const packed = await run('npm', ['pack', '--pack-destination', folder], { cwd: root, env: process.env })
+  const name = readdirSync(folder).find((file) => file.endsWith('.tgz'))
+  if (!name) throw new Error('the checkout could not be packed: ' + packed.output.slice(-800))
+  const bytes = readFileSync(path.join(folder, name))
+  const server = http.createServer((request, response) => response.end(bytes))
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  server.unref()
+  process.on('exit', () => rmSync(folder, { recursive: true, force: true }))
+  return { url: 'http://127.0.0.1:' + server.address().port + '/' + name, expected: createHash('sha256').update(bytes).digest('hex') }
+}
 const windows = process.platform === 'win32'
-const [url, expected, out] = process.argv.slice(2)
-if (!/sharesies-\d+\.\d+\.\d+\.tgz$/.test(url ?? '') || !/^[0-9a-f]{64}$/.test(expected ?? '') || !out) {
-  console.error('usage: node scripts/release/guide-start-check.mjs <url> <sha256> <work directory>')
+let [url, expected, out] = process.argv.slice(2)
+if (url === 'checkout' && process.env.SHARE_WORKER) ({ url, expected } = await packedCheckout())
+const released = /sharesies-\d+\.\d+\.\d+\.tgz$/.test(url ?? '') && /^[0-9a-f]{64}$/.test(expected ?? '')
+if (url !== 'checkout' && !released || !out) {
+  console.error('usage: node scripts/release/guide-start-check.mjs <url> <sha256> <work directory>, or checkout - <work directory>')
   process.exit(2)
 }
 

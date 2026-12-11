@@ -16,6 +16,7 @@ import { parseInvite } from './invite.js'
 import { HINT_COMMAND } from './version.js'
 import { chunkInput } from './rtc-protocol.js'
 import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
+import { createPlainKeys } from './plain-keys.js'
 
 const SWITCH_KEY = 0x1d
 const BACKLOG_LIMIT = 256 * 1024
@@ -119,8 +120,9 @@ export async function connectSession(node, text, { onStdout, onStderr, onExit, o
 
   const filtered = (deliver) => {
     const filter = createTerminalFilter()
+    const plainKeys = createPlainKeys()
     return (data) => {
-      const safe = filter(data)
+      const safe = plainKeys(filter(data))
       if (safe.length) deliver(Buffer.from(safe))
     }
   }

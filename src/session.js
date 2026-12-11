@@ -13,6 +13,7 @@ import { spawnDrainable } from './pty-drain.js'
 import { silentAudit } from './audit.js'
 import { startGuard } from './guard.js'
 import { createScreen } from './screen.js'
+import { createPlainKeys } from './plain-keys.js'
 import { forGuest } from './notices.js'
 
 export const ROLES = Object.freeze({ view: 'view', input: 'input' })
@@ -122,7 +123,10 @@ export class SharedSession {
       return
     }
 
-    const show = (data) => {
+    const plainKeys = createPlainKeys()
+    const show = (output) => {
+      const data = plainKeys(output)
+      if (!data.length) return
       if (this.localTTY) process.stdout.write(this.ownTerminal(data))
       this._broadcastStdout(data)
     }

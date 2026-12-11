@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        required: true
+        required: false
         type: string
       sha256:
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -31,4 +31,9 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
           SHA256: ${{ inputs.sha256 }}
-        run: node scripts/release/guide-start-check.mjs "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/sharesies-${TAG#v}.tgz" "$SHA256" "$RUNNER_TEMP/work"
+        run: |
+          if [ -z "$TAG" ]; then
+            node scripts/release/guide-start-check.mjs checkout - "$RUNNER_TEMP/work"
+          else
+            node scripts/release/guide-start-check.mjs "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/sharesies-${TAG#v}.tgz" "$SHA256" "$RUNNER_TEMP/work"
+          fi

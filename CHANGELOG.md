@@ -9,6 +9,10 @@
   `--no-carry`.
 - With nobody there to pass it on, the page says that the two computers cannot reach
   each other, and why.
+- **Windows:** the person sharing can use `Ctrl+]` (list, kick, revoke, panic) and
+  `Ctrl+C` again. In every earlier version these keys went into the shared program
+  instead, once it had started, so a share could only be ended from the program or by
+  closing the window.
 - Connections are tried at the ports a router that counts upwards will give next
   (`wireweave` 0df917d).
 
