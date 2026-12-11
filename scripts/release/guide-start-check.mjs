@@ -22,7 +22,7 @@ if (!process.env.SHARE_WORKER) {
 }
 mkdirSync(work, { recursive: true })
 
-const guide = readFileSync(fileURLToPath(new URL('../../docs/guide.md', import.meta.url)), 'utf8')
+const guide = readFileSync(fileURLToPath(new URL('../../docs/guide.md', import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
 const firstPage = guide.split('### Show someone your terminal')[1]?.split('\n### ')[0] ?? ''
 const written = /```bash\nnpx -y (\S+) (.*)\n```/.exec(firstPage)
 
