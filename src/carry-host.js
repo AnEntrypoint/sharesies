@@ -72,6 +72,7 @@ export function createCarryHost({ session, clients, hostKey, limits = CARRY_LIMI
     const link = links.get(from)
     if (type !== 'carry-key' || !link?.mine || link.end || data.to !== link.mine.key || typeof data.key !== 'string') return
     link.theirs = data.key
+    post(link.carrier, carryControl({ op: 'dial', guest: from }))
     open(from)
   }
 

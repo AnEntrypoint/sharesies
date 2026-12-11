@@ -15,10 +15,9 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
     if (welcomed) send(hostKey, carryControl({ op: passing ? 'able' : 'unable' }))
   }
 
-  const dial = (peerKey) => {
+  const admit = (peerKey) => {
     admitted.add(peerKey)
     session.sealers.add(peerKey)
-    session._maybeConnect(peerKey)
   }
 
   const forget = (peerKey) => {
@@ -63,7 +62,8 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
       announced = true
       onCarried(carrier)
     }
-    dial(carrier)
+    admit(carrier)
+    session._maybeConnect(carrier)
     session._publishSignal(hostKey, 'carry-key', { key: mine.key, to: key })
   }
 
@@ -84,10 +84,11 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
     if (frame.type === FRAME.CARRY_CONTROL) {
       const message = readControl(frame.payload)
       if (message?.op === 'drop') return stopCarrying(message.guest)
+      if (message?.op === 'dial') return carried.has(message.guest) ? session._maybeConnect(message.guest) : undefined
       if (message?.op !== 'reach' || !passing || typeof message.guest !== 'string' || message.guest === hostKey || through?.carrier === message.guest) return
       if (carried.size >= limits.guestsPerCarrier || session.peers.get(hostKey)?.carried) return
       carried.set(message.guest, new TokenBucket(limits.bytesPerSecond, limits.burstBytes, Date.now))
-      dial(message.guest)
+      admit(message.guest)
       onCarrying(carried.size)
     } else if (frame.type === FRAME.CARRY) {
       const passed = readCarry(frame.payload)

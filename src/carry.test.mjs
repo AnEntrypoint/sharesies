@@ -99,7 +99,7 @@ test('carry-off: a share started without carrying passes nobody on', async (t) =
   const carrier = await share.join({ invite: 'view' })
   await until(() => carrier.role === 'view', 'the carrier is admitted')
   const guest = await share.join({ blocked: true })
-  await new Promise((resolve) => setTimeout(resolve, 5000))
+  await new Promise((resolve) => setTimeout(resolve, 10000))
   assert.equal(guest.role, null)
   assert.equal(guest.through, null)
 })
