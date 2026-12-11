@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { carryCipher, throwaway } from './carry.js'
+import { carryCipher, carryControl, throwaway } from './carry.js'
+import { createCarryGuest } from '../web/src/carry-guest.js'
 import { carryShare, until } from './carry-fixtures.mjs'
 import { proveInvite } from './invite.js'
 
@@ -77,11 +78,38 @@ test('carry-exit: when the shared program ends and the share closes at once, the
   await until(() => carrier.role === 'view', 'the carrier is admitted')
   const guest = await share.join({ blocked: true })
   await until(() => guest.role === 'input', 'the blocked guest is admitted')
+  for (let line = 0; line < 300; line += 1) share.app.print('x'.repeat(1000) + '\r\n')
   share.app.print('last-words')
   share.app.exit(7)
   await share.rtc.close()
   await until(() => guest.exit === 7, 'the carried guest learns the exit code', 5000)
   assert.ok(guest.screen.includes('last-words'))
+})
+
+test('carry-linger: the guest that passes another on keeps the connection of the one it passes on for a moment after the share goes, so frames still on their way arrive', async () => {
+  const hostKey = 'a'.repeat(64)
+  const guestKey = 'b'.repeat(64)
+  const session = Object.assign(new EventTarget(), {
+    auth: { pubkey: 'c'.repeat(64) },
+    peers: new Map([[hostKey, { dc: { bufferedAmount: 0 } }]]),
+    sealers: new Set(),
+    closed: [],
+    sent: [],
+    send(to, frame) { this.sent.push([to, frame]); return true },
+    _maybeConnect() {},
+    _cancelReconnect() {},
+    _publishSignal() {},
+    _applySignal() {},
+    _closePeer(key) { this.closed.push(key) }
+  })
+  createCarryGuest({ session, hostKey, admitted: new Set() })
+  const tell = (type, detail) => session.dispatchEvent(new CustomEvent(type, { detail: { unreliable: false, ...detail } }))
+  tell('data', { peerPubkey: hostKey, data: carryControl({ op: 'reach', guest: guestKey }) })
+  session.peers.delete(hostKey)
+  tell('peer-closed', { peerPubkey: hostKey })
+  assert.deepEqual(session.closed, [])
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  assert.deepEqual(session.closed, [guestKey])
 })
 
 test('carry-alone: with nobody else there, or nobody willing, the guest is told this pair cannot connect', async (t) => {
