@@ -41,6 +41,16 @@ How signals are sealed is in `encrypted-signalling-host.md`.
 | With only the host key and no invite: that the share is up | `priv-dht-lookup`; whether the lookup or a refused connection also gives the address: not tried | A new key each run (the default without `--identity` and `--key`). Paired shares publish no such key |
 | A forwarding guest learns the app's answers, with cookies and unlisted headers removed | `fwd-headers`, `fwd-cookies`, `fwd-response-headers` | |
 
+## A guest that passes on another
+
+Only for a browser guest with no direct path, and unless the sharer gave
+`--no-carry` or the guest passing on turned its page switch off (`carrier.md`).
+
+| Learns | Witness | An option, and its cost |
+| --- | --- | --- |
+| Not the screen, what is typed or the invite proof of the guest it passes on: only sealed frames, their sizes and times, and that guest's session key | `priv-carry`, `carry-seal` | |
+| The network address of the guest it passes on, which learns this one's | not tried | Turn the switch off, or `--no-carry`. Cost: that guest cannot join |
+
 ## A STUN or TURN server
 
 | Learns | Witness | An option, and its cost |

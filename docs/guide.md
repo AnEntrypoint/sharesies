@@ -194,10 +194,10 @@ means something will not work or is a risk, `FAIL` means sharing will not work.
 | `WebRTC binary` | whether browser sharing can start |
 | `TURN` | whether a middle server is available for those who cannot reach you directly |
 
-The public middle servers that come with sharesies have not been granting
-connections. Expect that warning: some browser guests, behind strict company or
-mobile networks, will not get in unless you
-[set your own TURN server](#your-own-turn-server).
+sharesies comes with no middle server. Expect that warning: a browser guest behind
+a strict company or mobile network gets in only
+[through another guest](#when-two-computers-cannot-reach-each-other) or through
+[your own TURN server](#your-own-turn-server).
 
 `doctor --offline` runs only the checks that need no network. If your Zellous
 uses its own relays, check those: `doctor --relay wss://… --relay wss://…
@@ -243,6 +243,24 @@ users of your computer can see the commands you run.
 - sharesies does not print or record the user name or password. A person who can
   type into a program **without** `--sandbox` can read the file, as they can read
   any file of yours.
+
+### When two computers cannot reach each other
+
+Some networks, often a phone network or a company one, do not let two computers
+connect directly. If someone else is already watching in a browser and can reach
+both, sharesies passes the connection through that person by itself, after trying
+directly for 15 seconds. Their page cannot read any of it. You see
+`has no direct path; passed on, sealed, by browser peer …`, and the page of the
+person who could not connect says `Connected, through another guest` or
+`Connected (read-only), through another guest`.
+
+- The two guests learn each other's network address. Each person watching can
+  untick `Pass the connection on for a guest who cannot connect`, and you can turn
+  it all off by adding `--no-carry` when you start sharing.
+- With nobody else there, the page says that the two computers cannot reach each
+  other. The person can try another network, such as a phone hotspot, or you can
+  ask someone else to join first.
+- It works for browser guests of a `--web` share, not for `--connect` or Zellous.
 
 ### Share to a browser: the hosted page
 

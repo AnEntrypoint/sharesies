@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.23
+
+- A browser guest who cannot connect to the sharing computer directly is now passed
+  on, after 15 seconds, by another browser guest who reaches both. That guest cannot
+  read or change anything; the two do see each other's network address. It is on by
+  default for `--web` shares: untick the switch on the page, or share with
+  `--no-carry`.
+- With nobody there to pass it on, the page says that the two computers cannot reach
+  each other, and why.
+- Connections are tried at the ports a router that counts upwards will give next
+  (`wireweave` 0df917d).
+
 ## 2.0.22
 
 - The list of who is here (`Ctrl+]` then `l`) says when each guest's access ends

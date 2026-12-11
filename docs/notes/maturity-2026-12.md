@@ -225,7 +225,7 @@ witness does not exist. A witness is a test name up to its colon, or a file.
 | Join one or several sessions | `--connect` | `cli.test.mjs`, `guest-timeout`, `atk-background-screen`, `atk-terminal-modes`, `switch-keys` | |
 | Browser guests over WebRTC | `--web` `--web-base` | `rtc-auth`, `rtc-slots`, `late-screen-e2e`, `web/e2e-browser-check.mjs`, `flag-web-base` | |
 | Network traversal settings | `--rtc-port-range` `--rtc-udp-mux` `--rtc-proxy` | `src/rtc-node.test.mjs`, `flag-port-range`, `flag-udp-mux`, `flag-proxy`, `proxy-ignored` | a port range or the mux through a real firewall; `--rtc-proxy` never worked and is refused |
-| Passing on a guest with no direct path | `--no-carry` | `carry-through`, `carry-seal`, `carry-lost`, `carry-alone`, `carry-invited`, `carry-off`, `flag-no-carry`, `web/e2e-browser-check.mjs` | two networks that really block each other; only a simulated block |
+| Passing on a guest with no direct path | `--no-carry` | `priv-carry`, `carry-exit`, `carry-seal`, `carry-lost`, `carry-alone`, `carry-invited`, `carry-off`, `flag-no-carry`, `web/e2e-browser-check.mjs` | two networks that really block each other; only a simulated block |
 | Own TURN server | `--turn` `--turn-config` | `turn-sources`, `turn-relayed`, `turn-share`, `turn-cli` | a TURN server on another network |
 | Doctor | `doctor` `--offline` `--relay` `--bootstrap` | `doctor-cli`, `doctor-pairing`, `doctor-turn`, `doctor-dht` | |
 | Fetch the WebRTC library | `webrtc-binary` | `native-fetch`, `native-binary` | |

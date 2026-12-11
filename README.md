@@ -100,6 +100,7 @@ npx github:AnEntrypoint/sharesies#v2.0.22 --input --danger-shell --shell   # a s
 | `--identity file` | keep the host key (automatic with `--key`) |
 | `--sandbox`, `--sandbox-kind name`, `--sandbox-image ref` | run the app in bubblewrap or docker |
 | `--danger-shell` | share a shell with input without a sandbox |
+| `--no-carry` | never pass a browser guest with no direct path through another guest ([guide](docs/guide.md#when-two-computers-cannot-reach-each-other)) |
 | `--turn url`, `--turn-config file` | your own TURN server for `--web` and `--pair` ([guide](docs/guide.md#your-own-turn-server)) |
 | `--bootstrap host:port` | use a private DHT (host and guests) |
 
@@ -290,6 +291,10 @@ sharesies: browser peer f6e5d4c3b2a1 connected via TURN relay
 
 `direct` means the punch succeeded; `via TURN relay` means it fell back to a
 relay (still works, just extra latency/bandwidth cost on the relay operator).
+
+A browser guest with no direct path at all is passed on, sealed end to end, by
+another browser guest who reaches both (`--no-carry` turns this off;
+`docs/notes/carrier.md`).
 
 ---
 

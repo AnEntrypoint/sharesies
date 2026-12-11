@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { carryCipher, throwaway } from './carry.js'
 import { carryShare, until } from './carry-fixtures.mjs'
+import { proveInvite } from './invite.js'
 
 const bytes = (text) => new TextEncoder().encode(text)
 
@@ -32,7 +33,7 @@ test('carry-seal: a frame that was changed, repeated, left out, turned round or 
   assert.equal(await text(second.host, await second.host.seal(bytes('back'))), null)
 })
 
-test('carry-through: a guest with no direct path watches and types through another guest, which reads none of it', async (t) => {
+test('priv-carry: a guest with no direct path watches and types through another guest, which reads none of it', async (t) => {
   const share = await carryShare(t)
   const carrier = await share.join({ invite: 'view' })
   await until(() => carrier.role === 'view', 'the carrier is admitted')
@@ -48,8 +49,8 @@ test('carry-through: a guest with no direct path watches and types through anoth
   const forwarded = Buffer.concat(carrier.seen.filter((frame) => frame[0] === 11))
   assert.ok(forwarded.length > 0)
   assert.ok(!forwarded.includes('typed-through'))
-  const proof = share.access.invites().find((i) => i.name === 'input').seed
-  assert.ok(!Buffer.concat(carrier.seen).includes(proof))
+  const seed = share.access.invites().find((i) => i.name === 'input').seed
+  assert.ok(!Buffer.concat(carrier.seen).includes(await proveInvite(seed, share.rtc.hostKey, guest.key)))
 
   share.shared.kick(member.client, 'removed')
   await until(() => guest.notice === 'removed' || guest.notice?.includes('removed'), 'the removed guest is told')
