@@ -30,6 +30,7 @@ const CHECKS = [
   ["carry-lost", "src/rtc-server.js", "carry?.gone(e.detail.peerPubkey)", "", "src/carry.test.mjs", "carry-lost"],
   ["carry-exit", "src/rtc-server.js", "await wired.carry?.flush()", "", "src/carry.test.mjs", "carry-exit"],
   ["carry-linger", "web/src/carry-guest.js", "    setTimeout(() => {\n      if (!carried.has(guest)) forget(guest)\n    }, LINGER_MS)", "    forget(guest)", "src/carry.test.mjs", "carry-linger"],
+  ["carry-pace", "web/src/carry-guest.js", "        slot.timer = setTimeout(() => drain(guest), wait)\n        return", "        return overflow(guest)", "src/carry.test.mjs", "carry-pace"],
   ["plain-keys", "src/session.js", "const data = plainKeys(output)", "const data = output", "src/plain-keys.test.mjs", "plain-keys:"],
   ["plain-keys-split", "src/plain-keys.js", "const rest = UNFINISHED.exec(text)?.[0] ?? ''", "const rest = ''", "src/plain-keys.test.mjs", "plain-keys-split"],
   ['who-ends', 'src/pairing/terminal-surface.js', 'if (client) shared.setUntil(client.id, view.you.until * 1000)', '', 'src/who-ends.test.mjs', 'who-ends'],
