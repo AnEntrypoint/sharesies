@@ -63,18 +63,23 @@ test('priv-carry: a guest with no direct path watches and types through another 
 
 test('carry-pace: output above the rate a carried guest gets is held and sent in order; a backlog past the queue limit drops the guest', async (t) => {
   const share = await carryShare(t)
-  const carrier = await share.join({ invite: 'view', carryLimits: { ...CARRY_LIMITS, bytesPerSecond: 100000, burstBytes: 32000, queueBytes: 200000 } })
+  const carrier = await share.join({ invite: 'view', carryLimits: { ...CARRY_LIMITS, bytesPerSecond: 100000, burstBytes: 32000, queueBytes: 400000 } })
   await until(() => carrier.role === 'view', 'the carrier is admitted')
   const guest = await share.join({ blocked: true })
   await until(() => guest.through === carrier.key, 'the blocked guest is passed on')
-  const piece = 'p'.repeat(20000)
+  await until(() => carrier.session.peers.get(guest.key)?.dc?.readyState === 'open', 'the carrier reaches the blocked guest')
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+  const piece = 'p'.repeat(28000)
   const before = guest.screen.length
   for (let i = 0; i < 24; i += 1) {
     share.app.print(piece)
-    await new Promise((resolve) => setTimeout(resolve, 170))
+    await new Promise((resolve) => setTimeout(resolve, 250))
   }
-  await until(() => guest.screen.length - before >= piece.length * 24, 'the paced output arrives in full', 30000)
-  assert.equal(guest.lost, 0)
+  await until(() => guest.screen.length - before >= piece.length * 24 || guest.lost > 0, 'the paced output arrives in full', 30000).catch((err) => {
+    throw new Error(err.message + ' ' + JSON.stringify({ bytes: guest.screen.length - before, lost: guest.lost, role: guest.role, through: guest.through === carrier.key, guestFrames: guest.seen.length, carrierFrames: carrier.seen.length, carryFrames: carrier.seen.filter((frame) => frame[0] === 11).length }))
+  })
+  assert.equal(guest.lost, 0, 'lost after ' + (guest.screen.length - before) + ' bytes')
+  assert.equal(guest.screen.length - before, piece.length * 24)
   assert.equal(guest.through, carrier.key)
   for (let i = 0; i < 8; i += 1) share.app.print('q'.repeat(60000))
   await until(() => guest.lost > 0, 'a backlog past the queue limit drops the guest', 10000)

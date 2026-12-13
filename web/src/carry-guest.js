@@ -113,7 +113,8 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
     slot.timer = null
     while (slot.queue.length) {
       const { to, frame } = slot.queue[0]
-      if ((session.peers.get(to)?.dc?.bufferedAmount ?? 0) > limits.bufferedBytes) return overflow(guest)
+      const peer = session.peers.get(to)
+      if (peer?.dc?.readyState !== 'open' || (peer.dc.bufferedAmount ?? 0) > limits.bufferedBytes) return overflow(guest)
       if (!slot.bucket.take(frame.length)) {
         const wait = Math.ceil(((frame.length - slot.bucket.tokens) / limits.bytesPerSecond) * 1000) + 1
         slot.timer = setTimeout(() => drain(guest), wait)

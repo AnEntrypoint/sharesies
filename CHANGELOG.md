@@ -14,6 +14,8 @@
   (medium). On Windows, once the shared program had started, the person sharing could
   not use Ctrl+] (list, kick, revoke, panic) or Ctrl+C to remove a guest or end the share,
   in 2.0.0 to 2.0.22. 2.0.23 fixed it. Its notes cannot be changed, so the link is here.
+- A carried guest whose channel closes while its output waits in the queue is dropped at
+  once; before, frames were lost without a word.
 - Measured costs of a carried guest, in `docs/notes/carrier.md`: about 76 µs to seal and
   87 µs to open a 1 KiB frame, 49 bytes of overhead per frame, 1.5 ms more median latency.
 
