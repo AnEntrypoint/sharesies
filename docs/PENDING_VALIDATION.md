@@ -320,3 +320,18 @@ the guide's service commands (48857720145) and the guide's first page on four sy
 Windows before the keys fix and passed on all four after. The file is printed.
 Not shown: two real networks that block each other; every test blocks the path by taking
 candidates out of the signals.
+
+2.0.24 (tag on bfa5c93, release file SHA-256 3843d23c84da8d1b7983de947c183c31d66bfdb879f511f61bab6ad2653bdf97): `window.sh checks`
+on bfa5c93: 495 of 495 in `npm test` and in the plain `node --test`, browser checks PASS, forwarding,
+3 browser red rows, install from the commit, audit 0, no stray. Red windows 1/3, 2/3,
+3/3 and `red pin`: 161, 161, 160 and 159 rows, 0 not as they should be. Soak of 60
+minutes on the installed commit (through the live check, a throwaway key on the deployed
+page): PASS; removals closed the screen in 284 to 290 ms; two relay connections cut
+and back; resident 163 MB first, 145 last. Hosted runs: install 49136908597, share
+49136923828, guide service 49136939155, guide first page on four systems 49136954317, all
+pass. Advisory GHSA-hv2h-7qr2-q797 (Windows sharer keys, 2.0.0 to 2.0.22) published.
+Measured carrying costs in `docs/notes/carrier.md`. Two faults found on the way and fixed: a frame
+queued for a carried guest whose channel had closed vanished without a word (now the
+link ends at once), and the paced test was flaky under the full suite (its offered rate
+was too close to the carrier's rate, and it did not wait for the channel to settle). Not settled: IPv6 ICE over
+`::1` (`scripts/maturity/ipv6-probe.mjs`).

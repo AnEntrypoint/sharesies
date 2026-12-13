@@ -25,6 +25,10 @@
   `scripts/maturity/ipv6-probe.mjs` shows that ICE over `::1` does not complete with
   node-datachannel 0.32.3 here, though UDP over `::1` works.
 
+### Release file
+
+`sharesies-2.0.24.tgz`, SHA-256 `3843d23c84da8d1b7983de947c183c31d66bfdb879f511f61bab6ad2653bdf97`
+
 ## 2.0.23
 
 - A browser guest who cannot connect to the sharing computer directly is now passed
