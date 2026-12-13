@@ -106,6 +106,7 @@ try {
   const errors = []
   const makeThrowawayKey = async (page) => {
     const prompt = page.locator('.ov-auth-backdrop')
+    await prompt.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
     if (!(await prompt.isVisible().catch(() => false))) return
     await page.locator('.ov-auth-backdrop button', { hasText: 'Make a new key' }).first().click({ force: true })
     await page.locator('.ov-auth-backdrop button', { hasText: 'Generate new key' }).first().click({ force: true })
