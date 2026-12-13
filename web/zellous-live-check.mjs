@@ -104,6 +104,13 @@ try {
   console.log('sharesies at ' + execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() + ', page ' + LIVE)
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] })
   const errors = []
+  const makeThrowawayKey = async (page) => {
+    const prompt = page.locator('.ov-auth-backdrop')
+    if (!(await prompt.isVisible().catch(() => false))) return
+    await page.locator('.ov-auth-backdrop button', { hasText: 'Make a new key' }).first().click({ force: true })
+    await page.locator('.ov-auth-backdrop button', { hasText: 'Generate new key' }).first().click({ force: true })
+    await prompt.waitFor({ state: 'hidden', timeout: 30000 })
+  }
   const open = async (who, query = '') => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const page = await context.newPage()
@@ -112,6 +119,7 @@ try {
     await page.addLocatorHandler(page.locator('#frSkip'), (skip) => skip.click())
     await page.goto(LIVE + query)
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 })
+    await makeThrowawayKey(page)
     return page
   }
   const general = (page) => page.locator('.ca-rail-channels a', { hasText: 'general' }).first()
