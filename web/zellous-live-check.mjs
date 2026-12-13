@@ -108,10 +108,13 @@ try {
     const prompt = page.locator('.ov-auth-backdrop')
     await prompt.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
     if (!(await prompt.isVisible().catch(() => false))) return
-    await page.locator('.ov-auth-backdrop button', { hasText: 'Make a new key' }).first().click({ force: true })
+    const make = page.locator('.ov-auth-backdrop button', { hasText: 'Make a new key' }).first()
     const generate = page.locator('.ov-auth-backdrop button', { hasText: 'Generate new key' }).first()
-    await generate.waitFor({ state: 'visible', timeout: 10000 })
-    await generate.click({ force: true })
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await make.click({ force: true, timeout: 10000 }).catch(() => {})
+      if (await generate.waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false)) break
+    }
+    await generate.click({ force: true, timeout: 10000 })
     await prompt.waitFor({ state: 'hidden', timeout: 30000 })
   }
   const open = async (who, query = '') => {
