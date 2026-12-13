@@ -36,7 +36,7 @@ export function blockPath(session, otherKey) {
   }
 }
 
-export async function joinGuest({ relays, hostKey, seed, blocked = false, enabled = true, invited = true }) {
+export async function joinGuest({ relays, hostKey, seed, blocked = false, enabled = true, invited = true, carryLimits }) {
   const { session, relayPool, auth } = await createRtcTransport({ relays, iceServers: [] })
   const admitted = new Set()
   connectToHostOnly(session, hostKey, admitted)
@@ -58,6 +58,7 @@ export async function joinGuest({ relays, hostKey, seed, blocked = false, enable
     hostKey,
     admitted,
     enabled,
+    limits: carryLimits,
     onCarried: (carrier) => { guest.through = carrier },
     onNone: (why) => { guest.none = why }
   })

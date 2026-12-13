@@ -5,6 +5,7 @@ export const CARRY_LIMITS = Object.freeze({
   bytesPerSecond: 200000,
   burstBytes: 4000000,
   bufferedBytes: 4000000,
+  queueBytes: 1000000,
   attemptMs: 20000
 })
 

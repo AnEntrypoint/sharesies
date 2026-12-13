@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { carryCipher, carryControl, throwaway } from './carry.js'
+import { CARRY_LIMITS, carryCipher, carryControl, throwaway } from './carry.js'
 import { createCarryGuest } from '../web/src/carry-guest.js'
 import { carryShare, until } from './carry-fixtures.mjs'
 import { proveInvite } from './invite.js'
@@ -59,6 +59,25 @@ test('priv-carry: a guest with no direct path watches and types through another 
   share.app.print('after-removal')
   await until(() => carrier.screen.includes('after-removal'), 'the carrier goes on seeing the screen')
   assert.equal(guest.screen, screen)
+})
+
+test('carry-pace: output above the rate a carried guest gets is held and sent in order; a backlog past the queue limit drops the guest', async (t) => {
+  const share = await carryShare(t)
+  const carrier = await share.join({ invite: 'view', carryLimits: { ...CARRY_LIMITS, bytesPerSecond: 100000, burstBytes: 32000, queueBytes: 200000 } })
+  await until(() => carrier.role === 'view', 'the carrier is admitted')
+  const guest = await share.join({ blocked: true })
+  await until(() => guest.through === carrier.key, 'the blocked guest is passed on')
+  const piece = 'p'.repeat(20000)
+  const before = guest.screen.length
+  for (let i = 0; i < 24; i += 1) {
+    share.app.print(piece)
+    await new Promise((resolve) => setTimeout(resolve, 170))
+  }
+  await until(() => guest.screen.length - before >= piece.length * 24, 'the paced output arrives in full', 30000)
+  assert.equal(guest.lost, 0)
+  assert.equal(guest.through, carrier.key)
+  for (let i = 0; i < 8; i += 1) share.app.print('q'.repeat(60000))
+  await until(() => guest.lost > 0, 'a backlog past the queue limit drops the guest', 10000)
 })
 
 test('carry-lost: when the guest that passes the connection leaves, the carried guest is told and is no longer in', async (t) => {

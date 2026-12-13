@@ -35,7 +35,10 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
   }
 
   const stopCarrying = (guest) => {
-    if (!carried.delete(guest)) return
+    const slot = carried.get(guest)
+    if (!slot || !carried.delete(guest)) return
+    clearTimeout(slot.timer)
+    for (const { to, frame } of slot.queue.splice(0)) if (session.peers.get(to)) send(to, frame)
     setTimeout(() => {
       if (!carried.has(guest)) forget(guest)
     }, LINGER_MS)
@@ -87,7 +90,7 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
       if (message?.op === 'dial') return carried.has(message.guest) ? session._maybeConnect(message.guest) : undefined
       if (message?.op !== 'reach' || !passing || typeof message.guest !== 'string' || message.guest === hostKey || through?.carrier === message.guest) return
       if (carried.size >= limits.guestsPerCarrier || session.peers.get(hostKey)?.carried) return
-      carried.set(message.guest, new TokenBucket(limits.bytesPerSecond, limits.burstBytes, Date.now))
+      carried.set(message.guest, { bucket: new TokenBucket(limits.bytesPerSecond, limits.burstBytes, Date.now), queue: [], queued: 0, timer: null })
       admit(message.guest)
       onCarrying(carried.size)
     } else if (frame.type === FRAME.CARRY) {
@@ -96,13 +99,39 @@ export function createCarryGuest({ session, hostKey, admitted, enabled = true, l
     }
   }
 
-  const forward = (guest, to, frame) => {
-    const waiting = session.peers.get(to)?.dc?.bufferedAmount ?? 0
-    if (waiting > limits.bufferedBytes || !carried.get(guest).take(frame.length)) {
-      send(hostKey, carryControl({ op: 'lost', guest }))
-      return stopCarrying(guest)
+  const overflow = (guest) => {
+    const slot = carried.get(guest)
+    if (slot) slot.queue.length = 0
+    send(hostKey, carryControl({ op: 'lost', guest }))
+    stopCarrying(guest)
+  }
+
+  const drain = (guest) => {
+    const slot = carried.get(guest)
+    if (!slot) return
+    clearTimeout(slot.timer)
+    slot.timer = null
+    while (slot.queue.length) {
+      const { to, frame } = slot.queue[0]
+      if ((session.peers.get(to)?.dc?.bufferedAmount ?? 0) > limits.bufferedBytes) return overflow(guest)
+      if (!slot.bucket.take(frame.length)) {
+        const wait = Math.ceil(((frame.length - slot.bucket.tokens) / limits.bytesPerSecond) * 1000) + 1
+        slot.timer = setTimeout(() => drain(guest), wait)
+        return
+      }
+      slot.queue.shift()
+      slot.queued -= frame.length
+      send(to, frame)
     }
-    send(to, frame)
+  }
+
+  const forward = (guest, to, frame) => {
+    const slot = carried.get(guest)
+    if (!slot) return
+    if (frame.length > limits.burstBytes || slot.queued + frame.length > limits.queueBytes) return overflow(guest)
+    slot.queue.push({ to, frame })
+    slot.queued += frame.length
+    drain(guest)
   }
 
   session.addEventListener('data', (e) => {
