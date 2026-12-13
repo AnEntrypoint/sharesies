@@ -105,24 +105,26 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] })
   const errors = []
   const makeThrowawayKey = async (page) => {
-    const prompt = page.locator('.ov-auth-backdrop')
-    await prompt.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
-    if (!(await prompt.isVisible().catch(() => false))) return
-    const make = page.locator('.ov-auth-backdrop button', { hasText: 'Make a new key' }).first()
-    const generate = page.locator('.ov-auth-backdrop button', { hasText: 'Generate new key' }).first()
+    await page.locator('.ov-auth-backdrop').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
+    if (!(await page.locator('.ov-auth-backdrop').isVisible().catch(() => false))) return
+    const press = (text) => page.evaluate((label) => [...document.querySelectorAll('.ov-auth-backdrop button')].find((b) => b.innerText.includes(label))?.click(), text)
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      await make.click({ force: true, timeout: 10000 }).catch(() => {})
-      if (await generate.waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false)) break
+      await press('Make a new key')
+      if (await page.waitForFunction(() => [...document.querySelectorAll('.ov-auth-backdrop button')].some((b) => b.innerText.includes('Generate new key')), null, { timeout: 4000 }).then(() => true, () => false)) break
     }
-    await generate.click({ force: true, timeout: 10000 })
-    await prompt.waitFor({ state: 'hidden', timeout: 30000 })
+    await press('Generate new key')
+    for (const end = Date.now() + 30000; Date.now() < end && (await page.evaluate(() => !!document.querySelector('.ov-auth-backdrop, #firstRun, #frSkip'))); ) {
+      await page.evaluate(() => document.querySelector('#frSkip')?.click())
+      await page.waitForTimeout(300)
+    }
+    if (await page.evaluate(() => !!document.querySelector('.ov-auth-backdrop'))) throw new Error('the key prompt stayed on the page')
   }
   const open = async (who, query = '') => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const page = await context.newPage()
     page.setDefaultTimeout(30000)
     page.on('pageerror', (e) => errors.push(who + ': ' + e.message))
-    await page.addLocatorHandler(page.locator('#frSkip'), (skip) => skip.click())
+    await page.addLocatorHandler(page.locator('#frSkip'), (skip) => skip.evaluate((button) => button.click()))
     await page.goto(LIVE + query)
     await page.waitForFunction(() => window.appReady === true, null, { timeout: 60000 })
     await makeThrowawayKey(page)
