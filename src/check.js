@@ -165,7 +165,8 @@ export async function joinBrowser(invite, { relays, iceServers, timeoutMs = GUES
   })
   try {
     await session.connect(await roomForHost(invite.hostKey), { displayName: await guestName(invite.seed, invite.hostKey, auth.pubkey) })
-    return await settle(state, began, timeoutMs)
+    const seen = await settle(state, began, timeoutMs)
+    return { ...seen, links: session.linkOutcomes?.() ?? null }
   } catch (err) {
     state.seen.error = err.message
     return state.seen
@@ -188,6 +189,18 @@ export function asGuest(seen) {
       ? result(OK, 'their screen', 'your screen reached this check (what is on it is not printed)')
       : result(WARN, 'their screen', 'nothing of your screen arrived in ' + SCREEN_MS / 1000 + ' s: if your program shows something, run check again')
   ]
+}
+
+export function fromLinks(links) {
+  if (!links?.pairs?.tried) return []
+  const { pairs, attempts, noPath = {} } = links
+  const kinds = Object.entries(attempts.direct ?? {}).map(([kind, count]) => kind + ' ' + count).join(', ')
+  if (pairs.direct) return [result(OK, 'connections', 'this computer connected to your share (' + kinds + ')')]
+  if (pairs.none) {
+    const shapes = Object.entries(noPath).map(([shape, count]) => (count > 1 ? shape + ' x' + count : shape)).join('; ')
+    return [result(WARN, 'connections', 'this computer cannot connect to your share directly (' + shapes + '). A browser guest on such a network is passed on by another guest in the room, sealed, when one can reach both; with nobody to pass it on, its page says the two computers cannot reach each other')]
+  }
+  return [result(WARN, 'connections', 'this computer tried ' + attempts.started + ' connection(s) to your share and none finished' + (attempts.abandoned ? ' (' + attempts.abandoned + ' given up early)' : ''))]
 }
 
 export function fromOutside(direct, web) {
@@ -230,7 +243,8 @@ export async function runCheck(text, { auditLog, bootstrap, relays, turn, turnCo
     show(await checkAnnounced(urls, invite.hostKey))
   }
   print('this check now joins your share as a guest for a moment: it shows in your list of guests and your audit log')
-  show(...asGuest(web ? await joinBrowser(invite, { relays: relays?.length ? relays : undefined, iceServers, timeoutMs }) : await joinTerminal(invite, { bootstrap, timeoutMs })))
+  const joined = web ? await joinBrowser(invite, { relays: relays?.length ? relays : undefined, iceServers, timeoutMs }) : await joinTerminal(invite, { bootstrap, timeoutMs })
+  show(...asGuest(joined), ...fromLinks(joined.links))
   const network = await direct()
   show({ ...network, title: 'your network' })
   if (web) {

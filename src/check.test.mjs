@@ -10,9 +10,25 @@ import { verifyEvent } from 'nostr-tools'
 import { WebSocketServer } from 'ws'
 import { EphemeralRelay } from 'wireweave/ephemeral-relay'
 import { runServer } from './server.js'
-import { aboutShare, announcedOn, asGuest, fromOutside, readInvite, runCheck, shareInLog } from './check.js'
+import { aboutShare, announcedOn, asGuest, fromLinks, fromOutside, readInvite, runCheck, shareInLog } from './check.js'
 import { parseInvite } from './invite.js'
 import { VERSION } from './version.js'
+
+test('check-links: the check says how its own connection to the share ended, by candidate kind only', () => {
+  const blocked = { pairs: { tried: 1, direct: 0, none: 1 }, attempts: { started: 1, direct: {}, none: 1, abandoned: 0 }, noPath: { 'here host, there srflx': 1 } }
+  const [warned] = fromLinks(blocked)
+  assert.equal(warned.level, 'warn')
+  assert.match(warned.detail, /here host, there srflx/)
+  assert.doesNotMatch(warned.detail, /\d+\.\d+\.\d+\.\d+|::/)
+  const [connected] = fromLinks({ pairs: { tried: 1, direct: 1, none: 0 }, attempts: { started: 1, direct: { host: 1 }, none: 0, abandoned: 0 }, noPath: {} })
+  assert.equal(connected.level, 'ok')
+  assert.match(connected.detail, /host 1/)
+  const [gave] = fromLinks({ pairs: { tried: 1, direct: 0, none: 0 }, attempts: { started: 1, direct: {}, none: 0, abandoned: 1 }, noPath: {} })
+  assert.equal(gave.level, 'warn')
+  assert.match(gave.detail, /given up early/)
+  assert.deepEqual(fromLinks(null), [])
+  assert.deepEqual(fromLinks({ pairs: { tried: 0, direct: 0, none: 0 }, attempts: { started: 0, direct: {}, none: 0, abandoned: 0 }, noPath: {} }), [])
+})
 
 const posix = { skip: process.platform === 'win32', timeout: 90000 }
 const fine = async () => ({ level: 'ok', title: 'direct WebRTC', detail: 'outgoing UDP works' })
