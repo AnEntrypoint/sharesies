@@ -109,7 +109,9 @@ try {
     await prompt.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
     if (!(await prompt.isVisible().catch(() => false))) return
     await page.locator('.ov-auth-backdrop button', { hasText: 'Make a new key' }).first().click({ force: true })
-    await page.locator('.ov-auth-backdrop button', { hasText: 'Generate new key' }).first().click({ force: true })
+    const generate = page.locator('.ov-auth-backdrop button', { hasText: 'Generate new key' }).first()
+    await generate.waitFor({ state: 'visible', timeout: 10000 })
+    await generate.click({ force: true })
     await prompt.waitFor({ state: 'hidden', timeout: 30000 })
   }
   const open = async (who, query = '') => {
