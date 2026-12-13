@@ -40,15 +40,41 @@ G: any of those ends the carried link (`carry-seal`, `priv-carry`).
 
 - C and G connect to each other, so each learns the other's network address. The
   switch on the page says so.
-- C forwards at most 200 kB/s per guest after a 4 MB burst and holds at most 4 MB
-  waiting; past that it ends the link, and G tries again.
+- C forwards at most 200 kB/s per guest after a 4 MB burst. What comes faster waits in
+  a queue of at most 1 MB (`queueBytes`) and is sent as the rate allows; a backlog past
+  that ends the link, and G tries again. Frames still queued when the share ends are
+  sent first, so the end of the share reaches G.
 - Nothing is sent or opened for a pair that connects directly.
 - A `--connect` guest uses HyperDHT and is not concerned. A guest of a paired share
   is the Zellous page, which does not pass on and is not passed on.
 - When C leaves, G is dropped and starts again: directly first, then through
   another guest.
 
+## What it costs, measured
+
+`scripts/maturity/carry-cost.mjs` runs the real path in one process (H, C and two
+guests, one direct and one carried, through `src/carry-fixtures.mjs`) on the build of
+2.0.24:
+
+- Cipher, per 1 KiB frame: seal about 76 µs, open about 87 µs. Each frame carries
+  49 bytes more than its content (4.8 % at 1 KiB).
+- Latency of one line of output, median and 95th percentile: direct 1.3 and 3.1 ms;
+  carried 2.7 and 6.5 ms.
+- Sustained output of 200 kB/s for 30 s (5.9 MB): the carried guest kept up, with no lag
+  and nothing lost. C relayed one byte for each byte of output.
+- Output of about 1 MB/s: the carried guest had 5 MB by the time its link ended, about
+  7 s in. The queue and the burst are what carry it past 200 kB/s, and nothing more.
+- CPU: about 360 ms of process CPU per MiB of output, for all three peers together in
+  one process. That is not C's alone; the cipher's share is the figure above.
+
 ## Not shown
 
 Two real networks that block each other: the tests and the browser check block the
 path by taking the candidates out of the signals between H and G.
+
+IPv6 is not used by the carrier or by the direct path. A machine with a global IPv6
+address gathers IPv4 candidates only (node-datachannel 0.32.3 gathers IPv6 host
+candidates only when bound to an IPv6 address). With `::1` bound, both ends gather a
+host candidate and ICE does not complete, though UDP over `::1` works
+(`scripts/maturity/ipv6-probe.mjs`). Not settled; the first step is that probe on a
+machine with global IPv6.

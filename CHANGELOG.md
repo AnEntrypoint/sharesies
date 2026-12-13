@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.0.24
+
+- A carried guest whose output comes faster than the carrier's rate is no longer
+  dropped at once. The output waits in a queue and is sent as the rate allows; only a
+  backlog of more than 1 MB ends the link. On this build, a guest carried at 200 kB/s
+  kept up with no lag and nothing lost; at about 1 MB/s the link ended after 7 seconds,
+  with 5 MB delivered.
+- `check` says how this computer's own connection to the share ended: connected, by
+  which kind of candidate; no path, with the kinds at each end and no addresses; or
+  given up. A report of a pair with no path now says so.
+- **Security advisory [GHSA-hv2h-7qr2-q797](https://github.com/AnEntrypoint/sharesies/security/advisories/GHSA-hv2h-7qr2-q797)**
+  (medium). On Windows, once the shared program had started, the person sharing could
+  not use Ctrl+] (list, kick, revoke, panic) or Ctrl+C to remove a guest or end the share,
+  in 2.0.0 to 2.0.22. 2.0.23 fixed it. Its notes cannot be changed, so the link is here.
+- Measured costs of a carried guest, in `docs/notes/carrier.md`: about 76 µs to seal and
+  87 µs to open a 1 KiB frame, 49 bytes of overhead per frame, 1.5 ms more median latency.
+
+### Not in this release
+
+- IPv6. A machine with a global IPv6 address still gathers IPv4 candidates only.
+  `scripts/maturity/ipv6-probe.mjs` shows that ICE over `::1` does not complete with
+  node-datachannel 0.32.3 here, though UDP over `::1` works.
+
 ## 2.0.23
 
 - A browser guest who cannot connect to the sharing computer directly is now passed

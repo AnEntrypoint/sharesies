@@ -173,6 +173,13 @@
   direct path by taking candidates out of the signals; no real blocking network was
   tried. A `node-datachannel` host gathers one reflexive candidate whatever the number
   of STUN servers, so a guest cannot predict the host's ports.
+- A carried guest's output over the carrier's rate waits in a queue (`queueBytes`,
+  `web/src/carry-guest.js`); only a backlog past the queue, or a frame larger than the
+  burst, ends the link (`carry-pace`). A normal stop sends the queue first, so the end of
+  the share still reaches the carried guest (`carry-exit`).
+- node-datachannel 0.32.3 gathers an IPv6 host candidate only when bound to an IPv6
+  address, and with `::1` bound the ICE check does not complete although UDP over `::1`
+  works (`scripts/maturity/ipv6-probe.mjs`). The peers gather IPv4 only; not settled.
 - `ESC[?9001h` (Windows key mode, written by ConPTY to every program under it) must
   never reach a local terminal: the terminal then sends Ctrl+] and Ctrl+C as
   `ESC[…_` sequences and the host console never sees them (`plain-keys`;
