@@ -88,11 +88,11 @@ async function room(t, ends) {
 }
 
 for (const [name, ends] of [['both ends seal', [{}, {}]], ['only the host can', [{}, { sealing: false }]], ['only the guest can', [{ sealing: false }, {}]]]) {
-  test('sig-mixed: the two connect when ' + name, { timeout: 40000 }, async (t) => {
+  test('sig-mixed: the two connect, with no address in clear, when ' + name, { timeout: 40000 }, async (t) => {
     const { net, meet } = await room(t, ends)
     await meet()
     const clear = net.relays[0].events.filter((e) => e.content.includes('candidate:'))
-    assert.equal(clear.length === 0, ends.every((end) => end.sealing !== false), clear.length + ' clear candidates')
+    assert.equal(clear.length, 0, clear.length + ' clear candidates')
   })
 }
 

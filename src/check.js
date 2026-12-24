@@ -4,11 +4,13 @@ import { connectSession } from './client.js'
 import { FAIL, OK, WARN, checkDht, checkDirect, checkRelays, checkSandboxes, checkTurn, defaultRelays, readTurn } from './doctor.js'
 import { stateDir } from './identity.js'
 import { guestName, parseInvite, roomForHost } from './invite.js'
+import { LIMITS } from './limits.js'
 import { VERSION } from './version.js'
 import { createRelaySet } from './pairing/relays.js'
 import { KIND, MIN_RELAYS, allowedRelay, contentOf } from './pairing/events.js'
 
-const GUEST_MS = 30000
+const TERMINAL_GUEST_MS = 30000
+const BROWSER_GUEST_MS = LIMITS.rtcTurnWaitMs
 const SCREEN_MS = 3000
 const PRESENCE_MS = 300000
 const LOOK_MS = 6000
@@ -121,7 +123,7 @@ async function settle({ seen, settled }, began, timeoutMs) {
   return seen
 }
 
-export async function joinTerminal(invite, { bootstrap, timeoutMs = GUEST_MS } = {}) {
+export async function joinTerminal(invite, { bootstrap, timeoutMs = TERMINAL_GUEST_MS } = {}) {
   const DHT = (await import('hyperdht')).default
   const node = new DHT(bootstrap ? { bootstrap } : {})
   const state = outcome()
@@ -147,7 +149,7 @@ export async function joinTerminal(invite, { bootstrap, timeoutMs = GUEST_MS } =
   }
 }
 
-export async function joinBrowser(invite, { relays, iceServers, timeoutMs = GUEST_MS } = {}) {
+export async function joinBrowser(invite, { relays, iceServers, timeoutMs = BROWSER_GUEST_MS } = {}) {
   const [{ createRtcTransport }, { createHostLink }, { connectToHostOnly }] = await Promise.all([import('./rtc-node.js'), import('../web/src/host-link.js'), import('./rtc-peers.js')])
   const { session, relayPool, auth } = await createRtcTransport({ relays, ...(iceServers ? { iceServers } : {}) })
   connectToHostOnly(session, invite.hostKey)
@@ -198,7 +200,7 @@ export function fromLinks(links) {
   if (pairs.direct) return [result(OK, 'connections', 'this computer connected to your share (' + kinds + ')')]
   if (pairs.none) {
     const shapes = Object.entries(noPath).map(([shape, count]) => (count > 1 ? shape + ' x' + count : shape)).join('; ')
-    return [result(WARN, 'connections', 'this computer cannot connect to your share directly (' + shapes + '). A browser guest on such a network is passed on by another guest in the room, sealed, when one can reach both; with nobody to pass it on, its page says the two computers cannot reach each other')]
+    return [result(WARN, 'connections', 'this computer cannot connect to your share directly (' + shapes + '). A browser guest on such a network is passed on by another guest in the room, sealed, when one can reach both; with nobody to pass it on, a TURN server of either end is used last, after about 45 s of direct attempts, and without one its page says the two computers cannot reach each other')]
   }
   return [result(WARN, 'connections', 'this computer tried ' + attempts.started + ' connection(s) to your share and none finished' + (attempts.abandoned ? ' (' + attempts.abandoned + ' given up early)' : ''))]
 }
@@ -207,7 +209,7 @@ export function fromOutside(direct, web) {
   const limit = 'this check ran on this computer, so it cannot show that someone elsewhere gets in'
   if (direct.level === OK) return result(OK, 'from outside', limit + '. Nothing on your side stands in the way; a strict company or mobile network on theirs still can')
   return result(WARN, 'from outside', limit + ', and your network is likely to stop some. ' + (web
-    ? 'A browser guest then needs a TURN server of yours: see Your own TURN server in the guide'
+    ? 'A browser guest then goes through another guest, or, only as a late fallback, a TURN server of yours: see Your own TURN server in the guide'
     : 'A guest with the --connect line has no middle server to fall back on: share from another network, or share with --web and a TURN server of yours'))
 }
 

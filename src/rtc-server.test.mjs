@@ -85,7 +85,7 @@ test('rtc-auth: a silent peer is dropped when the time to prove runs out', async
 })
 
 test('rtc-slots: a peer that never finishes connecting gives its slot up and cannot take it straight back', async () => {
-  const { session, wired, shared, access } = setup({ ...LIMITS, maxRtcPeers: 2, rtcConnectTimeoutMs: 40, rtcCooldownMs: 60000 })
+  const { session, wired, shared, access } = setup({ ...LIMITS, maxRtcPeers: 2, rtcConnectTimeoutMs: 40, rtcTurnWaitMs: 0, rtcCooldownMs: 60000 })
   session._maybeConnect = (peer) => session.peers.set(peer, {})
   session._closePeer = (peer) => {
     session.peers.delete(peer)
@@ -106,6 +106,26 @@ test('rtc-slots: a peer that never finishes connecting gives its slot up and can
   await settle(150)
   assert.equal(shared.added.length, 1)
   assert.deepEqual([...session.peers.keys()], ['guest'])
+})
+
+test('rtc-turn-wait: a peer whose connection is retried keeps its first deadline and is given up only after the time a relay fallback needs', async () => {
+  const { session, wired } = setup({ ...LIMITS, rtcConnectTimeoutMs: 40, rtcTurnWaitMs: 200, rtcCooldownMs: 60000 })
+  session._maybeConnect = (peer) => session.peers.set(peer, {})
+  session._closePeer = (peer) => {
+    session.peers.delete(peer)
+    session.emit('peer-closed', peer)
+  }
+  restrictPeers(session, wired.allows, wired.connecting)
+  session._maybeConnect('slow')
+  await settle(100)
+  assert.deepEqual([...session.peers.keys()], ['slow'])
+  session._closePeer('slow')
+  session._maybeConnect('slow')
+  assert.deepEqual([...session.peers.keys()], ['slow'])
+  await settle(250)
+  assert.equal(session.peers.size, 0)
+  session._maybeConnect('slow')
+  assert.equal(session.peers.size, 0)
 })
 
 test('a browser proof is accepted and carries the role of its invite', async () => {
@@ -174,6 +194,7 @@ test('pin-presence-order: a data session of the installed wireweave keeps its pe
   const closed = []
   const session = Object.assign(Object.create(DataSession.prototype), {
     auth: { pubkey: 'me' }, participants: new Map(), peers: new Map(), presenceSeen: new Map(), _emit() {},
+    links: { mesh: null, learn() {}, forget() {}, pathOf: () => ({ path: 'none' }) },
     _maybeConnect: (peer) => session.peers.set(peer, {}),
     _closePeer: (peer) => { closed.push(peer); session.peers.delete(peer) }
   })

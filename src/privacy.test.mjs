@@ -106,12 +106,12 @@ test('priv-relay-addresses: between a host and a guest that both seal, no relay 
   for (const secret of [localAddress(), 'candidate:', 'ice-pwd', 'fingerprint:']) assert.ok(!everything.includes(secret), 'a relay holds ' + secret)
 })
 
-test('priv-relay-addresses-plain: with a guest that cannot seal, the addresses of both ends lie on the relays in clear', posix, async (t) => {
+test('priv-relay-addresses-unsealed: with a guest that does not seal as sharesies does, still no relay holds a network address', posix, async (t) => {
   const share = await paired(t, { sealing: false })
   await typedAndSeen(share)
-  const address = localAddress()
-  const carrying = () => new Set(signalsOf(share).filter((e) => e.content.includes('candidate') && e.content.includes(address)).map((e) => e.pubkey))
-  await until(() => carrying().size >= 2, 'addresses of both ends', 30000)
+  assert.ok(new Set(signalsOf(share).map((e) => e.pubkey)).size >= 2, 'signals of both ends')
+  const everything = JSON.stringify(share.events())
+  for (const secret of [localAddress(), 'candidate:', 'ice-pwd', 'fingerprint:']) assert.ok(!everything.includes(secret), 'a relay holds ' + secret)
 })
 
 test('priv-relay-audit: audit records can be read by the owner and admins only, though who they are for and when is public', posix, async (t) => {

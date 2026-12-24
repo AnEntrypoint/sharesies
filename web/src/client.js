@@ -1,9 +1,3 @@
-// Browser client: joins a sharesies session over WebRTC and mirrors the
-// shared PTY into an xterm.js terminal ("wterm" — the stable web-terminal
-// surface). Handles diverse full-screen TUIs (alt-screen, cursor movement,
-// colors) via xterm's VT100/xterm emulation, plus resize fan-out, bracketed
-// paste, and reconnect-visible state.
-
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { createRtcTransport, connectToHostOnly, describeSelectedCandidatePair } from './rtc-browser.js'
@@ -11,16 +5,24 @@ import { createHostLink, waitForHost, passingTrouble } from './host-link.js'
 import { createCarryGuest } from './carry-guest.js'
 import { guestName, parseInvite, roomForHost } from '../../src/invite.js'
 
+const PAIR_SETTLE_MS = 1000
+
 const statusEl = document.getElementById('status')
 const termEl = document.getElementById('terminal')
 const formEl = document.getElementById('join-form')
 const seedInputEl = document.getElementById('seed-input')
 const passEl = document.getElementById('pass-on')
 const passRowEl = document.getElementById('pass-on-row')
+const relayEl = document.getElementById('relay-warning')
 
 function setStatus(text, kind = 'info') {
   statusEl.textContent = text
   statusEl.dataset.kind = kind
+}
+
+function showRelayWarning(text) {
+  relayEl.textContent = text ?? ''
+  relayEl.hidden = !text
 }
 
 function seedFromLocation() {
@@ -47,9 +49,6 @@ async function joinSession(text) {
   fitAddon.fit()
   term.writeln('sharesies — connecting…')
 
-  // Exposed for the browser-driven e2e checks (web/e2e-*.mjs) to read the
-  // real rendered buffer — xterm renders to <canvas>, so DOM text content is
-  // not a valid way to assert on terminal output from the outside.
   window.__sharesiesTerm = term
 
   const { session, auth } = createRtcTransport({ namespace: 'sharesies' })
@@ -104,8 +103,7 @@ async function joinSession(text) {
       stopWaiting()
       freshScreen = true
       setStatus('Checking invite…', 'info')
-      // ICE takes a moment after peer-open to settle on its final pair.
-      setTimeout(reportPath, 1000)
+      setTimeout(reportPath, PAIR_SETTLE_MS)
     },
     onRole(role) {
       if (freshScreen) term.clear()
@@ -113,6 +111,7 @@ async function joinSession(text) {
       term.options.disableStdin = role !== 'input'
       const status = role === 'input' ? 'Connected' : 'Connected (read-only)'
       setStatus(carried() ? status + ', through another guest' : status, 'ok')
+      if (carried()) showRelayWarning(null)
       fitToWindow()
       term.focus()
     },
@@ -120,6 +119,7 @@ async function joinSession(text) {
     onResize({ width, height }) {
       if (!link.canType()) term.resize(width, height)
     },
+    onRelay: showRelayWarning,
     onExit(code) {
       term.writeln('')
       term.writeln('[sharesies] session ended (exit code ' + code + ')')

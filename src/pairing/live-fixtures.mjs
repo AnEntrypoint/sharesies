@@ -57,9 +57,10 @@ export async function browser(w, urls, scopes, { opens = true, lasts = 3600 } = 
   return { code, sharer, relays }
 }
 
-export async function zellousGuest(w, who, urls, { sealing = true } = {}) {
-  const { session, relayPool, auth } = await createRtcTransport({ relays: urls, iceServers: [], sealing })
+export async function zellousGuest(w, who, urls, { sealing = true, signalingSeed, arrange = () => {} } = {}) {
+  const { session, relayPool, auth } = await createRtcTransport({ relays: urls, iceServers: [], sealing, signalingSeed })
   restrictPeers(session, (peer) => peer === w.host)
+  arrange(session)
   const seen = { output: '', roles: [], notices: [], views: [], forward: [] }
   const pass = w.guestSession(who, { of: w.session })
   session.addEventListener('data', (e) => {

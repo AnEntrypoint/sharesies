@@ -4,8 +4,8 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 
 export const WIREWEAVE = {
-  commit: '0df917d6f65af141bfd19747f218fc901e274f05',
-  digest: 'dae31f58dce0fa949854928d15b4be553c258d9620e37cab45a4470b4c8f9b73'
+  commit: '67904433733e8796e637fc736df80dcb050c6650',
+  digest: '895bbfe0a583c8d182ca445bf55696d2906c8f8e65bb12cc221500e7f8381092'
 }
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')

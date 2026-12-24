@@ -19,9 +19,9 @@ export async function until(check, what, ms = 20000) {
   }
 }
 
-const withoutCandidates = (description) => ({ ...description, sdp: String(description.sdp).replace(/^a=candidate:.*\r?\n/gm, '') })
+const withoutCandidates = (description, keep = () => false) => ({ ...description, sdp: String(description.sdp).replace(/^a=candidate:.*\r?\n/gm, (line) => (keep(line) ? line : '')) })
 
-export function blockPath(session, otherKey) {
+export function blockPath(session, otherKey, keepIncoming = () => false) {
   const publish = session._publishSignal.bind(session)
   session._publishSignal = (to, type, data, ...rest) => {
     if (to !== otherKey()) return publish(to, type, data, ...rest)
@@ -31,8 +31,11 @@ export function blockPath(session, otherKey) {
   const apply = session._applySignal.bind(session)
   session._applySignal = (from, data) => {
     if (from !== otherKey()) return apply(from, data)
-    if (data.type === 'ice') return
-    return apply(from, data.type === 'offer' || data.type === 'answer' ? { ...data, data: withoutCandidates(data.data) } : data)
+    if (data.type === 'ice') {
+      const kept = [].concat(data.data).filter((candidate) => keepIncoming(candidate.candidate))
+      return kept.length ? apply(from, { ...data, data: kept }) : undefined
+    }
+    return apply(from, data.type === 'offer' || data.type === 'answer' ? { ...data, data: withoutCandidates(data.data, keepIncoming) } : data)
   }
 }
 
@@ -100,7 +103,7 @@ export async function carryShare(t, { limits = {}, carry = true, carryLimits } =
     identity: { signalingSeed: '7'.repeat(64) },
     relays: [relay.url],
     iceServers: [],
-    limits: { ...LIMITS, rtcConnectTimeoutMs: 2000, rtcCooldownMs: 1000, ...limits },
+    limits: { ...LIMITS, rtcConnectTimeoutMs: 2000, rtcCooldownMs: 1000, rtcTurnWaitMs: 0, ...limits },
     carry,
     carryLimits
   })

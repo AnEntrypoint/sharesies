@@ -44,10 +44,10 @@ every connection signal it sent or was sent was sealed.
 | What | Witness |
 | --- | --- |
 | No relay holds an address, a connection password or the kind of a signal between sealing ends | `priv-relay-addresses` |
-| A guest that cannot seal still connects and types; its addresses and the host's lie in clear | `priv-relay-addresses-plain`, `sig-mixed` |
+| A guest without a session seal still connects and types; since wireweave 6790443 its signals are sealed too (`nip44-stay`) and no address lies in clear | `priv-relay-addresses-unsealed`, `sig-mixed` |
 | A host that cannot seal and a guest that can connect | `sig-mixed` |
 | Nothing of a peer the share would not connect to is opened | `sig-admitted` |
 | A thousand new senders: about forty opened, nothing created, a guest still connects | `sig-strangers` |
-| A forwarding share and a store, with their guests, leave no signal in clear on the relays | `fwd-webrtc`, `store-live`; red checks `sig-forward`, `sig-store` |
+| A forwarding share and a store, with their guests, leave no signal in clear on the relays | `fwd-webrtc`, `store-live` |
 | The answer sealed to a page that asks, in clear to one that does not or when another key says so | `sig-pair-sealed`, `sig-pair-clear` |
 | A released library against a sealing session, a sealing guest against a released host, and a planted plain signal | `wireweave` `data-seal`; Zellous `seal-page` |

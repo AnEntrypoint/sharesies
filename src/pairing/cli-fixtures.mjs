@@ -40,8 +40,8 @@ export async function paired(t, { world = {}, args, environment = {}, prepare = 
       await new Promise((resolve) => setTimeout(resolve, 200))
     }
   }
-  const join = async (who) => {
-    const guest = await zellousGuest(w, who, net.urls)
+  const join = async (who, options) => {
+    const guest = await zellousGuest(w, who, net.urls, options)
     guests.push(guest)
     return guest
   }

@@ -146,6 +146,15 @@ test('carry-alone: with nobody else there, or nobody willing, the guest is told 
   assert.equal(guest.role, null)
 })
 
+test('carry-turn-wait: a guest nobody can pass on is not given up before the time a relay fallback needs', async (t) => {
+  const share = await carryShare(t, { limits: { rtcConnectTimeoutMs: 500, rtcTurnWaitMs: 5000 } })
+  const guest = await share.join({ blocked: true })
+  await new Promise((resolve) => setTimeout(resolve, 3000))
+  assert.equal(guest.none, null)
+  await until(() => guest.none, 'the blocked guest is told in the end')
+  assert.equal(guest.none, 'alone')
+})
+
 test('carry-off: a share started without carrying passes nobody on', async (t) => {
   const share = await carryShare(t, { carry: false })
   const carrier = await share.join({ invite: 'view' })

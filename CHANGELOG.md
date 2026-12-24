@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- New `wireweave`: direct connections first, then another guest passing the connection
+  on, and a TURN server of either end only after about 45 s or more of failed direct
+  attempts.
+- A link that goes through TURN prints a large warning with the reason in the sharing
+  terminal, and the browser page shows one.
+- A share gives a browser guest 150 s to connect before it frees the slot. The page and
+  `check` wait that long for the connection.
+- WebRTC signals are always sealed. sharesies up to 2.0.15 and pages of that age, which
+  send plain ones, no longer connect.
+- A computer that shares asks its router to open UDP ports where the router allows it.
+
 ## 2.0.24
 
 - A carried guest whose output comes faster than the carrier's rate is no longer

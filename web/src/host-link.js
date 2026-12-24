@@ -1,14 +1,24 @@
 import { FRAME, encodeFrame, decodeFrame, decodeText, chunkInput } from '../../src/rtc-protocol.js'
 import { proveInvite } from '../../src/invite.js'
-import { clampSize } from '../../src/limits.js'
+import { LIMITS, clampSize } from '../../src/limits.js'
 import { createTerminalFilter, plainText } from 'wireweave/terminal-filter'
 
 export const HOST_WAIT_MS = 30000
 
-export function waitForHost({ session, hostKey, tell, after = HOST_WAIT_MS }) {
-  const timer = setTimeout(() => tell(session.presenceSeen.has(hostKey) ? NO_CONNECTION : NOT_FOUND), after)
-  return () => clearTimeout(timer)
+export function waitForHost({ session, hostKey, tell, after = HOST_WAIT_MS, connectAfter = LIMITS.rtcTurnWaitMs }) {
+  const unseen = setTimeout(() => {
+    if (!session.presenceSeen.has(hostKey)) tell(NOT_FOUND)
+  }, after)
+  const unconnected = setTimeout(() => {
+    if (session.presenceSeen.has(hostKey)) tell(NO_CONNECTION)
+  }, connectAfter)
+  return () => {
+    clearTimeout(unseen)
+    clearTimeout(unconnected)
+  }
 }
+
+export const relayWarning = (why) => 'WARNING: this connection goes through a TURN relay because no direct connection could be made' + (why ? ' (' + why + ')' : '') + '. The relay sees who connects and how much is sent, not what is on screen.'
 
 const NOT_FOUND = {
   status: 'No host found yet, still trying',
@@ -17,7 +27,7 @@ const NOT_FOUND = {
 
 const NO_CONNECTION = {
   status: 'Host found, no connection yet, still trying',
-  help: ['The computer that shares announced itself, but no connection came up.', 'It may have just stopped or be full, or one of the two networks blocks', 'direct connections: try another network, such as a phone hotspot.']
+  help: ['The computer that shares announced itself, but no connection came up.', 'It may have just stopped or be full, or one of the two networks blocks', 'direct connections, and no relay could be used: try another network, such as a phone hotspot.']
 }
 
 const NOBODY_ELSE = {
@@ -32,7 +42,7 @@ const NOBODY_REACHES_BOTH = {
 
 export const passingTrouble = (why) => (why === 'alone' ? NOBODY_ELSE : NOBODY_REACHES_BOTH)
 
-export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble }) {
+export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOutput, onResize, onExit, onNotice, onLost, onTrouble, onRelay }) {
   const state = { open: false, ended: false, role: 'view' }
   const fromHost = (e) => !e.detail.unreliable && e.detail.peerPubkey === invite.hostKey
   const send = (type, payload) => session.send(invite.hostKey, encodeFrame(type, payload))
@@ -59,6 +69,12 @@ export function createHostLink({ session, invite, guestKey, onOpen, onRole, onOu
 
   session.addEventListener('peer-error', (e) => {
     if (fromHost(e) && !state.ended) onTrouble?.()
+  })
+
+  session.addEventListener('peer-path', ({ detail }) => {
+    if (detail.peerPubkey !== invite.hostKey) return
+    if (detail.path === 'turn') onRelay?.(relayWarning(detail.why))
+    else if (detail.path === 'direct') onRelay?.(null)
   })
 
   session.addEventListener('data', (e) => {

@@ -1,4 +1,7 @@
 import { test } from 'node:test'
+import { generateSecretKey, getPublicKey } from 'nostr-tools'
+import { blockPath } from '../carry-fixtures.mjs'
+import { isRelayCandidate } from 'wireweave/direct'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -7,12 +10,21 @@ import { startTurn } from '../turn-fixture.mjs'
 import { paired } from './cli-fixtures.mjs'
 import { until } from './live-fixtures.mjs'
 
-const posix = { skip: process.platform === 'win32', timeout: 55000 }
-const RELAY_MS = 20000
+const posix = { skip: process.platform === 'win32', timeout: 170000 }
+const RELAY_MS = 130000
 const USER = 'sharer@home'
 const PASSWORD = 'Hush:/ %?#@secret'
 const leaks = (text) => [USER, PASSWORD, 'Hush'].some((part) => text.includes(part))
 const written = (dir) => fs.readdirSync(dir).filter((name) => name !== 'turn.json').map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('')
+
+const relayOnly = (w) => {
+  let secret = generateSecretKey()
+  while (getPublicKey(secret) > w.host) secret = generateSecretKey()
+  return {
+    signalingSeed: Buffer.from(secret).toString('hex'),
+    arrange: (session) => blockPath(session, () => w.host, isRelayCandidate)
+  }
+}
 
 async function turnServer(t) {
   const turn = await startTurn({ username: USER, password: PASSWORD })
@@ -20,7 +32,7 @@ async function turnServer(t) {
   return turn
 }
 
-test('turn-share: a paired terminal share signs in to the sharer\'s TURN server and tells nobody the password', posix, async (t) => {
+test('turn-share: a paired terminal share with no direct path signs in to the sharer\'s TURN server, warns loudly and tells nobody the password', posix, async (t) => {
   const turn = await turnServer(t)
   const { w, dir, sharer, term, shows, keys, join } = await paired(t, {
     args: ['--input', '--danger-shell', '--turn', turn.url, '--pass-env', 'SHARESIES_TURN_PASSWORD', '--shell'],
@@ -28,8 +40,10 @@ test('turn-share: a paired terminal share signs in to the sharer\'s TURN server 
   })
   await shows(/Ctrl\+\]/)
   sharer.grant(w.guest, 'view')
-  const guest = await join(w.guest)
+  const guest = await join(w.guest, relayOnly(w))
   await until(() => turn.seen.granted > 0, 'a relay for the share', RELAY_MS)
+  await until(() => guest.seen.roles.length, 'the guest to get in through the relay', 30000)
+  await shows(/TRAFFIC IS GOING THROUGH A TURN RELAY[\s\S]*Why: /, 20000)
   await keys('echo "GOT[$SHARESIES_TURN_PASSWORD]$((40+2))"\r')
   await shows(/GOT\[\]42/, 10000)
   await until(() => /GOT\[\]42/.test(guest.seen.output), 'the guest to see it')
@@ -50,7 +64,7 @@ test('turn-share-forward: a paired port share uses the default settings file and
   })
   await shows(/Ctrl\+C stops/)
   sharer.grant(w.guest, 'read')
-  await join(w.guest)
+  await join(w.guest, relayOnly(w))
   await until(() => turn.seen.refused > 0, 'the sign in to be refused', RELAY_MS)
   assert.ok(turn.seen.usernames.includes(USER))
   await keys('\x03')

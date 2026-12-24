@@ -10,6 +10,7 @@ import { readCarry, readControl } from './carry.js'
 import { forGuest } from './notices.js'
 
 const NOTICE_FLUSH_MS = 200
+const PAIR_SETTLE_MS = 1000
 
 export function makeRtcClient(peerPubkey, session) {
   const sends = (type) => ({ send: (payload) => session.send(peerPubkey, encodeFrame(type, payload)) })
@@ -106,9 +107,17 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
     return entry
   }
 
+  const awaitChannel = (peerKey, entry) => {
+    entry.waited += limits.rtcConnectTimeoutMs
+    return deadline(entry, limits.rtcConnectTimeoutMs, () => stall(peerKey))
+  }
+
   const stall = (peerKey) => {
+    const entry = pending.get(peerKey)
+    const last = entry.waited >= limits.rtcTurnWaitMs
+    if (markOf(peerKey) && carry?.rescue(peerKey, last)) return forget(peerKey)
+    if (!last) return awaitChannel(peerKey, entry)
     forget(peerKey)
-    if (markOf(peerKey) && carry?.rescue(peerKey)) return
     stalled(peerKey)
     dropPeer(session, peerKey)
   }
@@ -118,7 +127,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
 
   const connecting = (peerKey) => {
     if (clients.has(peerKey) || pending.has(peerKey)) return
-    pending.set(peerKey, deadline({ frames: 0, open: false }, limits.rtcConnectTimeoutMs, () => stall(peerKey)))
+    pending.set(peerKey, awaitChannel(peerKey, { frames: 0, open: false, waited: 0 }))
   }
 
   const awaitProof = (peerKey) => {
@@ -165,6 +174,7 @@ export function wireRtcTransport(sharedSession, session, { access, hostKey, gate
 
   const closed = (e) => {
     if (e.detail.unreliable) return
+    if (e.type === 'peer-closed' && pending.get(e.detail.peerPubkey)?.open === false) return
     const client = forget(e.detail.peerPubkey)
     gate?.gone(e.detail.peerPubkey)
     carry?.gone(e.detail.peerPubkey)
@@ -247,13 +257,10 @@ export async function attachRtcTransport(sharedSession, { access, identity, zell
       : null,
     onPeerOpen: (peerKey, pc) => {
       if (!pc) return
-      // ICE takes a moment after peer-open to settle on its final pair; a
-      // short delay gives selectedCandidatePair() something real to report
-      // instead of racing it.
       setTimeout(() => {
         const desc = describeSelectedCandidatePair(pc)
         if (desc) onPeerConnected?.(peerKey, desc)
-      }, 1000)
+      }, PAIR_SETTLE_MS)
     }
   })
   restrictPeers(session, wired.allows, wired.connecting)

@@ -130,11 +130,13 @@ export async function crowd(t, net, host, count) {
   await until(() => net.relays[0].events.some((event) => event.pubkey === host && event.tags.some((one) => one[0] === 'p' && keys.has(one[1]))), 'the host to try the strangers', 20000)
 }
 
+const SEALED_FORMS = new Set(['nip44', 'nip44-stay'])
+
 export function signalling(net) {
   const signals = net.relays.flatMap((relay) => relay.events).filter((event) => event.tags.some((tag) => tag[0] === 'd' && tag[1].startsWith('wireweave-data-rtc:')))
   return {
     senders: new Set(signals.map((event) => event.pubkey)).size,
-    clear: signals.filter((event) => JSON.parse(event.content).enc !== 'nip44' || event.content.includes('candidate:')).length
+    clear: signals.filter((event) => !SEALED_FORMS.has(JSON.parse(event.content).enc) || event.content.includes('candidate:')).length
   }
 }
 

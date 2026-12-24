@@ -289,8 +289,10 @@ sharesies: browser peer a1b2c3d4e5f6 connected direct (host/prflx)
 sharesies: browser peer f6e5d4c3b2a1 connected via TURN relay
 ```
 
-`direct` means the punch succeeded; `via TURN relay` means it fell back to a
-relay (still works, just extra latency/bandwidth cost on the relay operator).
+`direct` means the punch succeeded. A TURN relay is the last resort: it is used only
+after direct connections have failed for about 45 s or longer and no other guest can
+pass the connection on, and only if the sharer or the guest has a TURN server. Then the
+sharing terminal prints a large warning with the reason, and the browser page shows one.
 
 A browser guest with no direct path at all is passed on, sealed end to end, by
 another browser guest who reaches both (`--no-carry` turns this off;

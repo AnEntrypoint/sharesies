@@ -12,7 +12,7 @@ if (process.argv.includes('--pair')) {
     const d = event.tags.find((tag) => tag[0] === 'd')?.[1] ?? ''
     let content = {}
     try { content = JSON.parse(event.content) } catch {}
-    if (d.startsWith('wireweave-data-rtc:')) note({ way, what: 'signal', form: content.enc === 'nip44' ? 'sealed' : 'clear', address: /candidate:/.test(event.content) })
+    if (d.startsWith('wireweave-data-rtc:')) note({ way, what: 'signal', form: content.enc === 'nip44' || content.enc === 'nip44-stay' ? 'sealed' : 'clear', address: /candidate:/.test(event.content) })
     else if (content.mac) note({ way, what: 'answer', keys: Object.keys(content).sort() })
     else if (d.startsWith('zellous-pair-opens:')) note({ way, what: 'opens' })
   }

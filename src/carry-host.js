@@ -1,17 +1,22 @@
+import { boundedSet } from './rtc-peers.js'
 import { CARRY_LIMITS, carriedPeer, carryCipher, carryControl, carryFrame, interceptSignals, throwaway } from './carry.js'
 
 export function createCarryHost({ session, clients, hostKey, limits = CARRY_LIMITS, onCarried = () => {}, onNone = () => {} }) {
   const able = new Set()
   const links = new Map()
+  const uncarried = boundedSet()
 
   const post = (peerKey, frame) => session.send(peerKey, frame)
   const carrying = (carrier) => [...links.values()].filter((link) => link.carrier === carrier).length
+
+  const carrierFor = (tried) => [...able].find((key) => clients.has(key) && !session.peers.get(key)?.carried && !tried.has(key) && carrying(key) < limits.guestsPerCarrier)
 
   const giveUp = (guest) => {
     const link = links.get(guest)
     if (!link) return
     const why = [...able].some((key) => clients.has(key)) ? 'no-carrier' : 'alone'
     links.delete(guest)
+    uncarried.add(guest)
     session._publishSignal(guest, 'carry-none', { why })
     onNone(guest, why)
   }
@@ -25,7 +30,7 @@ export function createCarryHost({ session, clients, hostKey, limits = CARRY_LIMI
   const attempt = async (guest) => {
     const link = links.get(guest)
     if (!link) return
-    const carrier = [...able].find((key) => clients.has(key) && !session.peers.get(key)?.carried && !link.tried.has(key) && carrying(key) < limits.guestsPerCarrier)
+    const carrier = carrierFor(link.tried)
     if (!carrier) return giveUp(guest)
     link.tried.add(carrier)
     link.carrier = carrier
@@ -81,9 +86,11 @@ export function createCarryHost({ session, clients, hostKey, limits = CARRY_LIMI
   return {
     holds: (peerKey) => links.has(peerKey),
     carrierOf: (guest) => (links.get(guest)?.end ? links.get(guest).carrier : null),
-    rescue(guest) {
+    rescue(guest, last = true) {
       if (!session.sealers?.has(guest) || links.has(guest)) return false
+      if (!last && (uncarried.has(guest) || !carrierFor(new Set()))) return false
       links.set(guest, { tried: new Set() })
+      session._cancelReconnect?.(guest)
       session._closePeer(guest)
       attempt(guest)
       return true

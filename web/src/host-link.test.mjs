@@ -84,10 +84,25 @@ test('a browser viewer sends its proof but never input or resizes', async () => 
 
 test('host-wait: a guest still waiting is told whether the host was heard, and a connected one is told nothing', async () => {
   const told = []
-  const wait = (heard, name) => waitForHost({ session: { presenceSeen: new Map(heard ? [[HOST, {}]] : []) }, hostKey: HOST, after: 5, tell: ({ status }) => told.push(name + ': ' + status) })
+  const wait = (heard, name) => waitForHost({ session: { presenceSeen: new Map(heard ? [[HOST, {}]] : []) }, hostKey: HOST, after: 5, connectAfter: 5, tell: ({ status }) => told.push(name + ': ' + status) })
   wait(false, 'silent')
   wait(true, 'heard')
   wait(false, 'connected')()
   await settle()
   assert.deepEqual(told, ['silent: No host found yet, still trying', 'heard: Host found, no connection yet, still trying'])
+})
+
+test('relay-warn-web: the page is told to warn, with the reason, when its link to the host goes through TURN, and to stop when it is direct again', () => {
+  const session = new EventTarget()
+  session.send = () => {}
+  const told = []
+  createHostLink({ session, invite: { seed: 's'.repeat(64), hostKey: HOST }, guestKey: 'c'.repeat(64), onRelay: (text) => told.push(text) })
+  const path = (peerPubkey, kind, why) => session.dispatchEvent(new CustomEvent('peer-path', { detail: { peerPubkey, path: kind, via: null, why } }))
+  path(OTHER, 'turn', 'another peer')
+  path(HOST, 'turn', 'no public address')
+  path(HOST, 'none', '')
+  path(HOST, 'direct', '')
+  assert.equal(told.length, 2)
+  assert.match(told[0], /^WARNING: .*TURN relay.*\(no public address\)/)
+  assert.equal(told[1], null)
 })

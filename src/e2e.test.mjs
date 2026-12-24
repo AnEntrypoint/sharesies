@@ -236,7 +236,7 @@ test('rtc-slots: squatters on a real relay lose their slots and a guest with an 
   const files = scratch()
   const relays = [relay.url]
   const fill = await squat(t, relay.url, 2)
-  const limits = { ...LIMITS, maxRtcPeers: 2, rtcConnectTimeoutMs: 3000 }
+  const limits = { ...LIMITS, maxRtcPeers: 2, rtcConnectTimeoutMs: 3000, rtcTurnWaitMs: 0 }
   const host = await runServer({ command: 'cat', web: true, localTTY: false, bootstrap: testnet.bootstrap, relays, iceServers: [], limits, auditLog: files.auditLog })
   const open = []
   try {

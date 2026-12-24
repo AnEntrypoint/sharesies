@@ -51,7 +51,25 @@
 - `web/e2e-browser-check.mjs` drives `/usr/bin/chromium` through `playwright`
   against a local relay; run it through the gate. `playwriter` is not installed
   on the build host.
-- CI only builds the web client; checks run on the build host.
+- CI builds the web client and runs `npm test` on hosted runners; `red.yml`, started
+  by hand with row names, `pin` or `1/3`, runs red checks there. Nothing is built or
+  tested on the build host.
+- wireweave uses TURN only after three failed direct rounds. node-datachannel cannot
+  restart ICE, so each round of the CLI closes the peer and dials again: the share
+  keeps a peer's first deadline across that (`rtc-turn-wait`) and waits
+  `LIMITS.rtcTurnWaitMs`. The answering side counts one round about every 45 s, so
+  TURN can take two minutes. A test sets `rtcTurnWaitMs: 0` to get the old deadline.
+- Signals are sealed as `nip44` (the session seal sharesies passes) or `nip44-stay`
+  (wireweave's own, for a peer without one). There is no plain signalling;
+  `sealing: false` only drops the session seal.
+- wireweave announces a path only when it changes, and keeps the last one of a closed
+  peer, so the page hides its relay warning on `direct`, not on a lost connection.
+- `rtcUdpMux` is off by default: two peer connections of one process that share the
+  muxed port mix up their STUN checks. Separate processes connect fine with it.
+- wireweave wires handlers onto `createPeerConnection`'s result at once, so the factory
+  in `src/rtc-node.js` is synchronous.
+- The page sets `window.__sharesiesTerm` for the browser checks: xterm draws on a
+  canvas, so the page text cannot show what the terminal holds.
 - `npx github:` ignores a lockfile and an `npm-shrinkwrap.json` in the package
   (npm 11.19.0), so exact direct versions do not pin indirect ones.
 - A new `node-datachannel` version needs new hashes in `src/native.js`, a new

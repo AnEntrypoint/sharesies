@@ -45,6 +45,8 @@
   #terminal[hidden] { display: none; }
   #pass-on-row { font-size: 12px; margin-left: 12px; color: #9aa1b1; }
   #pass-on-row[hidden] { display: none; }
+  #relay-warning { margin: 0; padding: 12px 14px; font-size: 15px; font-weight: 700; background: #b3261e; color: #fff; text-align: center; }
+  #relay-warning[hidden] { display: none; }
   footer { padding: 8px 14px; font-size: 11px; color: #5b6272; border-top: 1px solid #1e2430; }
   footer a { color: #7fa8f5; }
 </style>
@@ -56,6 +58,7 @@
     <span id="status" data-kind="info" role="status">Idle</span>
     <label id="pass-on-row" hidden title="If someone else in this session cannot reach the computer that shares, their connection goes through yours. You cannot read it. You and they see each other's network address."><input id="pass-on" type="checkbox" checked /> Pass the connection on for a guest who cannot connect</label>
   </header>
+  <p id="relay-warning" role="alert" hidden></p>
   <main>
     <div id="landing">
       <form id="join-form">

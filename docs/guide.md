@@ -227,8 +227,11 @@ npx github:AnEntrypoint/sharesies#v2.0.24 doctor
 `doctor` must print `ok   TURN: a relay was granted by …`. A warning there means
 the address, user name or password is wrong, or the server cannot be reached.
 
-sharesies then uses your server whenever you share with `--web` or `--pair`, and
-says so when it starts. To keep the file elsewhere, add `--turn-config <file>`.
+sharesies says when it starts that it has your server. It uses it only as a late
+fallback for `--web` and `--pair`: direct connections are tried first (about 45 s,
+sometimes up to 2 minutes) and another guest passes the connection on where one can.
+When traffic does go through TURN, the sharing terminal prints a large warning with
+the reason. To keep the file elsewhere, add `--turn-config <file>`.
 Instead of a file you can give the address with `--turn turn:turn.example.org:3478`
 and the other two in the environment variables `SHARESIES_TURN_USERNAME` and
 `SHARESIES_TURN_PASSWORD`. A password cannot be written in the address: other

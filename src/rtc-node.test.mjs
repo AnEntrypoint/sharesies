@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { makeNativePeerConnectionFactory, describeSelectedCandidatePair } from './rtc-node.js'
+import { makeNativePeerConnectionFactory, describeSelectedCandidatePair, warnOnRelay } from './rtc-node.js'
 
 function mockNativeCtor() {
   const calls = []
@@ -78,4 +78,16 @@ test('describeSelectedCandidatePair reports relayed:true when either side is a T
   const remoteRelay = { selectedCandidatePair: () => ({ local: { type: 'host' }, remote: { type: 'relay' } }) }
   assert.equal(describeSelectedCandidatePair(localRelay).relayed, true)
   assert.equal(describeSelectedCandidatePair(remoteRelay).relayed, true)
+})
+
+test('turn-banner: a link that goes through TURN is announced with a large warning and its reason, and no other path is', () => {
+  const session = new EventTarget()
+  const printed = []
+  warnOnRelay(session, (text) => printed.push(text))
+  const path = (kind, why) => session.dispatchEvent(new CustomEvent('peer-path', { detail: { peerPubkey: 'ab'.repeat(32), path: kind, via: null, why } }))
+  path('direct', '')
+  path('forwarded', 'x')
+  path('turn', 'no public address')
+  assert.equal(printed.length, 1)
+  assert.match(printed[0], /!{40,}\nsharesies: WARNING: TRAFFIC IS GOING THROUGH A TURN RELAY\nPeer abababababab: [\s\S]*\nWhy: no public address\n/)
 })

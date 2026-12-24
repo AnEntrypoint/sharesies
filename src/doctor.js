@@ -307,7 +307,7 @@ export async function checkDirect({ servers = STUN_SERVERS, timeoutMs = TIMEOUT_
     socket.close()
   }
   if (!mapped.size) return result(WARN, title, 'no STUN server answered: outgoing UDP looks blocked. A TURN server does not help here, since this program reaches it over UDP only: allow outgoing UDP, or share from another network')
-  if (new Set(mapped.values()).size > 1) return result(WARN, title, 'your router gives each destination another port (symmetric NAT): direct connections will often fail and need a TURN relay. Set your own with --turn or ~/.sharesies/' + TURN_FILE + ', see Your own TURN server in the guide')
+  if (new Set(mapped.values()).size > 1) return result(WARN, title, 'your router gives each destination another port (symmetric NAT): direct connections will often fail. Another guest can then pass the connection on; a TURN relay is only the late fallback. Set your own with --turn or ~/.sharesies/' + TURN_FILE + ', see Your own TURN server in the guide')
   if (mapped.size === 1) return result(OK, title, 'outgoing UDP works; only one STUN server answered, so the kind of NAT is unknown')
   return result(OK, title, 'outgoing UDP works and your router keeps one port for every destination, so direct connections are likely. Incoming blocks cannot be tested from here')
 }

@@ -13,6 +13,7 @@ export const LIMITS = Object.freeze({
   rtcConnectTimeoutMs: 15000,
   rtcAuthTimeoutMs: 5000,
   rtcCooldownMs: 30000,
+  rtcTurnWaitMs: 150000,
   rtcStallsBeforeBan: 3,
   rtcAuthFrames: 4,
   maxInputBytes: MAX_INPUT_BYTES,
