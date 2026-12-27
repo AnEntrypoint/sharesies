@@ -61,3 +61,17 @@ test('pty-drain-once: an app that prints and exits at once is shown once', linux
     assert.equal(seen.output.split('inside=yes').length, 2, JSON.stringify(seen.output))
   }
 })
+
+test('pty-drain-next: the end of an app is announced only after the exit callback of its terminal has returned', async () => {
+  const pty = Object.assign(new EventEmitter(), { pid: 0, drain: () => Buffer.alloc(0), write() {}, resize() {}, kill() {} })
+  const session = new SharedSession({ command: 'app', ptyFactory: async () => pty })
+  let announced = false
+  const ended = new Promise((resolve) => session.onAppExit(() => {
+    announced = true
+    resolve()
+  }))
+  await session.start()
+  pty.emit('exit', 0)
+  assert.equal(announced, false)
+  await ended
+})

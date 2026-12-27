@@ -171,7 +171,7 @@ test('check-words: what a refused guest and a hard network are told fits the kin
   assert.equal(asGuest({ role: 'view', bytes: 0, ms: 1000 })[1].level, 'warn')
   const blocked = { level: 'warn' }
   assert.match(fromOutside(blocked, false).detail, /no middle server to fall back on/)
-  assert.match(fromOutside(blocked, true).detail, /needs a TURN server of yours/)
+  assert.match(fromOutside(blocked, true).detail, /only as a late fallback, a TURN server of yours/)
   assert.equal(fromOutside({ level: 'ok' }, true).level, 'ok')
   const key = 'ab'.repeat(32)
   assert.deepEqual([readInvite('https://example.test/page/#' + key + '.' + key).link, readInvite(key + '.' + key).link, readInvite('https://example.test/')], [true, false, null])

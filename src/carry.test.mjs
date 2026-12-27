@@ -106,7 +106,9 @@ test('carry-exit: when the shared program ends and the share closes at once, the
   share.app.print('last-words')
   share.app.exit(7)
   await share.rtc.close()
-  await until(() => guest.exit === 7, 'the carried guest learns the exit code', 5000)
+  await until(() => guest.exit === 7, 'the carried guest learns the exit code', 5000).catch((err) => {
+    throw new Error(err.message + ' ' + JSON.stringify({ exit: guest.exit, lost: guest.lost, notice: guest.notice, bytes: guest.screen.length, through: guest.through === carrier.key, carrierFrames: carrier.seen.filter((frame) => frame[0] === 11).length }))
+  })
   assert.ok(guest.screen.includes('last-words'))
 })
 

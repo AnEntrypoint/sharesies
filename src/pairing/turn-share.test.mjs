@@ -10,19 +10,26 @@ import { startTurn } from '../turn-fixture.mjs'
 import { paired } from './cli-fixtures.mjs'
 import { until } from './live-fixtures.mjs'
 
-const posix = { skip: process.platform === 'win32', timeout: 170000 }
+const posix = { skip: process.platform === 'win32', timeout: 320000 }
 const RELAY_MS = 130000
+const THROUGH_MS = 150000
 const USER = 'sharer@home'
 const PASSWORD = 'Hush:/ %?#@secret'
 const leaks = (text) => [USER, PASSWORD, 'Hush'].some((part) => text.includes(part))
 const written = (dir) => fs.readdirSync(dir).filter((name) => name !== 'turn.json').map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('')
 
-const relayOnly = (w) => {
+const PATH_EVENTS = ['peer-path', 'peer-open', 'peer-closed', 'peer-error']
+
+const relayOnly = (w, trail = []) => {
+  const began = Date.now()
   let secret = generateSecretKey()
   while (getPublicKey(secret) > w.host) secret = generateSecretKey()
   return {
     signalingSeed: Buffer.from(secret).toString('hex'),
-    arrange: (session) => blockPath(session, () => w.host, isRelayCandidate)
+    arrange: (session) => {
+      blockPath(session, () => w.host, isRelayCandidate)
+      for (const type of PATH_EVENTS) session.addEventListener(type, ({ detail }) => trail.push([Date.now() - began, type, detail.path ?? detail.stage ?? '', detail.why ?? detail.message ?? '']))
+    }
   }
 }
 
@@ -40,9 +47,12 @@ test('turn-share: a paired terminal share with no direct path signs in to the sh
   })
   await shows(/Ctrl\+\]/)
   sharer.grant(w.guest, 'view')
-  const guest = await join(w.guest, relayOnly(w))
+  const trail = []
+  const guest = await join(w.guest, relayOnly(w, trail))
   await until(() => turn.seen.granted > 0, 'a relay for the share', RELAY_MS)
-  await until(() => guest.seen.roles.length, 'the guest to get in through the relay', 30000)
+  await until(() => guest.seen.roles.length, 'the guest to get in through the relay', THROUGH_MS).catch((err) => {
+    throw new Error(err.message + ' ' + JSON.stringify({ trail, granted: turn.seen.granted, relayedBytes: turn.seen.relayedBytes, share: term.out.slice(-1500) }))
+  })
   await shows(/TRAFFIC IS GOING THROUGH A TURN RELAY[\s\S]*Why: /, 20000)
   await keys('echo "GOT[$SHARESIES_TURN_PASSWORD]$((40+2))"\r')
   await shows(/GOT\[\]42/, 10000)

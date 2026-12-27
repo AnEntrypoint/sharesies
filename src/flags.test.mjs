@@ -88,19 +88,24 @@ async function candidatePorts(t, words, guests) {
   const { start, log } = await shared(t, () => ['--web', ...words], { relays: net.urls })
   const host = await start(['cat'])
   const { seed, hostKey } = parseInvite(host.invites[0].webUrl.split('#')[1])
+  const ports = []
   for (let n = 0; n < guests; n += 1) {
-    const { session, relayPool, auth } = await createRtcTransport({ relays: net.urls, iceServers: [], sealing: false })
+    const { session, relayPool, auth } = await createRtcTransport({ relays: net.urls, iceServers: [] })
     t.after(() => {
       session.disconnect()
       relayPool.disconnect()
     })
     restrictPeers(session, (peer) => peer === hostKey)
+    const apply = session._applySignal.bind(session)
+    session._applySignal = (from, data) => {
+      if (from === hostKey) ports.push(...[...JSON.stringify(data).matchAll(/ (\d+) typ host/g)].map((match) => Number(match[1])))
+      return apply(from, data)
+    }
     const roles = []
     createHostLink({ session, invite: { seed, hostKey }, guestKey: auth.pubkey, onOutput() {}, onRole: (role) => roles.push(role), onResize() {}, onExit() {}, onNotice() {} })
     await session.connect(await roomForHost(hostKey), { displayName: 'guest' })
     await until(() => roles.length, 'guest ' + (n + 1) + ' admitted', 30000)
   }
-  const ports = net.relays[0].events.filter((event) => event.pubkey === hostKey).flatMap((event) => [...event.content.matchAll(/ (\d+) typ host/g)].map((match) => Number(match[1])))
   log.mock.restore()
   return ports
 }

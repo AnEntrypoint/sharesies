@@ -61,7 +61,12 @@
   TURN can take two minutes. A test sets `rtcTurnWaitMs: 0` to get the old deadline.
 - Signals are sealed as `nip44` (the session seal sharesies passes) or `nip44-stay`
   (wireweave's own, for a peer without one). There is no plain signalling;
-  `sealing: false` only drops the session seal.
+  `sealing: false` only drops the session seal, so a test reads candidates at the
+  receiving session, not off a relay.
+- A red check witness gets 60 s; a safeguard reached only after a TURN fallback
+  (about 2 minutes) needs its own quick witness (`turn-banner-wired`).
+- `pty-drain-next` has a witness with a stand-in terminal because the libuv abort
+  does not show on every system (not red on a hosted runner with the real one).
 - wireweave announces a path only when it changes, and keeps the last one of a closed
   peer, so the page hides its relay warning on `direct`, not on a lost connection.
 - `rtcUdpMux` is off by default: two peer connections of one process that share the

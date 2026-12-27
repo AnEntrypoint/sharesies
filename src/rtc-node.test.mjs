@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { makeNativePeerConnectionFactory, describeSelectedCandidatePair, warnOnRelay } from './rtc-node.js'
+import { createRtcTransport, makeNativePeerConnectionFactory, describeSelectedCandidatePair, warnOnRelay } from './rtc-node.js'
+import { startRelays } from './pairing/fixtures.mjs'
 
 function mockNativeCtor() {
   const calls = []
@@ -90,4 +91,14 @@ test('turn-banner: a link that goes through TURN is announced with a large warni
   path('turn', 'no public address')
   assert.equal(printed.length, 1)
   assert.match(printed[0], /!{40,}\nsharesies: WARNING: TRAFFIC IS GOING THROUGH A TURN RELAY\nPeer abababababab: [\s\S]*\nWhy: no public address\n/)
+})
+
+test('turn-banner-wired: a transport prints the warning on its own when its session takes a relay', async (t) => {
+  const net = await startRelays(1)
+  t.after(() => net.close())
+  const warned = t.mock.method(console, 'warn', () => {})
+  const { session, relayPool } = await createRtcTransport({ relays: net.urls, iceServers: [] })
+  t.after(() => relayPool.disconnect())
+  session.dispatchEvent(new CustomEvent('peer-path', { detail: { peerPubkey: 'ab'.repeat(32), path: 'turn', via: null, why: 'no public address' } }))
+  assert.match(String(warned.mock.calls.at(-1)?.arguments[0]), /TRAFFIC IS GOING THROUGH A TURN RELAY[\s\S]*Why: no public address/)
 })
