@@ -58,11 +58,19 @@ function signedBy(message, found, key) {
   return createHmac('sha1', key).update(covered).digest().equals(integrity.value)
 }
 
-export async function startTurn({ username, password }) {
+const HIDDEN = '192.0.2.1'
+
+export async function startTurn({ username, password, hidesPeers = false }) {
   const key = createHash('md5').update([username, REALM, password].join(':')).digest()
   const address = localAddress()
   const server = dgram.createSocket('udp4')
   const allocations = new Map()
+  const behind = new Map()
+  const shown = (peer) => {
+    if (!hidesPeers) return peer
+    behind.set(peer.port, peer.address)
+    return { address: HIDDEN, port: peer.port }
+  }
   const seen = { usernames: [], granted: 0, refused: 0, relayedBytes: 0, readable: false }
   const bind = (socket) => new Promise((resolve) => socket.bind(0, address, resolve))
 
@@ -73,7 +81,7 @@ export async function startTurn({ username, password }) {
     const relay = (bytes, peer) => {
       seen.relayedBytes += bytes.length
       seen.readable ||= bytes.includes('through the relay')
-      allocation.socket.send(bytes, peer.port, peer.address)
+      allocation.socket.send(bytes, peer.port, peer.address === HIDDEN ? behind.get(peer.port) : peer.address)
     }
     if (message[0] >= 0x40 && message[0] <= 0x7f) {
       const peer = allocation?.channels.get(message.readUInt16BE(0))
@@ -109,7 +117,8 @@ export async function startTurn({ username, password }) {
         own = { socket, channels: new Map() }
         allocations.set(client, own)
         await bind(socket)
-        socket.on('message', (bytes, peer) => {
+        socket.on('message', (bytes, from) => {
+          const peer = shown(from)
           seen.relayedBytes += bytes.length
           const channel = [...own.channels].find(([, p]) => p.address === peer.address && p.port === peer.port)?.[0]
           if (channel === undefined) return toClient(build(METHOD.data + 0x10, Buffer.alloc(12, 7), Buffer.concat([attribute(ATTR.peer, xorAddress(peer)), attribute(ATTR.data, bytes)])))

@@ -67,6 +67,9 @@
   ("Invalid ICE settings"), and wireweave does not rebuild, so a guest whose host
   dialled again never got in, TURN included. `redialOnNewConnection` closes the
   old peer first (`offer-redial`). A browser keeps it for a plain ICE restart.
+- On one machine, stripping candidates does not block the direct path: the host
+  learns the guest's address from what the relay forwards and connects straight to
+  it. A test that needs the relay hides it (`startTurn({ hidesPeers: true })`).
 - A red check witness gets 60 s; a safeguard reached only after a TURN fallback
   (about 2 minutes) needs its own quick witness (`turn-banner-wired`).
 - `pty-drain-next` has a witness with a stand-in terminal because the libuv abort

@@ -33,14 +33,14 @@ const relayOnly = (w, trail = []) => {
   }
 }
 
-async function turnServer(t) {
-  const turn = await startTurn({ username: USER, password: PASSWORD })
+async function turnServer(t, options) {
+  const turn = await startTurn({ username: USER, password: PASSWORD, ...options })
   t.after(() => turn.close())
   return turn
 }
 
 test('turn-share: a paired terminal share with no direct path signs in to the sharer\'s TURN server, warns loudly and tells nobody the password', posix, async (t) => {
-  const turn = await turnServer(t)
+  const turn = await turnServer(t, { hidesPeers: true })
   const { w, dir, sharer, term, shows, keys, join } = await paired(t, {
     args: ['--input', '--danger-shell', '--turn', turn.url, '--pass-env', 'SHARESIES_TURN_PASSWORD', '--shell'],
     environment: { SHARESIES_TURN_USERNAME: USER, SHARESIES_TURN_PASSWORD: PASSWORD }
