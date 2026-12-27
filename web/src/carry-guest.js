@@ -2,7 +2,7 @@ import { CARRY_LIMITS, carriedPeer, carryCipher, carryControl, carryFrame, inter
 import { FRAME, decodeFrame } from '../../src/rtc-protocol.js'
 import { TokenBucket } from '../../src/limits.js'
 
-const LINGER_MS = 1000
+const LINGER_MS = 3000
 
 export function createCarryGuest({ session, hostKey, admitted, enabled = true, limits = CARRY_LIMITS, onCarried = () => {}, onNone = () => {}, onCarrying = () => {} }) {
   const carried = new Map()

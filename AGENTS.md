@@ -70,6 +70,9 @@
 - On one machine, stripping candidates does not block the direct path: the host
   learns the guest's address from what the relay forwards and connects straight to
   it. A test that needs the relay hides it (`startTurn({ hidesPeers: true })`).
+- The carrier's linger is 3 s: with 1 s a hosted runner twice lost the last frames
+  of a share that ended (`carry-exit`), after the carrier had received them all;
+  taken to be a lost packet still being sent again when the connection closed.
 - A red check witness gets 60 s; a safeguard reached only after a TURN fallback
   (about 2 minutes) needs its own quick witness (`turn-banner-wired`).
 - `pty-drain-next` has a witness with a stand-in terminal because the libuv abort

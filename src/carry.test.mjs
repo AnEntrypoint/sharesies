@@ -134,7 +134,7 @@ test('carry-linger: the guest that passes another on keeps the connection of the
   session.peers.delete(hostKey)
   tell('peer-closed', { peerPubkey: hostKey })
   assert.deepEqual(session.closed, [])
-  await new Promise((resolve) => setTimeout(resolve, 1500))
+  await new Promise((resolve) => setTimeout(resolve, 3500))
   assert.deepEqual(session.closed, [guestKey])
 })
 
