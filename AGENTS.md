@@ -172,8 +172,7 @@
   test, kept out of `npm test`.
 - `restrictPeers` also decides whose sealed signals are opened (it sets the
   `admits` of the session's `seal`): a new session goes through it before
-  `connect`. A test that reads signals off a relay makes its guest with
-  `sealing: false`.
+  `connect`.
 - wireweave emits `peer-open` once per data channel, twice per peer. sharesies
   uses only the reliable one.
 - `--web` keeps places for guests whose presence name proves an invite
