@@ -1,6 +1,5 @@
 import { ensureNodeDatachannelBinary } from './native.js'
 import { STUN_SERVERS } from './stun.js'
-import { redialOnNewConnection } from './rtc-peers.js'
 
 const NO_PROXY = '--rtc-proxy (SDK: rtcProxy) is refused: the WebRTC library sends nothing to a proxy and would connect directly'
 
@@ -146,7 +145,6 @@ export async function createRtcTransport({ namespace = 'sharesies', portRangeBeg
   const seal = sealing ? sessionSeal({ nostrTools: NostrTools, secretKey: auth.privkey, admits: () => true }) : null
   const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, createPeerConnection, iceServers, maxReassemblyBytes: 0, seal })
   warnOnRelay(session)
-  redialOnNewConnection(session, { restarts: false })
 
   return { session, relayPool, auth }
 }

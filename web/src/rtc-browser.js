@@ -2,7 +2,6 @@ import { RelayPool, NostrAuth, createDataSession, createFSM, sessionSeal } from 
 import * as NostrTools from 'nostr-tools'
 import * as XState from 'xstate'
 import { STUN_SERVERS } from '../../src/stun.js'
-import { redialOnNewConnection } from '../../src/rtc-peers.js'
 
 function createMemoryStorage() {
   const map = new Map()
@@ -24,7 +23,6 @@ export function createRtcTransport({ namespace = 'sharesies' } = {}) {
   const fsm = createFSM(XState)
   const seal = sessionSeal({ nostrTools: NostrTools, secretKey: auth.privkey, admits: () => true })
   const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, iceServers: STUN_SERVERS, maxReassemblyBytes: 0, seal })
-  redialOnNewConnection(session, { restarts: true })
 
   return { session, relayPool, auth }
 }

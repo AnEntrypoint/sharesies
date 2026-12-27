@@ -64,9 +64,8 @@
   `sealing: false` only drops the session seal, so a test reads candidates at the
   receiving session, not off a relay.
 - `node-datachannel` cannot apply a second connection's offer to the first one
-  ("Invalid ICE settings"), and wireweave does not rebuild, so a guest whose host
-  dialled again never got in, TURN included. `redialOnNewConnection` closes the
-  old peer first (`offer-redial`). A browser keeps it for a plain ICE restart.
+  ("Invalid ICE settings"): wireweave before f62fb1e did not rebuild, so a guest
+  whose host dialled again never got in, TURN included (`turn-share`).
 - On one machine, stripping candidates does not block the direct path: the host
   learns the guest's address from what the relay forwards and connects straight to
   it. A test that needs the relay hides it (`startTurn({ hidesPeers: true })`).
