@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRtcTransport, makeNativePeerConnectionFactory, describeSelectedCandidatePair, warnOnRelay } from './rtc-node.js'
 import { startRelays } from './pairing/fixtures.mjs'
+import { redialOnNewConnection } from './rtc-peers.js'
 
 function mockNativeCtor() {
   const calls = []
@@ -101,4 +102,26 @@ test('turn-banner-wired: a transport prints the warning on its own when its sess
   t.after(() => relayPool.disconnect())
   session.dispatchEvent(new CustomEvent('peer-path', { detail: { peerPubkey: 'ab'.repeat(32), path: 'turn', via: null, why: 'no public address' } }))
   assert.match(String(warned.mock.calls.at(-1)?.arguments[0]), /TRAFFIC IS GOING THROUGH A TURN RELAY[\s\S]*Why: no public address/)
+})
+
+test('offer-redial: an offer from a connection made anew gets a fresh one to answer it, and a repeated, older or restarted offer does not', () => {
+  const offer = (print, ufrag, n) => ({ type: 'offer', since: 1, n, data: { sdp: 'v=0\r\na=ice-ufrag:' + ufrag + '\r\na=fingerprint:sha-256 ' + print + '\r\n' } })
+  const closedBy = (restarts, ...offers) => {
+    const closed = []
+    const session = {
+      sessionStart: 7,
+      peers: new Map([['peer', { pc: { remoteDescription: offer('AA', 'one', 1).data } }]]),
+      _applySignal() {},
+      _closePeer: (key) => closed.push(key)
+    }
+    redialOnNewConnection(session, { restarts })
+    for (const each of offers) session._applySignal('peer', each)
+    return closed.length
+  }
+  assert.equal(closedBy(false, offer('AA', 'one', 2)), 0)
+  assert.equal(closedBy(false, offer('AA', 'two', 2)), 1)
+  assert.equal(closedBy(true, offer('AA', 'two', 2)), 0)
+  assert.equal(closedBy(true, offer('BB', 'two', 2)), 1)
+  assert.equal(closedBy(false, offer('AA', 'one', 5), offer('BB', 'two', 4)), 0)
+  assert.equal(closedBy(false, { ...offer('BB', 'two', 2), peerSince: 6 }), 0)
 })

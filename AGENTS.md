@@ -63,6 +63,10 @@
   (wireweave's own, for a peer without one). There is no plain signalling;
   `sealing: false` only drops the session seal, so a test reads candidates at the
   receiving session, not off a relay.
+- `node-datachannel` cannot apply a second connection's offer to the first one
+  ("Invalid ICE settings"), and wireweave does not rebuild, so a guest whose host
+  dialled again never got in, TURN included. `redialOnNewConnection` closes the
+  old peer first (`offer-redial`). A browser keeps it for a plain ICE restart.
 - A red check witness gets 60 s; a safeguard reached only after a TURN fallback
   (about 2 minutes) needs its own quick witness (`turn-banner-wired`).
 - `pty-drain-next` has a witness with a stand-in terminal because the libuv abort

@@ -495,6 +495,7 @@ const CHECKS = [
   ["check-command","sharesies.mjs","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(failed ? 1 : 0)\n  }\n\n  if (args.positionals[0] === 'doctor'","bootstrap: args.bootstrap, turn: args.turn, turnConfig: args.turnConfig })\n    process.exit(0)\n  }\n\n  if (args.positionals[0] === 'doctor'","src/check.test.mjs","check-command:"],
   ["check-gone","src/server.js","audit.record('session-end', { code, host: hostKey })","audit.record('session-end', { code })","src/check.test.mjs","check-gone:"],
   ["turn-banner","src/rtc-node.js","  warnOnRelay(session)\n","","src/rtc-node.test.mjs","turn-banner-wired:"],
+  ["offer-redial","src/rtc-peers.js","restarts)) session._closePeer(from)","restarts)) void 0","src/rtc-node.test.mjs","offer-redial:"],
   ["turn-banner-path","src/rtc-node.js","if (detail.path === 'turn') print(turnBanner(detail))","print(turnBanner(detail))","src/rtc-node.test.mjs","turn-banner:"],
   ["rtc-turn-wait","src/rtc-server.js","    if (e.type === 'peer-closed' && pending.get(e.detail.peerPubkey)?.open === false) return\n","","src/rtc-server.test.mjs","rtc-turn-wait:"],
   ["carry-turn-wait","src/carry-host.js","      if (!last && (uncarried.has(guest) || !carrierFor(new Set()))) return false\n","","src/carry.test.mjs","carry-turn-wait:"],

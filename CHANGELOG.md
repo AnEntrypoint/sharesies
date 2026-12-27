@@ -7,6 +7,9 @@
   attempts.
 - A link that goes through TURN prints a large warning with the reason in the sharing
   terminal, and the browser page shows one.
+- A guest that the sharing computer dials a second time answers on a new connection.
+  Before, it could not get in after a failed first attempt from the command line, with
+  a TURN server or without.
 - A share gives a browser guest 150 s to connect before it frees the slot. The page and
   `check` wait that long for the connection.
 - WebRTC signals are always sealed. sharesies up to 2.0.15 and pages of that age, which

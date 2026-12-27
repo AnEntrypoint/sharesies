@@ -1,13 +1,8 @@
-// Browser-side wireweave bootstrap — the mirror of src/rtc-node.js but for a
-// real browser, which already has RTCPeerConnection/localStorage/WebSocket
-// natively so no polyfills are needed. Uses an in-memory (not localStorage)
-// identity: a guest joining someone's shared terminal has no reason to keep a
-// persistent nostr identity across visits.
-
 import { RelayPool, NostrAuth, createDataSession, createFSM, sessionSeal } from 'wireweave'
 import * as NostrTools from 'nostr-tools'
 import * as XState from 'xstate'
 import { STUN_SERVERS } from '../../src/stun.js'
+import { redialOnNewConnection } from '../../src/rtc-peers.js'
 
 function createMemoryStorage() {
   const map = new Map()
@@ -29,17 +24,13 @@ export function createRtcTransport({ namespace = 'sharesies' } = {}) {
   const fsm = createFSM(XState)
   const seal = sessionSeal({ nostrTools: NostrTools, secretKey: auth.privkey, admits: () => true })
   const session = createDataSession({ fsm, xstate: XState, relayPool, auth, namespace, iceServers: STUN_SERVERS, maxReassemblyBytes: 0, seal })
+  redialOnNewConnection(session, { restarts: true })
 
   return { session, relayPool, auth }
 }
 
 export { connectToHostOnly } from '../../src/rtc-peers.js'
 
-// Browser mirror of src/rtc-node.js's describeSelectedCandidatePair — real
-// RTCPeerConnection has no synchronous accessor for this (that's a
-// node-datachannel-specific extension), so it goes through the standard
-// async getStats() API and cross-references the succeeded candidate pair
-// against its local/remote candidate records.
 export async function describeSelectedCandidatePair(pc) {
   try {
     const stats = await pc.getStats()

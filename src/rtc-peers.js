@@ -83,6 +83,33 @@ export function leaveUnannounced(session) {
   session._publishPresence = async (action) => (action === 'leave' ? undefined : publish(action))
 }
 
+const attributeOf = (description, name) => new RegExp('^a=' + name + ':([^\\r\\n]+)', 'm').exec(description?.sdp ?? '')?.[1].toLowerCase()
+
+function madeAnew(before, offered, restarts) {
+  if (!before?.sdp) return false
+  const changed = (name) => attributeOf(before, name) !== attributeOf(offered, name)
+  return changed('fingerprint') || (!restarts && changed('ice-ufrag'))
+}
+
+export function redialOnNewConnection(session, { restarts }) {
+  if (typeof session._applySignal !== 'function' || typeof session._closePeer !== 'function') {
+    throw new Error('this wireweave version cannot answer a new connection of a known peer')
+  }
+  const apply = session._applySignal.bind(session)
+  const newest = boundedMap()
+  const current = (from, { since, n, peerSince }) => {
+    if (peerSince && peerSince !== session.sessionStart) return false
+    const last = newest.get(from)
+    if (last && last.since === since && n < last.n) return false
+    newest.set(from, { since, n })
+    return true
+  }
+  session._applySignal = (from, data) => {
+    if (data?.type === 'offer' && current(from, data) && madeAnew(session.peers.get(from)?.pc?.remoteDescription, data.data, restarts)) session._closePeer(from)
+    return apply(from, data)
+  }
+}
+
 export function dropPeer(session, peerKey) {
   session._closePeer?.(peerKey)
 }

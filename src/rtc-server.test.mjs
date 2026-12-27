@@ -109,7 +109,7 @@ test('rtc-slots: a peer that never finishes connecting gives its slot up and can
 })
 
 test('rtc-turn-wait: a peer whose connection is retried keeps its first deadline and is given up only after the time a relay fallback needs', async () => {
-  const { session, wired } = setup({ ...LIMITS, rtcConnectTimeoutMs: 40, rtcTurnWaitMs: 200, rtcCooldownMs: 60000 })
+  const { session, wired } = setup({ ...LIMITS, rtcConnectTimeoutMs: 100, rtcTurnWaitMs: 500, rtcCooldownMs: 60000 })
   session._maybeConnect = (peer) => session.peers.set(peer, {})
   session._closePeer = (peer) => {
     session.peers.delete(peer)
@@ -117,12 +117,12 @@ test('rtc-turn-wait: a peer whose connection is retried keeps its first deadline
   }
   restrictPeers(session, wired.allows, wired.connecting)
   session._maybeConnect('slow')
-  await settle(100)
+  await settle(300)
   assert.deepEqual([...session.peers.keys()], ['slow'])
   session._closePeer('slow')
   session._maybeConnect('slow')
   assert.deepEqual([...session.peers.keys()], ['slow'])
-  await settle(250)
+  await settle(350)
   assert.equal(session.peers.size, 0)
   session._maybeConnect('slow')
   assert.equal(session.peers.size, 0)

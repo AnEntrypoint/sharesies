@@ -336,7 +336,7 @@ link ends at once), and the paced test was flaky under the full suite (its offer
 was too close to the carrier's rate, and it did not wait for the channel to settle). Not settled: IPv6 ICE over
 `::1` (`scripts/maturity/ipv6-probe.mjs`).
 
-wireweave 6790443 (direct first, TURN last): `npm test` on hosted runners (`ci.yml`); the
+wireweave 70cb839 (direct first, TURN last): `npm test` on hosted runners (`ci.yml`); the
 red checks of the library and its callers with `red.yml` (`pin`). Not run: the browser
 checks of `window.sh checks`, a relay through a TURN server on a real network, the
 deployed page against this pin.
